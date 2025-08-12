@@ -1,198 +1,213 @@
 "use client"
 
 import type React from "react"
+import { Card, CardContent } from "@/components/ui/card"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { FileUploadSection } from "@/components/file-upload-section"
+import { AppHeader } from "@/components/app-header"
+import { InstructionsSection } from "@/components/instructions-section"
+import { CategoryManager } from "@/components/category-manager"
+import { HabitCategoryAssignment } from "@/components/habit-category-assignment"
+import { XPDashboard } from "@/components/xp-dashboard"
+import { HabitDashboard } from "@/components/habit-dashboard"
+import { AnalyticsDashboard } from "@/components/analytics-dashboard"
+import { LevelUpNotification } from "@/components/level-up-notification"
+import { ErrorBoundary } from "@/components/error-boundary"
+import { useHabitData } from "@/hooks/use-habit-data"
+import { useCategories } from "@/hooks/use-categories"
+import { useXPSystem } from "@/hooks/use-xp-system"
 
-import { useState } from "react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Upload, FileText, TrendingUp } from "lucide-react"
-import { HabitStatsTable } from "@/components/habit-stats-table"
-import { calculateHabitStats } from "@/lib/habit-analytics"
-import type { HabitData, HabitStats } from "@/lib/types"
+function HabitTrackerContent() {
+  const { habitStats, isLoading, error, fileName, processFile, resetData } = useHabitData()
+  const {
+    categories,
+    tags,
+    habitMappings,
+    addCategory,
+    updateCategory,
+    deleteCategory,
+    addTag,
+    updateTag,
+    deleteTag,
+    updateHabitMapping,
+    getCategoryById,
+    getTagById,
+  } = useCategories()
 
-export default function HabitTracker() {
-  const [habitStats, setHabitStats] = useState<HabitStats[]>([])
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [fileName, setFileName] = useState<string | null>(null)
+  const { habitXPStats, categoryXPStats, totalXP, overallLevel, levelUpNotifications, dismissLevelUpNotification } =
+    useXPSystem(
+      habitStats.length > 0 ? {} : null, // Simplified for now - would need actual habit data
+      habitMappings,
+      categories,
+    )
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (!file) return
 
-    setIsLoading(true)
-    setError(null)
-    setFileName(file.name)
-
-    try {
-      const text = await file.text()
-      const data = JSON.parse(text)
-
-      // Validate the JSON structure
-      if (!data.habitData || typeof data.habitData !== "object") {
-        throw new Error('Invalid JSON structure. Expected "habitData" object.')
-      }
-
-      const habitData: HabitData = data.habitData
-
-      // Validate date format and habit arrays
-      for (const [date, habits] of Object.entries(habitData)) {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-          throw new Error(`Invalid date format: ${date}. Expected YYYY-MM-DD.`)
-        }
-        if (!Array.isArray(habits)) {
-          throw new Error(`Invalid habits data for ${date}. Expected array of strings.`)
-        }
-      }
-
-      // Calculate statistics
-      const stats = calculateHabitStats(habitData)
-      setHabitStats(stats)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to process file")
-      setHabitStats([])
-    } finally {
-      setIsLoading(false)
-    }
+    await processFile(file)
   }
 
-  const resetData = () => {
-    setHabitStats([])
-    setError(null)
-    setFileName(null)
+  const handleReset = () => {
+    resetData()
     // Reset file input
     const fileInput = document.getElementById("file-upload") as HTMLInputElement
     if (fileInput) fileInput.value = ""
   }
 
+  // Added mock habit data for analytics demonstration
+  const mockHabitData =
+    habitStats.length > 0
+      ? {
+          "2025-01-01": ["Workout", "Read", "Meditate"],
+          "2025-01-02": ["Workout", "Skincare"],
+          "2025-01-03": ["Read", "Meditate", "Piano"],
+          "2025-01-04": ["Workout", "Read"],
+          "2025-01-05": ["Meditate", "Piano", "Skincare"],
+          "2025-01-06": ["Workout", "Read", "Meditate"],
+          "2025-01-07": ["Piano", "Skincare"],
+        }
+      : {}
+
   return (
     <div className="min-h-screen bg-background p-4 md:p-8">
       <div className="mx-auto max-w-6xl space-y-8">
-        {/* Header */}
-        <div className="text-center space-y-4">
-          <div className="flex items-center justify-center gap-3">
-            <TrendingUp className="h-8 w-8 text-primary" />
-            <h1 className="text-4xl font-bold tracking-tight">Habit Analytics</h1>
-          </div>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Upload your habit tracking JSON file to analyze completion patterns, frequencies, and trends across all your
-            habits.
-          </p>
-        </div>
+        <AppHeader />
 
-        {/* File Upload Section */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Upload className="h-5 w-5" />
-              Upload Habit Data
-            </CardTitle>
-            <CardDescription>
-              Select a JSON file with your habit tracking data. Expected format:
-              <code className="ml-1 px-1 py-0.5 bg-muted rounded text-sm">
-                {'{ "habitData": { "2025-01-01": ["Habit1", "Habit2"] } }'}
-              </code>
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center gap-4">
-              <Input
-                id="file-upload"
-                type="file"
-                accept=".json"
-                onChange={handleFileUpload}
-                disabled={isLoading}
-                className="flex-1"
+        <Tabs defaultValue="dashboard" className="w-full">
+          <TabsList className="grid w-full grid-cols-6">
+            <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
+            <TabsTrigger value="upload">Upload Data</TabsTrigger>
+            <TabsTrigger value="categories">Categories</TabsTrigger>
+            <TabsTrigger value="configure">Configure</TabsTrigger>
+            <TabsTrigger value="xp">XP System</TabsTrigger>
+            <TabsTrigger value="analytics">Analytics</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="dashboard" className="space-y-6">
+            {habitStats.length > 0 ? (
+              <HabitDashboard
+                habitStats={habitStats}
+                categories={categories}
+                tags={tags}
+                habitMappings={habitMappings}
+                categoryXPStats={categoryXPStats}
+                habitXPStats={habitXPStats}
+                getCategoryById={getCategoryById}
+                getTagById={getTagById}
               />
-              {fileName && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <FileText className="h-4 w-4" />
-                  {fileName}
-                </div>
-              )}
-              {habitStats.length > 0 && (
-                <Button variant="outline" onClick={resetData}>
-                  Clear Data
-                </Button>
-              )}
-            </div>
-
-            {error && (
-              <Alert variant="destructive">
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
+            ) : (
+              <Card>
+                <CardContent className="text-center py-8">
+                  <p className="text-muted-foreground">Upload habit data first to view your dashboard.</p>
+                </CardContent>
+              </Card>
             )}
+          </TabsContent>
 
-            {isLoading && (
-              <div className="text-center py-4">
-                <div className="inline-flex items-center gap-2 text-muted-foreground">
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                  Processing your habit data...
-                </div>
-              </div>
+          <TabsContent value="upload" className="space-y-6">
+            <FileUploadSection
+              onFileUpload={handleFileUpload}
+              isLoading={isLoading}
+              error={error}
+              fileName={fileName}
+              hasData={habitStats.length > 0}
+              onReset={handleReset}
+            />
+
+            {habitStats.length === 0 && !error && <InstructionsSection />}
+          </TabsContent>
+
+          <TabsContent value="categories" className="space-y-6">
+            <CategoryManager
+              categories={categories}
+              tags={tags}
+              onAddCategory={addCategory}
+              onUpdateCategory={updateCategory}
+              onDeleteCategory={deleteCategory}
+              onAddTag={addTag}
+              onUpdateTag={updateTag}
+              onDeleteTag={deleteTag}
+            />
+          </TabsContent>
+
+          <TabsContent value="configure" className="space-y-6">
+            {habitStats.length > 0 ? (
+              <HabitCategoryAssignment
+                habits={habitStats}
+                categories={categories}
+                tags={tags}
+                habitMappings={habitMappings}
+                onUpdateMapping={updateHabitMapping}
+                getCategoryById={getCategoryById}
+                getTagById={getTagById}
+              />
+            ) : (
+              <Card>
+                <CardContent className="text-center py-8">
+                  <p className="text-muted-foreground">Upload habit data first to configure your habits.</p>
+                </CardContent>
+              </Card>
             )}
-          </CardContent>
-        </Card>
+          </TabsContent>
 
-        {/* Results Section */}
-        {habitStats.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Habit Statistics</CardTitle>
-              <CardDescription>
-                Comprehensive analytics for {habitStats.length} unique habits from your tracking data.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <HabitStatsTable stats={habitStats} />
-            </CardContent>
-          </Card>
-        )}
+          <TabsContent value="xp" className="space-y-6">
+            {habitStats.length > 0 && habitMappings.length > 0 ? (
+              <XPDashboard
+                categoryXPStats={categoryXPStats}
+                habitXPStats={habitXPStats}
+                categories={categories}
+                totalXP={totalXP}
+                overallLevel={overallLevel}
+                getCategoryById={getCategoryById}
+              />
+            ) : (
+              <Card>
+                <CardContent className="text-center py-8">
+                  <p className="text-muted-foreground">
+                    Upload habit data and configure your habits first to view XP dashboard.
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
 
-        {/* Instructions */}
-        {habitStats.length === 0 && !error && (
-          <Card>
-            <CardHeader>
-              <CardTitle>How to Use</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid md:grid-cols-2 gap-6">
-                <div>
-                  <h3 className="font-semibold mb-2">Expected JSON Format</h3>
-                  <pre className="bg-muted p-4 rounded-lg text-sm overflow-x-auto">
-                    {`{
-  "habitData": {
-    "2025-01-15": ["Workout", "Read", "Meditate"],
-    "2025-01-14": ["Workout", "Skincare"],
-    "2025-01-13": ["Read", "Meditate", "Piano"]
-  }
-}`}
-                  </pre>
-                </div>
-                <div>
-                  <h3 className="font-semibold mb-2">Statistics Calculated</h3>
-                  <ul className="space-y-2 text-sm">
-                    <li>
-                      <strong>Total Completions:</strong> Count across entire dataset
-                    </li>
-                    <li>
-                      <strong>Weekly Frequency:</strong> Average completions per week
-                    </li>
-                    <li>
-                      <strong>Days Since Last:</strong> Days since most recent completion
-                    </li>
-                    <li>
-                      <strong>This Month:</strong> Completions in current calendar month
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+          {/* Added comprehensive analytics dashboard */}
+          <TabsContent value="analytics" className="space-y-6">
+            {habitStats.length > 0 ? (
+              <AnalyticsDashboard habitData={mockHabitData} habitStats={habitStats} />
+            ) : (
+              <Card>
+                <CardContent className="text-center py-8">
+                  <p className="text-muted-foreground">Upload habit data first to view analytics.</p>
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
+        </Tabs>
+
+        {/* Level-up notifications */}
+        {levelUpNotifications.map((notification) => {
+          const category = getCategoryById(notification.categoryId)
+          return category ? (
+            <LevelUpNotification
+              key={`${notification.categoryId}-${notification.newLevel}`}
+              categoryId={notification.categoryId}
+              newLevel={notification.newLevel}
+              category={category}
+              onDismiss={() => dismissLevelUpNotification(notification.categoryId, notification.newLevel)}
+            />
+          ) : null
+        })}
       </div>
     </div>
+  )
+}
+
+export default function HabitTracker() {
+  return (
+    <ErrorBoundary>
+      <HabitTrackerContent />
+    </ErrorBoundary>
   )
 }

@@ -1,0 +1,74 @@
+"use client"
+
+import { useState, useCallback, useMemo } from "react"
+import { calculateHabitXPStats, calculateCategoryXP, calculateLevelFromXP } from "@/lib/xp-system"
+import type { HabitData, HabitCategoryMapping, Category } from "@/lib/types"
+
+export function useXPSystem(
+  habitData: HabitData | null,
+  habitMappings: HabitCategoryMapping[],
+  categories: Category[],
+) {
+  const [levelUpNotifications, setLevelUpNotifications] = useState<Array<{ categoryId: string; newLevel: number }>>([])
+
+  const habitXPStats = useMemo(() => {
+    if (!habitData) return []
+
+    return habitMappings.map((mapping) => calculateHabitXPStats(mapping.habitName, habitData, mapping))
+  }, [habitData, habitMappings])
+
+  const categoryXPStats = useMemo(() => {
+    return categories.map((category) => calculateCategoryXP(category.id, habitXPStats))
+  }, [categories, habitXPStats])
+
+  const totalXP = useMemo(() => {
+    return habitXPStats.reduce((sum, habit) => sum + habit.totalXP, 0)
+  }, [habitXPStats])
+
+  const overallLevel = useMemo(() => {
+    return calculateLevelFromXP(totalXP)
+  }, [totalXP])
+
+  const addLevelUpNotification = useCallback((categoryId: string, newLevel: number) => {
+    setLevelUpNotifications((prev) => [...prev, { categoryId, newLevel }])
+
+    // Auto-remove notification after 5 seconds
+    setTimeout(() => {
+      setLevelUpNotifications((prev) =>
+        prev.filter((notif) => !(notif.categoryId === categoryId && notif.newLevel === newLevel)),
+      )
+    }, 5000)
+  }, [])
+
+  const dismissLevelUpNotification = useCallback((categoryId: string, level: number) => {
+    setLevelUpNotifications((prev) =>
+      prev.filter((notif) => !(notif.categoryId === categoryId && notif.newLevel === level)),
+    )
+  }, [])
+
+  const getTopCategories = useCallback(
+    (limit = 5) => {
+      return [...categoryXPStats].sort((a, b) => b.totalXP - a.totalXP).slice(0, limit)
+    },
+    [categoryXPStats],
+  )
+
+  const getTopHabits = useCallback(
+    (limit = 5) => {
+      return [...habitXPStats].sort((a, b) => b.totalXP - a.totalXP).slice(0, limit)
+    },
+    [habitXPStats],
+  )
+
+  return {
+    habitXPStats,
+    categoryXPStats,
+    totalXP,
+    overallLevel,
+    levelUpNotifications,
+    addLevelUpNotification,
+    dismissLevelUpNotification,
+    getTopCategories,
+    getTopHabits,
+  }
+}
