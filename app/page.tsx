@@ -19,6 +19,8 @@ import { ErrorBoundary } from "@/components/error-boundary"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { LoadingSpinner } from "@/components/ui/loading-spinner"
 import { SettingsPage } from "@/components/settings-page"
+import { HabitCompletionInterface } from "@/components/habit-completion-interface"
+import { HeatmapCalendar } from "@/components/heatmap-calendar"
 import { useHabitData } from "@/hooks/use-habit-data"
 import { useCategories } from "@/hooks/use-categories"
 import { useXPSystem } from "@/hooks/use-xp-system"
@@ -28,7 +30,19 @@ import { useState } from "react"
 import { useTheme } from "next-themes"
 
 function HabitTrackerContent() {
-  const { habitStats, isLoading, error, fileName, processFile, resetData } = useHabitData()
+  const {
+    habitData,
+    habitStats,
+    isLoading,
+    error,
+    fileName,
+    processFile,
+    resetData,
+    addCompletion,
+    removeCompletion,
+    bulkComplete,
+  } = useHabitData()
+
   const {
     categories,
     tags,
@@ -46,6 +60,7 @@ function HabitTrackerContent() {
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [activeTab, setActiveTab] = useState("dashboard")
+  const [selectedHabitForHeatmap, setSelectedHabitForHeatmap] = useState<string>()
   const { setTheme } = useTheme()
 
   const hasHabitData = habitStats && habitStats.length > 0
@@ -75,19 +90,6 @@ function HabitTrackerContent() {
     const fileInput = document.getElementById("file-upload") as HTMLInputElement
     if (fileInput) fileInput.value = ""
   }
-
-  // Mock habit data for analytics demonstration
-  const mockHabitData = hasHabitData // Use hasHabitData instead of habitStats.length > 0
-    ? {
-        "2025-01-01": ["Workout", "Read", "Meditate"],
-        "2025-01-02": ["Workout", "Skincare"],
-        "2025-01-03": ["Read", "Meditate", "Piano"],
-        "2025-01-04": ["Workout", "Read"],
-        "2025-01-05": ["Meditate", "Piano", "Skincare"],
-        "2025-01-06": ["Workout", "Read", "Meditate"],
-        "2025-01-07": ["Piano", "Skincare"],
-      }
-    : {}
 
   // Added feedback tracking
   const handleFeedbackSubmit = (feedback: { type: string; message: string; rating?: number }) => {
@@ -147,9 +149,15 @@ function HabitTrackerContent() {
         <main>
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <div className="relative">
-              <TabsList className="grid w-full grid-cols-3 md:grid-cols-7 mb-6">
+              <TabsList className="grid w-full grid-cols-4 md:grid-cols-9 mb-6">
                 <TabsTrigger value="dashboard" className="text-xs md:text-sm">
                   Dashboard
+                </TabsTrigger>
+                <TabsTrigger value="complete" className="text-xs md:text-sm">
+                  Complete
+                </TabsTrigger>
+                <TabsTrigger value="heatmap" className="text-xs md:text-sm">
+                  Heatmap
                 </TabsTrigger>
                 <TabsTrigger value="upload" className="text-xs md:text-sm">
                   Upload
@@ -180,6 +188,8 @@ function HabitTrackerContent() {
                   aria-label="Select tab on mobile"
                 >
                   <option value="dashboard">Dashboard</option>
+                  <option value="complete">Complete Habits</option>
+                  <option value="heatmap">Heatmap Calendar</option>
                   <option value="upload">Upload Data</option>
                   <option value="categories">Categories</option>
                   <option value="configure">Configure Habits</option>
@@ -207,6 +217,51 @@ function HabitTrackerContent() {
                   <CardContent className="text-center py-8 md:py-12">
                     <p className="text-muted-foreground text-sm md:text-base">
                       Upload habit data first to view your dashboard.
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
+
+            <TabsContent value="complete" className="space-y-4 md:space-y-6">
+              {hasHabitData ? (
+                <HabitCompletionInterface
+                  habitStats={habitStats}
+                  categories={categories}
+                  habitMappings={habitMappings}
+                  habitData={habitData}
+                  onAddCompletion={addCompletion}
+                  onRemoveCompletion={removeCompletion}
+                  onBulkComplete={bulkComplete}
+                  getCategoryById={getCategoryById}
+                />
+              ) : (
+                <Card>
+                  <CardContent className="text-center py-8 md:py-12">
+                    <p className="text-muted-foreground text-sm md:text-base">
+                      Upload habit data first to mark completions.
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
+
+            <TabsContent value="heatmap" className="space-y-4 md:space-y-6">
+              {hasHabitData ? (
+                <HeatmapCalendar
+                  habitData={habitData}
+                  habitStats={habitStats}
+                  selectedHabit={selectedHabitForHeatmap}
+                  onHabitSelect={setSelectedHabitForHeatmap}
+                  onDateSelect={(date, completions) => {
+                    console.log(`Selected date: ${date}, completions:`, completions)
+                  }}
+                />
+              ) : (
+                <Card>
+                  <CardContent className="text-center py-8 md:py-12">
+                    <p className="text-muted-foreground text-sm md:text-base">
+                      Upload habit data first to view the heatmap calendar.
                     </p>
                   </CardContent>
                 </Card>
@@ -283,7 +338,15 @@ function HabitTrackerContent() {
 
             <TabsContent value="analytics" className="space-y-4 md:space-y-6">
               {hasHabitData ? (
-                <LazyAnalytics habitData={mockHabitData} habitStats={habitStats} />
+                <LazyAnalytics
+                  habitData={habitData}
+                  habitStats={habitStats}
+                  categories={categories}
+                  categoryXPStats={categoryXPStats}
+                  habitXPStats={habitXPStats}
+                  habitMappings={habitMappings}
+                  getCategoryById={getCategoryById}
+                />
               ) : (
                 <Card>
                   <CardContent className="text-center py-8 md:py-12">

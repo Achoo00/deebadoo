@@ -11,6 +11,11 @@ const AnalyticsDashboard = lazy(() =>
 interface LazyAnalyticsProps {
   habitData: any
   habitStats: any[]
+  categories?: any[]
+  categoryXPStats?: any[]
+  habitXPStats?: any[]
+  habitMappings?: any[]
+  getCategoryById?: (id: string) => any
 }
 
 function AnalyticsLoadingSkeleton() {
@@ -37,10 +42,26 @@ function AnalyticsLoadingSkeleton() {
   )
 }
 
-export function LazyAnalytics({ habitData, habitStats }: LazyAnalyticsProps) {
+export function LazyAnalytics({
+  habitData,
+  habitStats,
+  categories = [],
+  categoryXPStats = [],
+  habitXPStats = [],
+  habitMappings = [],
+  getCategoryById,
+}: LazyAnalyticsProps) {
   return (
     <Suspense fallback={<AnalyticsLoadingSkeleton />}>
-      <AnalyticsDashboard habitData={habitData} habitStats={habitStats} />
+      <AnalyticsDashboard
+        habitData={habitData}
+        habitStats={habitStats}
+        categories={categories}
+        categoryXPStats={categoryXPStats}
+        habitXPStats={habitXPStats}
+        habitMappings={habitMappings}
+        getCategoryById={getCategoryById}
+      />
     </Suspense>
   )
 }
