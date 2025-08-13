@@ -2,53 +2,46 @@ import type { Category, Tag } from "./types"
 
 export const DEFAULT_CATEGORIES: Category[] = [
   {
-    id: "health-fitness",
-    name: "Health & Fitness",
+    id: "health",
+    name: "Health",
     color: "#10b981", // emerald-500
     icon: "💪",
-    description: "Physical health, exercise, and wellness habits",
+    description: "Physical and mental well-being (e.g., exercise, meditation, sleep)",
   },
   {
-    id: "learning-growth",
-    name: "Learning & Growth",
+    id: "organization",
+    name: "Organization",
     color: "#3b82f6", // blue-500
-    icon: "📚",
-    description: "Education, skill development, and personal growth",
+    icon: "📋",
+    description: "Personal and environmental order (e.g., cleaning, planning, time management)",
   },
   {
-    id: "mindfulness-mental",
-    name: "Mindfulness & Mental Health",
-    color: "#8b5cf6", // violet-500
-    icon: "🧘",
-    description: "Meditation, mental health, and mindfulness practices",
-  },
-  {
-    id: "productivity-work",
-    name: "Productivity & Work",
+    id: "productivity",
+    name: "Productivity",
     color: "#f59e0b", // amber-500
     icon: "💼",
-    description: "Work habits, productivity, and professional development",
+    description: "Task completion and efficiency (e.g., work tasks, study sessions)",
   },
   {
-    id: "relationships-social",
-    name: "Relationships & Social",
-    color: "#ec4899", // pink-500
-    icon: "👥",
-    description: "Social connections, family time, and relationship building",
+    id: "intelligence",
+    name: "Intelligence",
+    color: "#8b5cf6", // violet-500
+    icon: "🧠",
+    description: "Knowledge and cognitive development (e.g., reading, learning new skills)",
   },
   {
-    id: "creativity-hobbies",
-    name: "Creativity & Hobbies",
+    id: "creativity",
+    name: "Creativity",
     color: "#f97316", // orange-500
     icon: "🎨",
-    description: "Creative pursuits, hobbies, and artistic activities",
+    description: "Artistic and innovative pursuits (e.g., writing, drawing, problem-solving)",
   },
   {
-    id: "self-care",
-    name: "Self Care",
-    color: "#06b6d4", // cyan-500
-    icon: "🌸",
-    description: "Personal care, relaxation, and self-nurturing activities",
+    id: "social",
+    name: "Social",
+    color: "#ec4899", // pink-500
+    icon: "👥",
+    description: "Interpersonal relationships and communication (e.g., socializing, networking)",
   },
 ]
 

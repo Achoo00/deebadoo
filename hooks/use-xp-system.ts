@@ -2,20 +2,27 @@
 
 import { useState, useCallback, useMemo } from "react"
 import { calculateHabitXPStats, calculateCategoryXP, calculateLevelFromXP } from "@/lib/xp-system"
-import type { HabitData, HabitCategoryMapping, Category } from "@/lib/types"
+import type { HabitCategoryMapping, Category, HabitStats } from "@/lib/types"
 
 export function useXPSystem(
-  habitData: HabitData | null,
+  habitStats: HabitStats[], // Moved habitStats to first parameter to match usage
   habitMappings: HabitCategoryMapping[],
   categories: Category[],
 ) {
   const [levelUpNotifications, setLevelUpNotifications] = useState<Array<{ categoryId: string; newLevel: number }>>([])
 
   const habitXPStats = useMemo(() => {
-    if (!habitData) return []
+    if (!habitStats || habitStats.length === 0) return []
 
-    return habitMappings.map((mapping) => calculateHabitXPStats(mapping.habitName, habitData, mapping))
-  }, [habitData, habitMappings])
+    return habitMappings
+      .map((mapping) => {
+        const habitStat = habitStats.find((stat) => stat.habitName === mapping.habitName)
+        if (!habitStat) return null
+
+        return calculateHabitXPStats(mapping.habitName, {}, mapping, habitStat)
+      })
+      .filter(Boolean) as any[]
+  }, [habitStats, habitMappings])
 
   const categoryXPStats = useMemo(() => {
     return categories.map((category) => calculateCategoryXP(category.id, habitXPStats))

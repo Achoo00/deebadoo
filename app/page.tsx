@@ -2,6 +2,7 @@
 
 import type React from "react"
 import { Card, CardContent } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { FileUploadSection } from "@/components/file-upload-section"
 import { AppHeader } from "@/components/app-header"
@@ -10,12 +11,21 @@ import { CategoryManager } from "@/components/category-manager"
 import { HabitCategoryAssignment } from "@/components/habit-category-assignment"
 import { XPDashboard } from "@/components/xp-dashboard"
 import { HabitDashboard } from "@/components/habit-dashboard"
-import { AnalyticsDashboard } from "@/components/analytics-dashboard"
+import { LazyAnalytics } from "@/components/lazy-analytics"
 import { LevelUpNotification } from "@/components/level-up-notification"
+import { OnboardingTutorial, useOnboarding } from "@/components/onboarding-tutorial"
+import { FeedbackWidget } from "@/components/feedback-widget"
 import { ErrorBoundary } from "@/components/error-boundary"
+import { ThemeToggle } from "@/components/theme-toggle"
+import { LoadingSpinner } from "@/components/ui/loading-spinner"
+import { SettingsPage } from "@/components/settings-page"
 import { useHabitData } from "@/hooks/use-habit-data"
 import { useCategories } from "@/hooks/use-categories"
 import { useXPSystem } from "@/hooks/use-xp-system"
+import { useHabitTrackerShortcuts } from "@/hooks/use-keyboard-shortcuts"
+import { HelpCircle, Menu, Settings } from "lucide-react"
+import { useState } from "react"
+import { useTheme } from "next-themes"
 
 function HabitTrackerContent() {
   const { habitStats, isLoading, error, fileName, processFile, resetData } = useHabitData()
@@ -34,12 +44,23 @@ function HabitTrackerContent() {
     getTagById,
   } = useCategories()
 
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const [activeTab, setActiveTab] = useState("dashboard")
+  const { setTheme } = useTheme()
+
+  const hasHabitData = habitStats && habitStats.length > 0
+
   const { habitXPStats, categoryXPStats, totalXP, overallLevel, levelUpNotifications, dismissLevelUpNotification } =
     useXPSystem(
-      habitStats.length > 0 ? {} : null, // Simplified for now - would need actual habit data
+      hasHabitData ? habitStats : [], // Pass actual habitStats or empty array
       habitMappings,
       categories,
     )
+
+  useHabitTrackerShortcuts(activeTab, setActiveTab, () => setTheme((theme) => (theme === "dark" ? "light" : "dark")))
+
+  // Added onboarding tutorial integration
+  const { showTutorial, closeTutorial, openTutorial } = useOnboarding()
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -55,136 +76,234 @@ function HabitTrackerContent() {
     if (fileInput) fileInput.value = ""
   }
 
-  // Added mock habit data for analytics demonstration
-  const mockHabitData =
-    habitStats.length > 0
-      ? {
-          "2025-01-01": ["Workout", "Read", "Meditate"],
-          "2025-01-02": ["Workout", "Skincare"],
-          "2025-01-03": ["Read", "Meditate", "Piano"],
-          "2025-01-04": ["Workout", "Read"],
-          "2025-01-05": ["Meditate", "Piano", "Skincare"],
-          "2025-01-06": ["Workout", "Read", "Meditate"],
-          "2025-01-07": ["Piano", "Skincare"],
-        }
-      : {}
+  // Mock habit data for analytics demonstration
+  const mockHabitData = hasHabitData // Use hasHabitData instead of habitStats.length > 0
+    ? {
+        "2025-01-01": ["Workout", "Read", "Meditate"],
+        "2025-01-02": ["Workout", "Skincare"],
+        "2025-01-03": ["Read", "Meditate", "Piano"],
+        "2025-01-04": ["Workout", "Read"],
+        "2025-01-05": ["Meditate", "Piano", "Skincare"],
+        "2025-01-06": ["Workout", "Read", "Meditate"],
+        "2025-01-07": ["Piano", "Skincare"],
+      }
+    : {}
+
+  // Added feedback tracking
+  const handleFeedbackSubmit = (feedback: { type: string; message: string; rating?: number }) => {
+    console.log("Feedback submitted:", feedback)
+    // In a real app, this would send to an analytics service
+  }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <LoadingSpinner size="lg" text="Processing your habit data..." />
+      </div>
+    )
+  }
 
   return (
-    <div className="min-h-screen bg-background p-4 md:p-8">
-      <div className="mx-auto max-w-6xl space-y-8">
-        <AppHeader />
+    <div className="min-h-screen bg-background">
+      <div className="container mx-auto px-4 py-4 md:px-6 md:py-8 max-w-7xl">
+        <header className="flex items-center justify-between mb-6 md:mb-8">
+          <div className="flex items-center space-x-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden"
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              aria-label="Toggle mobile menu"
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
+            <AppHeader />
+          </div>
 
-        <Tabs defaultValue="dashboard" className="w-full">
-          <TabsList className="grid w-full grid-cols-6">
-            <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
-            <TabsTrigger value="upload">Upload Data</TabsTrigger>
-            <TabsTrigger value="categories">Categories</TabsTrigger>
-            <TabsTrigger value="configure">Configure</TabsTrigger>
-            <TabsTrigger value="xp">XP System</TabsTrigger>
-            <TabsTrigger value="analytics">Analytics</TabsTrigger>
-          </TabsList>
+          <div className="flex items-center space-x-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={openTutorial}
+              className="hidden sm:flex bg-transparent"
+              aria-label="Open help tutorial"
+            >
+              <HelpCircle className="h-4 w-4 mr-2" />
+              Help
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={openTutorial}
+              className="sm:hidden bg-transparent"
+              aria-label="Open help tutorial"
+            >
+              <HelpCircle className="h-4 w-4" />
+            </Button>
+            <ThemeToggle />
+          </div>
+        </header>
 
-          <TabsContent value="dashboard" className="space-y-6">
-            {habitStats.length > 0 ? (
-              <HabitDashboard
-                habitStats={habitStats}
+        <main>
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <div className="relative">
+              <TabsList className="grid w-full grid-cols-3 md:grid-cols-7 mb-6">
+                <TabsTrigger value="dashboard" className="text-xs md:text-sm">
+                  Dashboard
+                </TabsTrigger>
+                <TabsTrigger value="upload" className="text-xs md:text-sm">
+                  Upload
+                </TabsTrigger>
+                <TabsTrigger value="categories" className="text-xs md:text-sm">
+                  Categories
+                </TabsTrigger>
+                <TabsTrigger value="configure" className="text-xs md:text-sm md:block hidden">
+                  Configure
+                </TabsTrigger>
+                <TabsTrigger value="xp" className="text-xs md:text-sm">
+                  XP
+                </TabsTrigger>
+                <TabsTrigger value="analytics" className="text-xs md:text-sm">
+                  Analytics
+                </TabsTrigger>
+                <TabsTrigger value="settings" className="text-xs md:text-sm">
+                  <Settings className="h-4 w-4 md:mr-2" />
+                  <span className="hidden md:inline">Settings</span>
+                </TabsTrigger>
+              </TabsList>
+
+              <div className="md:hidden mb-4">
+                <select
+                  className="w-full p-2 border rounded-md bg-background"
+                  value={activeTab}
+                  onChange={(e) => setActiveTab(e.target.value)}
+                  aria-label="Select tab on mobile"
+                >
+                  <option value="dashboard">Dashboard</option>
+                  <option value="upload">Upload Data</option>
+                  <option value="categories">Categories</option>
+                  <option value="configure">Configure Habits</option>
+                  <option value="xp">XP System</option>
+                  <option value="analytics">Analytics</option>
+                  <option value="settings">Settings</option>
+                </select>
+              </div>
+            </div>
+
+            <TabsContent value="dashboard" className="space-y-4 md:space-y-6">
+              {hasHabitData ? (
+                <HabitDashboard
+                  habitStats={habitStats}
+                  categories={categories}
+                  tags={tags}
+                  habitMappings={habitMappings}
+                  categoryXPStats={categoryXPStats}
+                  habitXPStats={habitXPStats}
+                  getCategoryById={getCategoryById}
+                  getTagById={getTagById}
+                />
+              ) : (
+                <Card>
+                  <CardContent className="text-center py-8 md:py-12">
+                    <p className="text-muted-foreground text-sm md:text-base">
+                      Upload habit data first to view your dashboard.
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
+
+            <TabsContent value="upload" className="space-y-4 md:space-y-6">
+              <FileUploadSection
+                onFileUpload={handleFileUpload}
+                isLoading={isLoading}
+                error={error}
+                fileName={fileName}
+                hasData={hasHabitData}
+                onReset={handleReset}
+              />
+              {!hasHabitData && !error && <InstructionsSection />}
+            </TabsContent>
+
+            <TabsContent value="categories" className="space-y-4 md:space-y-6">
+              <CategoryManager
                 categories={categories}
                 tags={tags}
-                habitMappings={habitMappings}
-                categoryXPStats={categoryXPStats}
-                habitXPStats={habitXPStats}
-                getCategoryById={getCategoryById}
-                getTagById={getTagById}
+                onAddCategory={addCategory}
+                onUpdateCategory={updateCategory}
+                onDeleteCategory={deleteCategory}
+                onAddTag={addTag}
+                onUpdateTag={updateTag}
+                onDeleteTag={deleteTag}
               />
-            ) : (
-              <Card>
-                <CardContent className="text-center py-8">
-                  <p className="text-muted-foreground">Upload habit data first to view your dashboard.</p>
-                </CardContent>
-              </Card>
-            )}
-          </TabsContent>
+            </TabsContent>
 
-          <TabsContent value="upload" className="space-y-6">
-            <FileUploadSection
-              onFileUpload={handleFileUpload}
-              isLoading={isLoading}
-              error={error}
-              fileName={fileName}
-              hasData={habitStats.length > 0}
-              onReset={handleReset}
-            />
+            <TabsContent value="configure" className="space-y-4 md:space-y-6">
+              {hasHabitData ? (
+                <HabitCategoryAssignment
+                  habits={habitStats}
+                  categories={categories}
+                  tags={tags}
+                  habitMappings={habitMappings}
+                  onUpdateMapping={updateHabitMapping}
+                  getCategoryById={getCategoryById}
+                  getTagById={getTagById}
+                />
+              ) : (
+                <Card>
+                  <CardContent className="text-center py-8 md:py-12">
+                    <p className="text-muted-foreground text-sm md:text-base">
+                      Upload habit data first to configure your habits.
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
 
-            {habitStats.length === 0 && !error && <InstructionsSection />}
-          </TabsContent>
+            <TabsContent value="xp" className="space-y-4 md:space-y-6">
+              {hasHabitData && habitMappings.length > 0 ? (
+                <XPDashboard
+                  categoryXPStats={categoryXPStats}
+                  habitXPStats={habitXPStats}
+                  categories={categories}
+                  totalXP={totalXP}
+                  overallLevel={overallLevel}
+                  getCategoryById={getCategoryById}
+                />
+              ) : (
+                <Card>
+                  <CardContent className="text-center py-8 md:py-12">
+                    <p className="text-muted-foreground text-sm md:text-base">
+                      Upload habit data and configure your habits first to view XP dashboard.
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
 
-          <TabsContent value="categories" className="space-y-6">
-            <CategoryManager
-              categories={categories}
-              tags={tags}
-              onAddCategory={addCategory}
-              onUpdateCategory={updateCategory}
-              onDeleteCategory={deleteCategory}
-              onAddTag={addTag}
-              onUpdateTag={updateTag}
-              onDeleteTag={deleteTag}
-            />
-          </TabsContent>
+            <TabsContent value="analytics" className="space-y-4 md:space-y-6">
+              {hasHabitData ? (
+                <LazyAnalytics habitData={mockHabitData} habitStats={habitStats} />
+              ) : (
+                <Card>
+                  <CardContent className="text-center py-8 md:py-12">
+                    <p className="text-muted-foreground text-sm md:text-base">
+                      Upload habit data first to view analytics.
+                    </p>
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
 
-          <TabsContent value="configure" className="space-y-6">
-            {habitStats.length > 0 ? (
-              <HabitCategoryAssignment
-                habits={habitStats}
-                categories={categories}
-                tags={tags}
-                habitMappings={habitMappings}
-                onUpdateMapping={updateHabitMapping}
-                getCategoryById={getCategoryById}
-                getTagById={getTagById}
+            <TabsContent value="settings" className="space-y-4 md:space-y-6">
+              <SettingsPage
+                activeTab={activeTab}
+                setActiveTab={setActiveTab}
+                toggleTheme={() => setTheme((theme) => (theme === "dark" ? "light" : "dark"))}
               />
-            ) : (
-              <Card>
-                <CardContent className="text-center py-8">
-                  <p className="text-muted-foreground">Upload habit data first to configure your habits.</p>
-                </CardContent>
-              </Card>
-            )}
-          </TabsContent>
-
-          <TabsContent value="xp" className="space-y-6">
-            {habitStats.length > 0 && habitMappings.length > 0 ? (
-              <XPDashboard
-                categoryXPStats={categoryXPStats}
-                habitXPStats={habitXPStats}
-                categories={categories}
-                totalXP={totalXP}
-                overallLevel={overallLevel}
-                getCategoryById={getCategoryById}
-              />
-            ) : (
-              <Card>
-                <CardContent className="text-center py-8">
-                  <p className="text-muted-foreground">
-                    Upload habit data and configure your habits first to view XP dashboard.
-                  </p>
-                </CardContent>
-              </Card>
-            )}
-          </TabsContent>
-
-          {/* Added comprehensive analytics dashboard */}
-          <TabsContent value="analytics" className="space-y-6">
-            {habitStats.length > 0 ? (
-              <AnalyticsDashboard habitData={mockHabitData} habitStats={habitStats} />
-            ) : (
-              <Card>
-                <CardContent className="text-center py-8">
-                  <p className="text-muted-foreground">Upload habit data first to view analytics.</p>
-                </CardContent>
-              </Card>
-            )}
-          </TabsContent>
-        </Tabs>
+            </TabsContent>
+          </Tabs>
+        </main>
 
         {/* Level-up notifications */}
         {levelUpNotifications.map((notification) => {
@@ -199,6 +318,12 @@ function HabitTrackerContent() {
             />
           ) : null
         })}
+
+        {/* Added onboarding tutorial */}
+        <OnboardingTutorial isOpen={showTutorial} onClose={closeTutorial} />
+
+        {/* Added feedback widget */}
+        <FeedbackWidget onSubmitFeedback={handleFeedbackSubmit} />
       </div>
     </div>
   )

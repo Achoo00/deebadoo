@@ -15,12 +15,13 @@ export function calculateHabitStats(habitData: HabitData): HabitStats[] {
   const earliestDate = dates[0]
   const latestDate = dates[dates.length - 1]
 
+  const currentDate = new Date()
+
   // Calculate total weeks in the dataset
   const totalWeeks = Math.max(1, differenceInWeeks(latestDate, earliestDate) + 1)
 
-  // Get current month boundaries based on the latest date in dataset
-  const currentMonthStart = startOfMonth(latestDate)
-  const currentMonthEnd = endOfMonth(latestDate)
+  const currentMonthStart = startOfMonth(currentDate)
+  const currentMonthEnd = endOfMonth(currentDate)
 
   const stats: HabitStats[] = []
 
@@ -50,10 +51,9 @@ export function calculateHabitStats(habitData: HabitData): HabitStats[] {
     // Calculate weekly frequency
     const weeklyFrequency = totalCompletions / totalWeeks
 
-    // Calculate days since last completion
     const daysSinceLastCompletion = lastCompletionDate
-      ? differenceInDays(latestDate, lastCompletionDate)
-      : differenceInDays(latestDate, earliestDate) + 1 // If never completed, use max possible days
+      ? differenceInDays(currentDate, lastCompletionDate)
+      : differenceInDays(currentDate, earliestDate) + 1 // If never completed, use max possible days
 
     stats.push({
       habitName,
