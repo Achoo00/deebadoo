@@ -21,6 +21,10 @@ import { LoadingSpinner } from "@/components/ui/loading-spinner"
 import { SettingsPage } from "@/components/settings-page"
 import { HabitCompletionInterface } from "@/components/habit-completion-interface"
 import { HeatmapCalendar } from "@/components/heatmap-calendar"
+import { ImportExportManager } from "@/components/import-export-manager"
+import { XPExplanation } from "@/components/xp-explanation"
+import { TooltipHelp, TOOLTIP_CONTENT } from "@/components/tooltip-help"
+import { Download } from "lucide-react"
 import { useHabitData } from "@/hooks/use-habit-data"
 import { useCategories } from "@/hooks/use-categories"
 import { useXPSystem } from "@/hooks/use-xp-system"
@@ -97,6 +101,11 @@ function HabitTrackerContent() {
     // In a real app, this would send to an analytics service
   }
 
+  const handleExportData = async (data: any, mode: "replace" | "merge") => {
+    // This would be handled by the ImportExportManager component
+    console.log("Export data:", data, mode)
+  }
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -123,6 +132,21 @@ function HabitTrackerContent() {
           </div>
 
           <div className="flex items-center space-x-2">
+            {hasHabitData && (
+              <TooltipHelp content="Export your habit data for backup or sharing">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setActiveTab("settings")}
+                  className="hidden sm:flex bg-transparent"
+                  aria-label="Export data"
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  Export
+                </Button>
+              </TooltipHelp>
+            )}
+
             <Button
               variant="outline"
               size="sm"
@@ -149,7 +173,7 @@ function HabitTrackerContent() {
         <main>
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <div className="relative">
-              <TabsList className="grid w-full grid-cols-4 md:grid-cols-9 mb-6">
+              <TabsList className="grid w-full grid-cols-4 md:grid-cols-10 mb-6">
                 <TabsTrigger value="dashboard" className="text-xs md:text-sm">
                   Dashboard
                 </TabsTrigger>
@@ -174,6 +198,9 @@ function HabitTrackerContent() {
                 <TabsTrigger value="analytics" className="text-xs md:text-sm">
                   Analytics
                 </TabsTrigger>
+                <TabsTrigger value="guide" className="text-xs md:text-sm">
+                  Guide
+                </TabsTrigger>
                 <TabsTrigger value="settings" className="text-xs md:text-sm">
                   <Settings className="h-4 w-4 md:mr-2" />
                   <span className="hidden md:inline">Settings</span>
@@ -195,6 +222,7 @@ function HabitTrackerContent() {
                   <option value="configure">Configure Habits</option>
                   <option value="xp">XP System</option>
                   <option value="analytics">Analytics</option>
+                  <option value="guide">XP Guide</option>
                   <option value="settings">Settings</option>
                 </select>
               </div>
@@ -202,16 +230,22 @@ function HabitTrackerContent() {
 
             <TabsContent value="dashboard" className="space-y-4 md:space-y-6">
               {hasHabitData ? (
-                <HabitDashboard
-                  habitStats={habitStats}
-                  categories={categories}
-                  tags={tags}
-                  habitMappings={habitMappings}
-                  categoryXPStats={categoryXPStats}
-                  habitXPStats={habitXPStats}
-                  getCategoryById={getCategoryById}
-                  getTagById={getTagById}
-                />
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-lg font-semibold">Habit Dashboard</h2>
+                    <TooltipHelp content={TOOLTIP_CONTENT.COMPLETION_RATE} />
+                  </div>
+                  <HabitDashboard
+                    habitStats={habitStats}
+                    categories={categories}
+                    tags={tags}
+                    habitMappings={habitMappings}
+                    categoryXPStats={categoryXPStats}
+                    habitXPStats={habitXPStats}
+                    getCategoryById={getCategoryById}
+                    getTagById={getTagById}
+                  />
+                </div>
               ) : (
                 <Card>
                   <CardContent className="text-center py-8 md:py-12">
@@ -248,15 +282,21 @@ function HabitTrackerContent() {
 
             <TabsContent value="heatmap" className="space-y-4 md:space-y-6">
               {hasHabitData ? (
-                <HeatmapCalendar
-                  habitData={habitData}
-                  habitStats={habitStats}
-                  selectedHabit={selectedHabitForHeatmap}
-                  onHabitSelect={setSelectedHabitForHeatmap}
-                  onDateSelect={(date, completions) => {
-                    console.log(`Selected date: ${date}, completions:`, completions)
-                  }}
-                />
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-lg font-semibold">Heatmap Calendar</h2>
+                    <TooltipHelp content={TOOLTIP_CONTENT.HEATMAP_CALENDAR} />
+                  </div>
+                  <HeatmapCalendar
+                    habitData={habitData}
+                    habitStats={habitStats}
+                    selectedHabit={selectedHabitForHeatmap}
+                    onHabitSelect={setSelectedHabitForHeatmap}
+                    onDateSelect={(date, completions) => {
+                      console.log(`Selected date: ${date}, completions:`, completions)
+                    }}
+                  />
+                </div>
               ) : (
                 <Card>
                   <CardContent className="text-center py-8 md:py-12">
@@ -317,14 +357,20 @@ function HabitTrackerContent() {
 
             <TabsContent value="xp" className="space-y-4 md:space-y-6">
               {hasHabitData && habitMappings.length > 0 ? (
-                <XPDashboard
-                  categoryXPStats={categoryXPStats}
-                  habitXPStats={habitXPStats}
-                  categories={categories}
-                  totalXP={totalXP}
-                  overallLevel={overallLevel}
-                  getCategoryById={getCategoryById}
-                />
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-lg font-semibold">XP Dashboard</h2>
+                    <TooltipHelp content={TOOLTIP_CONTENT.XP_CALCULATION} />
+                  </div>
+                  <XPDashboard
+                    categoryXPStats={categoryXPStats}
+                    habitXPStats={habitXPStats}
+                    categories={categories}
+                    totalXP={totalXP}
+                    overallLevel={overallLevel}
+                    getCategoryById={getCategoryById}
+                  />
+                </div>
               ) : (
                 <Card>
                   <CardContent className="text-center py-8 md:py-12">
@@ -358,12 +404,33 @@ function HabitTrackerContent() {
               )}
             </TabsContent>
 
+            <TabsContent value="guide" className="space-y-4 md:space-y-6">
+              <XPExplanation />
+            </TabsContent>
+
             <TabsContent value="settings" className="space-y-4 md:space-y-6">
-              <SettingsPage
-                activeTab={activeTab}
-                setActiveTab={setActiveTab}
-                toggleTheme={() => setTheme((theme) => (theme === "dark" ? "light" : "dark"))}
-              />
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div>
+                  <SettingsPage
+                    activeTab={activeTab}
+                    setActiveTab={setActiveTab}
+                    toggleTheme={() => setTheme((theme) => (theme === "dark" ? "light" : "dark"))}
+                  />
+                </div>
+
+                {hasHabitData && (
+                  <div>
+                    <ImportExportManager
+                      habitData={habitData}
+                      habitStats={habitStats}
+                      categories={categories}
+                      tags={tags}
+                      habitMappings={habitMappings}
+                      onImportData={handleExportData}
+                    />
+                  </div>
+                )}
+              </div>
             </TabsContent>
           </Tabs>
         </main>
