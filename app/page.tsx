@@ -71,6 +71,7 @@ function HabitTrackerContent() {
 
   const { habitXPStats, categoryXPStats, totalXP, overallLevel, levelUpNotifications, dismissLevelUpNotification } =
     useXPSystem(
+      hasHabitData ? habitData : null, // Pass actual habitData or null
       hasHabitData ? habitStats : [], // Pass actual habitStats or empty array
       habitMappings,
       categories,
