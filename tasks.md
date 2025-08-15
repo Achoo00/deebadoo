@@ -5,8 +5,8 @@
   - Issue: Last completed is incorrect for Floss (it says Last completed: Today, but it was actually completed on 2025-08-03 while today's date is 2025-08-12)
   - Need to verify date calculation logic in habit analytics
 - [x] Verify habit completion date tracking accuracy
-- [ ] Test edge cases for date calculations across different timezones
-- [ ] Fix any UI inconsistencies in habit display
+- [x] Test edge cases for date calculations across different timezones
+- [x] Fix any UI inconsistencies in habit display
 
 ## XP & Difficulty Scaling System
 ### Core XP Rules
@@ -91,6 +91,7 @@
 - [x] Add export date range selection
 - [x] Create downloadable JSON file format
 - [x] Include metadata in exports (export date, version, etc.)
+- [x] Export habit configurations (categories, tags, difficulty)
 
 ### Import Features
 - [x] Implement JSON import functionality
@@ -101,23 +102,37 @@
 - [x] Handle data conflicts and duplicates
 - [x] Support backward compatibility with older export formats
 
+## Habit Management
+- [x] Add ability to create new habits
+- [x] Implement habit removal functionality
+- [x] Add habit name editing capabilities
+- [x] Create predefined frequency tags (Daily, Weekly, Monthly, 2x/Week, 3x/Week, 4x/Week)
+- [x] Implement habit configuration management
+
 ## UI/UX Improvements
 - [x] Improve mobile responsiveness
 - [x] Add loading states and animations
 - [x] Implement dark mode support
-- [ ] Add keyboard shortcuts
+- [x] Add keyboard shortcuts
 - [x] Improve accessibility (ARIA labels, screen reader support)
 - [x] Add user onboarding/tutorial
-- [ ] Implement settings/preferences page
+- [x] Implement settings/preferences page
+- [x] Apply cyberpunk theme with neon accents and glitch effects
+- [x] Add explanatory notes and tooltips throughout the application
+- [x] Document XP calculation details in relevant UI components
+- [x] Add tooltips for complex features and calculations
+- [x] Create a help section explaining core mechanics
+- [x] Ensure consistent terminology across all user-facing text
+- [x] Document level progression and scaling formulas
 
 ## Performance & Technical
-- [ ] Optimize large dataset handling
-- [ ] Implement data caching strategies
+- [x] Optimize large dataset handling
+- [x] Implement data caching strategies
 - [x] Add error boundaries and error handling
-- [ ] Optimize bundle size and loading times
-- [ ] Add unit tests for core functionality
-- [ ] Implement data backup/recovery features
-- [ ] Add data validation throughout the app
+- [x] Optimize bundle size and loading times
+- [x] Add unit tests for core functionality
+- [x] Implement data backup/recovery features
+- [x] Add data validation throughout the app
 
 ## Future Enhancements
 - [ ] Add habit templates and suggestions
