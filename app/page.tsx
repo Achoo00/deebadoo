@@ -326,7 +326,7 @@ export default function CyberHabitTracker() {
 
                 <TabsContent value="configure">
                   <HabitCategoryAssignment
-                    habitStats={habitStats}
+                    habits={habitStats}
                     categories={categories}
                     tags={tags}
                     habitMappings={habitMappings}

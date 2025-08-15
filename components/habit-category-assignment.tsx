@@ -16,7 +16,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Settings, Star, Tag } from "lucide-react"
+import { Settings, Star, Tag, Loader2 } from "lucide-react"
 import type { HabitStats, Category, Tag as TagType, HabitCategoryMapping } from "@/lib/types"
 
 interface HabitCategoryAssignmentProps {
@@ -40,6 +40,33 @@ export function HabitCategoryAssignment({
 }: HabitCategoryAssignmentProps) {
   const [editingHabit, setEditingHabit] = useState<string | null>(null)
   const [tempMapping, setTempMapping] = useState<Partial<HabitCategoryMapping>>({})
+
+  if (!habits) {
+    return (
+      <Card className="cyberpunk-card">
+        <CardContent className="flex items-center justify-center py-8">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Loading habit data...
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  if (habits.length === 0) {
+    return (
+      <Card className="cyberpunk-card">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Settings className="h-5 w-5" />
+            Habit Configuration
+          </CardTitle>
+          <CardDescription>No habits found. Upload your habit data to begin configuration.</CardDescription>
+        </CardHeader>
+      </Card>
+    )
+  }
 
   const getHabitMapping = (habitName: string): HabitCategoryMapping => {
     return (
@@ -83,11 +110,11 @@ export function HabitCategoryAssignment({
   }
 
   return (
-    <Card>
+    <Card className="cyberpunk-card">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle className="flex items-center gap-2 futuristic-font text-primary">
           <Settings className="h-5 w-5" />
-          Habit Configuration
+          Neural Habit Configuration
         </CardTitle>
         <CardDescription>
           Assign categories, tags, and difficulty levels to your habits for better organization and XP tracking.
@@ -100,10 +127,10 @@ export function HabitCategoryAssignment({
             const primaryCategory = mapping.primaryCategoryId ? getCategoryById(mapping.primaryCategoryId) : null
 
             return (
-              <div key={habit.habitName} className="border rounded-lg p-4">
+              <div key={habit.habitName} className="border border-primary/20 rounded-lg p-4 cyberpunk-card">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-3">
-                    <h3 className="font-medium">{habit.habitName}</h3>
+                    <h3 className="font-medium terminal-font">{habit.habitName}</h3>
                     {primaryCategory && (
                       <Badge variant="default" style={{ backgroundColor: primaryCategory.color }}>
                         <Star className="h-3 w-3 mr-1" />
@@ -113,14 +140,19 @@ export function HabitCategoryAssignment({
                   </div>
                   <Dialog>
                     <DialogTrigger asChild>
-                      <Button variant="outline" size="sm" onClick={() => handleEditHabit(habit.habitName)}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleEditHabit(habit.habitName)}
+                        className="cyberpunk-button"
+                      >
                         <Settings className="h-4 w-4 mr-2" />
                         Configure
                       </Button>
                     </DialogTrigger>
-                    <DialogContent className="max-w-2xl">
+                    <DialogContent className="max-w-2xl cyberpunk-card">
                       <DialogHeader>
-                        <DialogTitle>Configure {habit.habitName}</DialogTitle>
+                        <DialogTitle className="futuristic-font text-primary">Configure {habit.habitName}</DialogTitle>
                         <DialogDescription>Set categories, tags, and difficulty for this habit.</DialogDescription>
                       </DialogHeader>
 
@@ -136,7 +168,7 @@ export function HabitCategoryAssignment({
                                 variant={tempMapping.categoryIds?.includes(category.id) ? "default" : "outline"}
                                 size="sm"
                                 onClick={() => toggleCategory(category.id)}
-                                className="justify-start"
+                                className="justify-start cyberpunk-button"
                               >
                                 <span className="mr-2">{category.icon}</span>
                                 {category.name}
@@ -158,7 +190,7 @@ export function HabitCategoryAssignment({
                                 setTempMapping((prev) => ({ ...prev, primaryCategoryId: value }))
                               }
                             >
-                              <SelectTrigger>
+                              <SelectTrigger className="cyberpunk-button">
                                 <SelectValue placeholder="Select primary category" />
                               </SelectTrigger>
                               <SelectContent>
@@ -189,6 +221,7 @@ export function HabitCategoryAssignment({
                                 variant={tempMapping.tags?.includes(tag.id) ? "default" : "outline"}
                                 size="sm"
                                 onClick={() => toggleTag(tag.id)}
+                                className="cyberpunk-button"
                                 style={tempMapping.tags?.includes(tag.id) ? { backgroundColor: tag.color } : {}}
                               >
                                 <Tag className="h-3 w-3 mr-1" />
@@ -215,7 +248,7 @@ export function HabitCategoryAssignment({
                             />
                             <div className="flex justify-between text-sm text-muted-foreground">
                               <span>Easy (1)</span>
-                              <span className="font-medium">Level {tempMapping.difficulty || 5}</span>
+                              <span className="font-medium text-primary">Level {tempMapping.difficulty || 5}</span>
                               <span>Very Hard (10)</span>
                             </div>
                           </div>
@@ -223,10 +256,12 @@ export function HabitCategoryAssignment({
                       </div>
 
                       <DialogFooter>
-                        <Button variant="outline" onClick={() => setEditingHabit(null)}>
+                        <Button variant="outline" onClick={() => setEditingHabit(null)} className="cyberpunk-button">
                           Cancel
                         </Button>
-                        <Button onClick={handleSaveMapping}>Save Configuration</Button>
+                        <Button onClick={handleSaveMapping} className="cyberpunk-button">
+                          Save Configuration
+                        </Button>
                       </DialogFooter>
                     </DialogContent>
                   </Dialog>
@@ -270,10 +305,11 @@ export function HabitCategoryAssignment({
 
                   <div className="flex items-center gap-4 text-sm text-muted-foreground">
                     <span>
-                      Difficulty: <span className="font-medium">{mapping.difficulty}/10</span>
+                      Difficulty: <span className="font-medium text-primary">{mapping.difficulty}/10</span>
                     </span>
                     <span>
-                      XP Multiplier: <span className="font-medium">{(mapping.difficulty * 0.1 + 0.5).toFixed(1)}x</span>
+                      XP Multiplier:{" "}
+                      <span className="font-medium text-primary">{(mapping.difficulty * 0.1 + 0.5).toFixed(1)}x</span>
                     </span>
                   </div>
                 </div>

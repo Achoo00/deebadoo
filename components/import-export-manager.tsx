@@ -88,18 +88,24 @@ export function ImportExportManager({
   const [importProgress, setImportProgress] = useState(0)
   const [showImportDialog, setShowImportDialog] = useState(false)
 
+  const safeHabitStats = habitStats || []
+  const safeCategories = categories || []
+  const safeTags = tags || []
+  const safeHabitMappings = habitMappings || []
+  const safeHabitData = habitData || {}
+
   // Export functionality
   const generateExportData = (dateRange?: { start: Date; end: Date }): ExportData => {
-    let filteredHabitData = habitData
+    let filteredHabitData = safeHabitData
 
     if (dateRange) {
-      filteredHabitData = Object.keys(habitData)
+      filteredHabitData = Object.keys(safeHabitData)
         .filter((dateStr) => {
           const date = parseISO(dateStr)
           return date >= dateRange.start && date <= dateRange.end
         })
         .reduce((filtered, dateStr) => {
-          filtered[dateStr] = habitData[dateStr]
+          filtered[dateStr] = safeHabitData[dateStr]
           return filtered
         }, {} as HabitData)
     }
@@ -111,17 +117,23 @@ export function ImportExportManager({
       version: "1.0.0",
       exportDate: new Date().toISOString(),
       metadata: {
-        totalHabits: habitStats.length,
+        totalHabits: safeHabitStats.length, // Using safe version
         totalCompletions,
         dateRange: {
-          start: allDates.length > 0 ? Math.min(...allDates.map((d) => d.getTime())) : Date.now(),
-          end: allDates.length > 0 ? Math.max(...allDates.map((d) => d.getTime())) : Date.now(),
+          start:
+            allDates.length > 0
+              ? new Date(Math.min(...allDates.map((d) => d.getTime()))).toISOString()
+              : new Date().toISOString(),
+          end:
+            allDates.length > 0
+              ? new Date(Math.max(...allDates.map((d) => d.getTime()))).toISOString()
+              : new Date().toISOString(),
         },
       },
       habitData: filteredHabitData,
-      categories,
-      tags,
-      habitMappings,
+      categories: safeCategories,
+      tags: safeTags,
+      habitMappings: safeHabitMappings,
       settings: {
         exportedAt: new Date().toISOString(),
         userAgent: navigator.userAgent,
@@ -196,22 +208,22 @@ export function ImportExportManager({
       categoriesCount: Array.isArray(data.categories) ? data.categories.length : 0,
       tagsCount: Array.isArray(data.tags) ? data.tags.length : 0,
       dateRange: {
-        start: allDates.length > 0 ? format(Math.min(...allDates.map((d) => d.getTime())), "yyyy-MM-dd") : "",
-        end: allDates.length > 0 ? format(Math.max(...allDates.map((d) => d.getTime())), "yyyy-MM-dd") : "",
+        start: allDates.length > 0 ? format(new Date(Math.min(...allDates.map((d) => d.getTime()))), "yyyy-MM-dd") : "",
+        end: allDates.length > 0 ? format(new Date(Math.max(...allDates.map((d) => d.getTime()))), "yyyy-MM-dd") : "",
       },
     }
 
     // Check for conflicts
     const conflicts = {
       categories: Array.isArray(data.categories)
-        ? data.categories.filter((cat: Category) => categories.some((existing) => existing.id === cat.id))
+        ? data.categories.filter((cat: Category) => safeCategories.some((existing) => existing.id === cat.id))
         : [],
       tags: Array.isArray(data.tags)
-        ? data.tags.filter((tag: Tag) => tags.some((existing) => existing.id === tag.id))
+        ? data.tags.filter((tag: Tag) => safeTags.some((existing) => existing.id === tag.id))
         : [],
       habitMappings: Array.isArray(data.habitMappings)
         ? data.habitMappings.filter((mapping: HabitCategoryMapping) =>
-            habitMappings.some((existing) => existing.habitName === mapping.habitName),
+            safeHabitMappings.some((existing) => existing.habitName === mapping.habitName),
           )
         : [],
     }
@@ -368,20 +380,21 @@ export function ImportExportManager({
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                   <div>
                     <p className="text-muted-foreground">Habits</p>
-                    <p className="font-medium">{habitStats.length}</p>
+                    <p className="font-medium">{safeHabitStats.length}</p> {/* Using safe version */}
                   </div>
                   <div>
                     <p className="text-muted-foreground">Categories</p>
-                    <p className="font-medium">{categories.length}</p>
+                    <p className="font-medium">{safeCategories.length}</p> {/* Using safe version */}
                   </div>
                   <div>
                     <p className="text-muted-foreground">Tags</p>
-                    <p className="font-medium">{tags.length}</p>
+                    <p className="font-medium">{safeTags.length}</p> {/* Using safe version */}
                   </div>
                   <div>
                     <p className="text-muted-foreground">Completions</p>
                     <p className="font-medium">
-                      {Object.values(habitData).reduce((sum, habits) => sum + habits.length, 0)}
+                      {Object.values(safeHabitData).reduce((sum, habits) => sum + habits.length, 0)}{" "}
+                      {/* Using safe version */}
                     </p>
                   </div>
                 </div>
