@@ -1,9 +1,32 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useState, useCallback, useEffect } from "react"
 import { calculateHabitStats } from "@/lib/habit-analytics"
 import { validateHabitData } from "@/lib/validation"
 import type { HabitData, HabitStats, FileUploadResult, HabitCategoryMapping } from "@/lib/types"
+
+const STORAGE_KEYS = {
+  HABIT_DATA: "habit-tracker-data",
+  FILE_NAME: "habit-tracker-filename",
+}
+
+const saveToLocalStorage = (key: string, data: any) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(data))
+  } catch (error) {
+    console.error("Failed to save to localStorage:", error)
+  }
+}
+
+const loadFromLocalStorage = (key: string) => {
+  try {
+    const item = localStorage.getItem(key)
+    return item ? JSON.parse(item) : null
+  } catch (error) {
+    console.error("Failed to load from localStorage:", error)
+    return null
+  }
+}
 
 export function useHabitData() {
   const [habitData, setHabitData] = useState<HabitData>({}) // Store raw habit data
@@ -11,6 +34,21 @@ export function useHabitData() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [fileName, setFileName] = useState<string | null>(null)
+
+  useEffect(() => {
+    const savedData = loadFromLocalStorage(STORAGE_KEYS.HABIT_DATA)
+    const savedFileName = loadFromLocalStorage(STORAGE_KEYS.FILE_NAME)
+
+    if (savedData) {
+      setHabitData(savedData)
+      recalculateStats(savedData)
+      console.log("[v0] Loaded habit data from localStorage")
+    }
+
+    if (savedFileName) {
+      setFileName(savedFileName)
+    }
+  }, [])
 
   const recalculateStats = useCallback((data: HabitData) => {
     const stats = calculateHabitStats(data)
@@ -37,6 +75,9 @@ export function useHabitData() {
         setHabitData(newHabitData) // Store raw data
         recalculateStats(newHabitData) // Calculate stats from raw data
 
+        saveToLocalStorage(STORAGE_KEYS.HABIT_DATA, newHabitData)
+        saveToLocalStorage(STORAGE_KEYS.FILE_NAME, file.name)
+
         return { success: true, data: calculateHabitStats(newHabitData) }
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : "Failed to process file"
@@ -62,6 +103,7 @@ export function useHabitData() {
           newData[date] = [...newData[date], habitName]
         }
         recalculateStats(newData)
+        saveToLocalStorage(STORAGE_KEYS.HABIT_DATA, newData)
         return newData
       })
     },
@@ -79,6 +121,7 @@ export function useHabitData() {
           }
         }
         recalculateStats(newData)
+        saveToLocalStorage(STORAGE_KEYS.HABIT_DATA, newData)
         return newData
       })
     },
@@ -100,6 +143,7 @@ export function useHabitData() {
         })
 
         recalculateStats(newData)
+        saveToLocalStorage(STORAGE_KEYS.HABIT_DATA, newData)
         return newData
       })
     },
@@ -111,6 +155,10 @@ export function useHabitData() {
     setHabitStats([])
     setError(null)
     setFileName(null)
+
+    // Clear localStorage
+    localStorage.removeItem(STORAGE_KEYS.HABIT_DATA)
+    localStorage.removeItem(STORAGE_KEYS.FILE_NAME)
   }, [])
 
   const addHabit = useCallback(
@@ -120,6 +168,7 @@ export function useHabitData() {
         const newData = { ...prevData }
         // Don't add any completions initially - just ensure the habit exists in stats
         recalculateStats(newData)
+        saveToLocalStorage(STORAGE_KEYS.HABIT_DATA, newData)
         return newData
       })
 
@@ -154,6 +203,7 @@ export function useHabitData() {
           }
         })
         recalculateStats(newData)
+        saveToLocalStorage(STORAGE_KEYS.HABIT_DATA, newData)
         return newData
       })
 
@@ -172,6 +222,7 @@ export function useHabitData() {
           newData[date] = newData[date].map((name) => (name === oldName ? newName : name))
         })
         recalculateStats(newData)
+        saveToLocalStorage(STORAGE_KEYS.HABIT_DATA, newData)
         return newData
       })
 
