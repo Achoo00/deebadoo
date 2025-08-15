@@ -77,7 +77,7 @@ export function XPDashboard({
                 <Target className="h-5 w-5" />
                 Category Progress
               </CardTitle>
-              <CardDescription>XP and levels for each category</CardDescription>
+              <CardDescription>XP and levels for each category (hover to animate)</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid gap-4">
@@ -91,7 +91,6 @@ export function XPDashboard({
                         key={categoryXP.categoryId}
                         categoryXP={categoryXP}
                         category={category}
-                        showAnimation={true}
                         size="md"
                       />
                     ) : null

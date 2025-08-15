@@ -1,9 +1,11 @@
-@import 'tailwindcss';
-@import 'tw-animate-css';
+@import "tailwindcss";
+@import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
 
+/* Cyberpunk Color Palette */
 :root {
+  /* Dark base palette */
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -37,6 +39,13 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+
+  /* Cyberpunk specific colors */
+  --neon-cyan: #00bcd4;
+  --neon-magenta: #d5006d;
+  --neon-blue: #3d5afe;
+  --charcoal: #0f172a;
+  --deep-purple: #1e1b4b;
 }
 
 .dark {
@@ -113,11 +122,320 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* Cyberpunk Animations */
+@keyframes glitch {
+  0%,
+  100% {
+    transform: translate(0);
+  }
+  20% {
+    transform: translate(-2px, 2px);
+  }
+  40% {
+    transform: translate(-2px, -2px);
+  }
+  60% {
+    transform: translate(2px, 2px);
+  }
+  80% {
+    transform: translate(2px, -2px);
+  }
+}
+
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+@keyframes neon-glow {
+  0%,
+  100% {
+    text-shadow: 0 0 5px currentColor, 0 0 10px currentColor, 0 0 15px currentColor;
+  }
+  50% {
+    text-shadow: 0 0 2px currentColor, 0 0 5px currentColor, 0 0 8px currentColor;
+  }
+}
+
+@keyframes hologram-grid {
+  0% {
+    transform: translateY(0px);
+  }
+  100% {
+    transform: translateY(-20px);
+  }
+}
+
+@keyframes chromatic-aberration {
+  0% {
+    text-shadow: -1px 0 #d5006d, 1px 0 #00bcd4;
+  }
+  50% {
+    text-shadow: -2px 0 #d5006d, 2px 0 #00bcd4;
+  }
+  100% {
+    text-shadow: -1px 0 #d5006d, 1px 0 #00bcd4;
+  }
+}
+
+@keyframes rain {
+  0% {
+    transform: translateY(-100vh) translateX(0);
+  }
+  100% {
+    transform: translateY(100vh) translateX(-10px);
+  }
+}
+
+@keyframes glitch-1 {
+  0%,
+  14%,
+  15%,
+  49%,
+  50%,
+  99%,
+  100% {
+    transform: translate(0);
+  }
+  15%,
+  49% {
+    transform: translate(-2px, -1px);
+  }
+}
+
+@keyframes glitch-2 {
+  0%,
+  20%,
+  21%,
+  62%,
+  63%,
+  99%,
+  100% {
+    transform: translate(0);
+  }
+  21%,
+  62% {
+    transform: translate(2px, 1px);
+  }
+}
+
+@keyframes cyber-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse {
+  0% {
+    width: 0%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+/* Base Styles */
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
+    background-image: radial-gradient(circle at 25% 25%, rgba(0, 188, 212, 0.1) 0%, transparent 50%),
+      radial-gradient(circle at 75% 75%, rgba(213, 0, 109, 0.1) 0%, transparent 50%),
+      linear-gradient(135deg, rgba(15, 23, 42, 0.8) 0%, rgba(0, 0, 0, 1) 100%);
+    background-attachment: fixed;
+    font-family: "Source Sans Pro", sans-serif;
   }
+
+  /* Holographic Grid Background */
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: linear-gradient(rgba(0, 188, 212, 0.1) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 188, 212, 0.1) 1px, transparent 1px);
+    background-size: 50px 50px;
+    animation: hologram-grid 4s ease-in-out infinite alternate;
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  /* Rain Effect */
+  body::after {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: linear-gradient(transparent 0%, rgba(0, 188, 212, 0.1) 50%, transparent 100%);
+    background-size: 2px 100px;
+    animation: rain 1s linear infinite;
+    pointer-events: none;
+    z-index: -1;
+  }
+}
+
+/* Cyberpunk Utility Classes */
+.cyberpunk-card {
+  @apply bg-card/80 backdrop-blur-md border border-primary/30 rounded-lg;
+  box-shadow: 0 0 20px rgba(0, 188, 212, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: all 0.3s ease;
+}
+
+.cyberpunk-card:hover {
+  @apply border-primary/60;
+  box-shadow: 0 0 30px rgba(0, 188, 212, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transform: translateY(-2px);
+}
+
+.neon-text {
+  animation: neon-glow 2s ease-in-out infinite alternate;
+}
+
+.glitch-text {
+  animation: glitch 0.3s ease-in-out infinite;
+}
+
+.chromatic-text {
+  animation: chromatic-aberration 2s ease-in-out infinite;
+}
+
+.flicker-text {
+  animation: flicker 1.5s ease-in-out infinite;
+}
+
+.cyberpunk-button {
+  @apply bg-primary/20 border border-primary text-primary;
+  box-shadow: 0 0 10px rgba(0, 188, 212, 0.3);
+  transition: all 0.3s ease;
+}
+
+.cyberpunk-button:hover {
+  @apply bg-primary text-primary-foreground;
+  box-shadow: 0 0 20px rgba(0, 188, 212, 0.6);
+  animation: flicker 0.1s ease-in-out;
+}
+
+.terminal-font {
+  font-family: "Courier New", monospace;
+  font-weight: 400;
+}
+
+.futuristic-font {
+  font-family: "Orbitron", sans-serif;
+  font-weight: 700;
+}
+
+.cyberpunk-tabs {
+  @apply bg-card/50 backdrop-blur-md border border-primary/20 rounded-lg p-1;
+  box-shadow: 0 0 15px rgba(0, 188, 212, 0.1);
+}
+
+.cyberpunk-tab {
+  @apply bg-transparent border border-transparent text-muted-foreground;
+  @apply data-[state=active]:bg-primary/20 data-[state=active]:border-primary/50 data-[state=active]:text-primary;
+  @apply hover:bg-primary/10 hover:text-primary transition-all duration-300;
+  box-shadow: none;
+}
+
+.cyberpunk-tab[data-state="active"] {
+  box-shadow: 0 0 10px rgba(0, 188, 212, 0.3);
+  animation: flicker 0.1s ease-in-out;
+}
+
+.glitch-container {
+  position: relative;
+  display: inline-block;
+}
+
+.glitch-container::before,
+.glitch-container::after {
+  content: attr(data-text);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.glitch-container::before {
+  animation: glitch-1 0.5s infinite;
+  color: #d5006d;
+  z-index: -1;
+}
+
+.glitch-container::after {
+  animation: glitch-2 0.5s infinite;
+  color: #00bcd4;
+  z-index: -2;
+}
+
+.cyber-spinner {
+  border: 2px solid rgba(0, 188, 212, 0.2);
+  border-top: 2px solid #00bcd4;
+  border-radius: 50%;
+  animation: cyber-spin 1s linear infinite;
+}
+
+.cyber-progress {
+  background: rgba(0, 188, 212, 0.1);
+  border: 1px solid rgba(0, 188, 212, 0.3);
+  box-shadow: inset 0 0 10px rgba(0, 188, 212, 0.2);
+}
+
+.cyber-progress-fill {
+  background: linear-gradient(90deg, #00bcd4, #d5006d);
+  box-shadow: 0 0 10px rgba(0, 188, 212, 0.5);
+  animation: pulse 2s ease-in-out infinite alternate;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  body::before {
+    background-size: 30px 30px;
+  }
+
+  .cyberpunk-card {
+    @apply mx-2;
+  }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  body::before,
+  body::after {
+    animation: none;
+  }
+}
+
+/* GPU Optimization */
+.cyberpunk-card,
+.cyberpunk-button,
+.neon-text,
+.glitch-text,
+.chromatic-text,
+.cyber-spinner,
+.cyber-progress-fill {
+  will-change: transform, opacity, box-shadow;
+  transform: translateZ(0);
 }

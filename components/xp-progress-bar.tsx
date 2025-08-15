@@ -18,9 +18,10 @@ interface XPProgressBarProps {
 export function XPProgressBar({ categoryXP, category, showAnimation = false, size = "md" }: XPProgressBarProps) {
   const [animatedProgress, setAnimatedProgress] = useState(0)
   const [animatedXP, setAnimatedXP] = useState(0)
+  const [isHovered, setIsHovered] = useState(false)
 
   useEffect(() => {
-    if (showAnimation) {
+    if (showAnimation || isHovered) {
       const progressTimer = setTimeout(() => {
         setAnimatedProgress(categoryXP.progress * 100)
       }, 100)
@@ -37,7 +38,7 @@ export function XPProgressBar({ categoryXP, category, showAnimation = false, siz
       setAnimatedProgress(categoryXP.progress * 100)
       setAnimatedXP(categoryXP.currentLevelXP)
     }
-  }, [categoryXP.progress, categoryXP.currentLevelXP, showAnimation])
+  }, [categoryXP.progress, categoryXP.currentLevelXP, showAnimation, isHovered])
 
   const sizeClasses = {
     sm: "h-2",
@@ -52,7 +53,11 @@ export function XPProgressBar({ categoryXP, category, showAnimation = false, siz
   }
 
   return (
-    <Card className="relative overflow-hidden">
+    <Card
+      className="relative overflow-hidden transition-all duration-300 hover:shadow-md cursor-pointer"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
       <CardContent className={cardPadding[size]}>
         <div className="space-y-3">
           {/* Header */}
@@ -105,8 +110,7 @@ export function XPProgressBar({ categoryXP, category, showAnimation = false, siz
           </div>
         </div>
 
-        {/* Animated background effect */}
-        {showAnimation && (
+        {(showAnimation || isHovered) && (
           <div
             className="absolute inset-0 opacity-10 animate-pulse"
             style={{

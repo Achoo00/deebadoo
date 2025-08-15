@@ -1,39 +1,32 @@
 "use client"
 
 import type React from "react"
-import { Card, CardContent } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
+
+import { useState, useEffect } from "react"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { FileUploadSection } from "@/components/file-upload-section"
-import { AppHeader } from "@/components/app-header"
-import { InstructionsSection } from "@/components/instructions-section"
-import { CategoryManager } from "@/components/category-manager"
-import { HabitCategoryAssignment } from "@/components/habit-category-assignment"
-import { XPDashboard } from "@/components/xp-dashboard"
-import { HabitDashboard } from "@/components/habit-dashboard"
-import { LazyAnalytics } from "@/components/lazy-analytics"
-import { LevelUpNotification } from "@/components/level-up-notification"
-import { OnboardingTutorial, useOnboarding } from "@/components/onboarding-tutorial"
-import { FeedbackWidget } from "@/components/feedback-widget"
-import { ErrorBoundary } from "@/components/error-boundary"
-import { ThemeToggle } from "@/components/theme-toggle"
-import { LoadingSpinner } from "@/components/ui/loading-spinner"
-import { SettingsPage } from "@/components/settings-page"
-import { HabitCompletionInterface } from "@/components/habit-completion-interface"
-import { HeatmapCalendar } from "@/components/heatmap-calendar"
-import { ImportExportManager } from "@/components/import-export-manager"
-import { XPExplanation } from "@/components/xp-explanation"
-import { TooltipHelp, TOOLTIP_CONTENT } from "@/components/tooltip-help"
-import { Download } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Zap, Upload, Settings, BarChart3, Calendar, CheckSquare, Cpu, Database, Download } from "lucide-react"
+
 import { useHabitData } from "@/hooks/use-habit-data"
 import { useCategories } from "@/hooks/use-categories"
 import { useXPSystem } from "@/hooks/use-xp-system"
-import { useHabitTrackerShortcuts } from "@/hooks/use-keyboard-shortcuts"
-import { HelpCircle, Menu, Settings } from "lucide-react"
-import { useState } from "react"
-import { useTheme } from "next-themes"
+import { HabitCompletionInterface } from "@/components/habit-completion-interface"
+import { HeatmapCalendar } from "@/components/heatmap-calendar"
+import { FileUploadSection } from "@/components/file-upload-section"
+import { AnalyticsDashboard } from "@/components/analytics-dashboard"
+import { XPDashboard } from "@/components/xp-dashboard"
+import { CategoryManager } from "@/components/category-manager"
+import { HabitCategoryAssignment } from "@/components/habit-category-assignment"
+import { ImportExportManager } from "@/components/import-export-manager"
+import { SettingsPage } from "@/components/settings-page"
 
-function HabitTrackerContent() {
+export default function CyberHabitTracker() {
+  const [activeTab, setActiveTab] = useState("checklist")
+  const [isLoaded, setIsLoaded] = useState(false)
+  const [terminalText, setTerminalText] = useState("")
+
   const {
     habitData,
     habitStats,
@@ -62,408 +55,305 @@ function HabitTrackerContent() {
     getTagById,
   } = useCategories()
 
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-  const [activeTab, setActiveTab] = useState("dashboard")
-  const [selectedHabitForHeatmap, setSelectedHabitForHeatmap] = useState<string>()
-  const { setTheme } = useTheme()
-
-  const hasHabitData = habitStats && habitStats.length > 0
-
   const { habitXPStats, categoryXPStats, totalXP, overallLevel, levelUpNotifications, dismissLevelUpNotification } =
-    useXPSystem(
-      hasHabitData ? habitData : null, // Pass actual habitData or null
-      hasHabitData ? habitStats : [], // Pass actual habitStats or empty array
-      habitMappings,
-      categories,
-    )
+    useXPSystem(habitData, habitStats, habitMappings, categories)
 
-  useHabitTrackerShortcuts(activeTab, setActiveTab, () => setTheme((theme) => (theme === "dark" ? "light" : "dark")))
-
-  // Added onboarding tutorial integration
-  const { showTutorial, closeTutorial, openTutorial } = useOnboarding()
+  const terminalCommands = [
+    "INITIALIZING NEURAL INTERFACE...",
+    "CONNECTING TO HABIT MATRIX...",
+    "LOADING BEHAVIORAL PATTERNS...",
+    "SYSTEM READY - JACK IN TO BEGIN",
+  ]
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
-    if (!file) return
-
-    await processFile(file)
+    if (file) {
+      const result = await processFile(file)
+      if (result.success) {
+        console.log("[v0] File uploaded successfully, transitioning to main interface")
+      }
+    }
   }
 
-  const handleReset = () => {
-    resetData()
-    // Reset file input
-    const fileInput = document.getElementById("file-upload") as HTMLInputElement
-    if (fileInput) fileInput.value = ""
-  }
+  useEffect(() => {
+    setIsLoaded(true)
 
-  // Added feedback tracking
-  const handleFeedbackSubmit = (feedback: { type: string; message: string; rating?: number }) => {
-    console.log("Feedback submitted:", feedback)
-    // In a real app, this would send to an analytics service
-  }
+    // Terminal typing effect
+    let commandIndex = 0
+    let charIndex = 0
 
-  const handleExportData = async (data: any, mode: "replace" | "merge") => {
-    // This would be handled by the ImportExportManager component
-    console.log("Export data:", data, mode)
-  }
+    const typeCommand = () => {
+      if (commandIndex < terminalCommands.length) {
+        if (charIndex < terminalCommands[commandIndex].length) {
+          setTerminalText((prev) => prev + terminalCommands[commandIndex][charIndex])
+          charIndex++
+          setTimeout(typeCommand, 50)
+        } else {
+          setTimeout(() => {
+            setTerminalText((prev) => prev + "\n> ")
+            commandIndex++
+            charIndex = 0
+            setTimeout(typeCommand, 500)
+          }, 1000)
+        }
+      }
+    }
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <LoadingSpinner size="lg" text="Processing your habit data..." />
-      </div>
-    )
-  }
+    setTimeout(typeCommand, 1000)
+  }, [])
+
+  const hasHabitData = habitStats && habitStats.length > 0
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 py-4 md:px-6 md:py-8 max-w-7xl">
-        <header className="flex items-center justify-between mb-6 md:mb-8">
-          <div className="flex items-center space-x-4">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              aria-label="Toggle mobile menu"
-            >
-              <Menu className="h-5 w-5" />
-            </Button>
-            <AppHeader />
-          </div>
-
-          <div className="flex items-center space-x-2">
-            {hasHabitData && (
-              <TooltipHelp content="Export your habit data for backup or sharing">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setActiveTab("settings")}
-                  className="hidden sm:flex bg-transparent"
-                  aria-label="Export data"
-                >
-                  <Download className="h-4 w-4 mr-2" />
-                  Export
-                </Button>
-              </TooltipHelp>
-            )}
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={openTutorial}
-              className="hidden sm:flex bg-transparent"
-              aria-label="Open help tutorial"
-            >
-              <HelpCircle className="h-4 w-4 mr-2" />
-              Help
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={openTutorial}
-              className="sm:hidden bg-transparent"
-              aria-label="Open help tutorial"
-            >
-              <HelpCircle className="h-4 w-4" />
-            </Button>
-            <ThemeToggle />
-          </div>
-        </header>
-
-        <main>
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <div className="relative">
-              <TabsList className="grid w-full grid-cols-4 md:grid-cols-10 mb-6">
-                <TabsTrigger value="dashboard" className="text-xs md:text-sm">
-                  Dashboard
-                </TabsTrigger>
-                <TabsTrigger value="complete" className="text-xs md:text-sm">
-                  Complete
-                </TabsTrigger>
-                <TabsTrigger value="heatmap" className="text-xs md:text-sm">
-                  Heatmap
-                </TabsTrigger>
-                <TabsTrigger value="upload" className="text-xs md:text-sm">
-                  Upload
-                </TabsTrigger>
-                <TabsTrigger value="categories" className="text-xs md:text-sm">
-                  Categories
-                </TabsTrigger>
-                <TabsTrigger value="configure" className="text-xs md:text-sm md:block hidden">
-                  Configure
-                </TabsTrigger>
-                <TabsTrigger value="xp" className="text-xs md:text-sm">
-                  XP
-                </TabsTrigger>
-                <TabsTrigger value="analytics" className="text-xs md:text-sm">
-                  Analytics
-                </TabsTrigger>
-                <TabsTrigger value="guide" className="text-xs md:text-sm">
-                  Guide
-                </TabsTrigger>
-                <TabsTrigger value="settings" className="text-xs md:text-sm">
-                  <Settings className="h-4 w-4 md:mr-2" />
-                  <span className="hidden md:inline">Settings</span>
-                </TabsTrigger>
-              </TabsList>
-
-              <div className="md:hidden mb-4">
-                <select
-                  className="w-full p-2 border rounded-md bg-background"
-                  value={activeTab}
-                  onChange={(e) => setActiveTab(e.target.value)}
-                  aria-label="Select tab on mobile"
-                >
-                  <option value="dashboard">Dashboard</option>
-                  <option value="complete">Complete Habits</option>
-                  <option value="heatmap">Heatmap Calendar</option>
-                  <option value="upload">Upload Data</option>
-                  <option value="categories">Categories</option>
-                  <option value="configure">Configure Habits</option>
-                  <option value="xp">XP System</option>
-                  <option value="analytics">Analytics</option>
-                  <option value="guide">XP Guide</option>
-                  <option value="settings">Settings</option>
-                </select>
+    <div className="min-h-screen bg-background text-foreground">
+      {/* Header */}
+      <header className="border-b border-primary/20 bg-card/50 backdrop-blur-sm sticky top-0 z-50">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
+                <Cpu className="h-5 w-5 text-black" />
+              </div>
+              <div>
+                <h1 className="text-xl font-bold futuristic-font neon-text">
+                  <span className="chromatic-text">CYBER</span>
+                  <span className="text-primary">HABIT</span>
+                </h1>
+                <p className="text-xs text-muted-foreground terminal-font">Neural Habit Tracking System v2.1</p>
               </div>
             </div>
 
-            <TabsContent value="dashboard" className="space-y-4 md:space-y-6">
-              {hasHabitData ? (
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-semibold">Habit Dashboard</h2>
-                    <TooltipHelp content={TOOLTIP_CONTENT.COMPLETION_RATE} />
+            <div className="flex items-center gap-2">
+              {hasHabitData && (
+                <>
+                  <Badge variant="secondary" className="terminal-font">
+                    <Database className="h-3 w-3 mr-1" />
+                    {habitStats.length} habits loaded
+                  </Badge>
+                  <Badge variant="outline" className="terminal-font">
+                    <Zap className="h-3 w-3 mr-1" />
+                    {totalXP.toLocaleString()} XP
+                  </Badge>
+                  <Button variant="outline" size="sm" className="cyberpunk-button bg-transparent">
+                    <Download className="h-4 w-4 mr-2" />
+                    Export Data
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="container mx-auto px-4 py-6">
+        {!hasHabitData ? (
+          // Welcome Screen
+          <div className="space-y-8">
+            <div
+              className={`text-center space-y-6 transition-all duration-1000 ${isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10"}`}
+            >
+              <h2 className="text-3xl md:text-5xl font-black futuristic-font neon-text">
+                Welcome to the <span className="chromatic-text">Neural Grid</span>
+              </h2>
+
+              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+                Upload your habit data to begin tracking behavioral patterns with advanced analytics and XP progression
+              </p>
+
+              {/* Terminal Window */}
+              <Card className="cyberpunk-card max-w-2xl mx-auto">
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-2 mb-4">
+                    <div className="w-3 h-3 rounded-full bg-destructive"></div>
+                    <div className="w-3 h-3 rounded-full bg-accent"></div>
+                    <div className="w-3 h-3 rounded-full bg-primary"></div>
+                    <span className="text-sm text-muted-foreground ml-2 terminal-font">neural_interface.exe</span>
                   </div>
-                  <HabitDashboard
+                  <div className="terminal-font text-sm text-primary min-h-[120px]">
+                    <span className="text-accent">root@cyberhabit:~$ </span>
+                    <span className="flicker-text">
+                      {terminalText}
+                      <span className="animate-pulse">█</span>
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            <FileUploadSection
+              onFileUpload={handleFileUpload}
+              isLoading={isLoading}
+              error={error}
+              fileName={fileName}
+              hasData={hasHabitData}
+              onReset={resetData}
+            />
+          </div>
+        ) : (
+          // Main App Interface
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsList className="cyberpunk-tabs grid w-full grid-cols-6 mb-6">
+              <TabsTrigger value="checklist" className="cyberpunk-tab">
+                <CheckSquare className="h-4 w-4 mr-2" />
+                Neural Interface
+              </TabsTrigger>
+              <TabsTrigger value="upload" className="cyberpunk-tab">
+                <Upload className="h-4 w-4 mr-2" />
+                Data Upload
+              </TabsTrigger>
+              <TabsTrigger value="xp" className="cyberpunk-tab">
+                <Zap className="h-4 w-4 mr-2" />
+                XP Matrix
+              </TabsTrigger>
+              <TabsTrigger value="analytics" className="cyberpunk-tab">
+                <BarChart3 className="h-4 w-4 mr-2" />
+                Analytics
+              </TabsTrigger>
+              <TabsTrigger value="heatmap" className="cyberpunk-tab">
+                <Calendar className="h-4 w-4 mr-2" />
+                Temporal Grid
+              </TabsTrigger>
+              <TabsTrigger value="settings" className="cyberpunk-tab">
+                <Settings className="h-4 w-4 mr-2" />
+                System Config
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="checklist" className="space-y-6">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2">
+                  <HabitCompletionInterface
                     habitStats={habitStats}
                     categories={categories}
-                    tags={tags}
                     habitMappings={habitMappings}
-                    categoryXPStats={categoryXPStats}
-                    habitXPStats={habitXPStats}
-                    getCategoryById={getCategoryById}
-                    getTagById={getTagById}
-                  />
-                </div>
-              ) : (
-                <Card>
-                  <CardContent className="text-center py-8 md:py-12">
-                    <p className="text-muted-foreground text-sm md:text-base">
-                      Upload habit data first to view your dashboard.
-                    </p>
-                  </CardContent>
-                </Card>
-              )}
-            </TabsContent>
-
-            <TabsContent value="complete" className="space-y-4 md:space-y-6">
-              {hasHabitData ? (
-                <HabitCompletionInterface
-                  habitStats={habitStats}
-                  categories={categories}
-                  habitMappings={habitMappings}
-                  habitData={habitData}
-                  onAddCompletion={addCompletion}
-                  onRemoveCompletion={removeCompletion}
-                  onBulkComplete={bulkComplete}
-                  getCategoryById={getCategoryById}
-                />
-              ) : (
-                <Card>
-                  <CardContent className="text-center py-8 md:py-12">
-                    <p className="text-muted-foreground text-sm md:text-base">
-                      Upload habit data first to mark completions.
-                    </p>
-                  </CardContent>
-                </Card>
-              )}
-            </TabsContent>
-
-            <TabsContent value="heatmap" className="space-y-4 md:space-y-6">
-              {hasHabitData ? (
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-semibold">Heatmap Calendar</h2>
-                    <TooltipHelp content={TOOLTIP_CONTENT.HEATMAP_CALENDAR} />
-                  </div>
-                  <HeatmapCalendar
                     habitData={habitData}
-                    habitStats={habitStats}
-                    selectedHabit={selectedHabitForHeatmap}
-                    onHabitSelect={setSelectedHabitForHeatmap}
-                    onDateSelect={(date, completions) => {
-                      console.log(`Selected date: ${date}, completions:`, completions)
-                    }}
+                    onAddCompletion={addCompletion}
+                    onRemoveCompletion={removeCompletion}
+                    onBulkComplete={bulkComplete}
+                    getCategoryById={getCategoryById}
                   />
                 </div>
-              ) : (
-                <Card>
-                  <CardContent className="text-center py-8 md:py-12">
-                    <p className="text-muted-foreground text-sm md:text-base">
-                      Upload habit data first to view the heatmap calendar.
-                    </p>
-                  </CardContent>
-                </Card>
-              )}
+                <div>
+                  <Card className="cyberpunk-card">
+                    <CardHeader>
+                      <CardTitle className="futuristic-font text-primary">Temporal Visualization</CardTitle>
+                      <CardDescription>Neural pattern analysis grid</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <HeatmapCalendar habitData={habitData} habitStats={habitStats} />
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
             </TabsContent>
 
-            <TabsContent value="upload" className="space-y-4 md:space-y-6">
+            <TabsContent value="upload">
               <FileUploadSection
                 onFileUpload={handleFileUpload}
                 isLoading={isLoading}
                 error={error}
                 fileName={fileName}
                 hasData={hasHabitData}
-                onReset={handleReset}
+                onReset={resetData}
               />
-              {!hasHabitData && !error && <InstructionsSection />}
             </TabsContent>
 
-            <TabsContent value="categories" className="space-y-4 md:space-y-6">
-              <CategoryManager
+            <TabsContent value="xp">
+              <XPDashboard
+                habitXPStats={habitXPStats}
+                categoryXPStats={categoryXPStats}
+                totalXP={totalXP}
+                overallLevel={overallLevel}
                 categories={categories}
-                tags={tags}
-                onAddCategory={addCategory}
-                onUpdateCategory={updateCategory}
-                onDeleteCategory={deleteCategory}
-                onAddTag={addTag}
-                onUpdateTag={updateTag}
-                onDeleteTag={deleteTag}
+                habitMappings={habitMappings}
+                getCategoryById={getCategoryById}
               />
             </TabsContent>
 
-            <TabsContent value="configure" className="space-y-4 md:space-y-6">
-              {hasHabitData ? (
-                <HabitCategoryAssignment
-                  habits={habitStats}
-                  categories={categories}
-                  tags={tags}
-                  habitMappings={habitMappings}
-                  onUpdateMapping={updateHabitMapping}
-                  getCategoryById={getCategoryById}
-                  getTagById={getTagById}
-                />
-              ) : (
-                <Card>
-                  <CardContent className="text-center py-8 md:py-12">
-                    <p className="text-muted-foreground text-sm md:text-base">
-                      Upload habit data first to configure your habits.
-                    </p>
-                  </CardContent>
-                </Card>
-              )}
+            <TabsContent value="analytics">
+              <AnalyticsDashboard
+                habitData={habitData}
+                habitStats={habitStats}
+                categories={categories}
+                categoryXPStats={categoryXPStats}
+                habitXPStats={habitXPStats}
+                habitMappings={habitMappings}
+                getCategoryById={getCategoryById}
+              />
             </TabsContent>
 
-            <TabsContent value="xp" className="space-y-4 md:space-y-6">
-              {hasHabitData && habitMappings.length > 0 ? (
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-semibold">XP Dashboard</h2>
-                    <TooltipHelp content={TOOLTIP_CONTENT.XP_CALCULATION} />
-                  </div>
-                  <XPDashboard
-                    categoryXPStats={categoryXPStats}
-                    habitXPStats={habitXPStats}
+            <TabsContent value="heatmap">
+              <Card className="cyberpunk-card">
+                <CardHeader>
+                  <CardTitle className="futuristic-font text-primary">Temporal Analysis Grid</CardTitle>
+                  <CardDescription>Advanced behavioral pattern visualization matrix</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <HeatmapCalendar habitData={habitData} habitStats={habitStats} />
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="settings">
+              <Tabs defaultValue="categories" className="w-full">
+                <TabsList className="cyberpunk-tabs grid w-full grid-cols-4">
+                  <TabsTrigger value="categories" className="cyberpunk-tab">
+                    Categories
+                  </TabsTrigger>
+                  <TabsTrigger value="configure" className="cyberpunk-tab">
+                    Configure
+                  </TabsTrigger>
+                  <TabsTrigger value="export" className="cyberpunk-tab">
+                    Data Export
+                  </TabsTrigger>
+                  <TabsTrigger value="system" className="cyberpunk-tab">
+                    System
+                  </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="categories">
+                  <CategoryManager
                     categories={categories}
-                    totalXP={totalXP}
-                    overallLevel={overallLevel}
+                    tags={tags}
+                    onAddCategory={addCategory}
+                    onUpdateCategory={updateCategory}
+                    onDeleteCategory={deleteCategory}
+                    onAddTag={addTag}
+                    onUpdateTag={updateTag}
+                    onDeleteTag={deleteTag}
+                  />
+                </TabsContent>
+
+                <TabsContent value="configure">
+                  <HabitCategoryAssignment
+                    habitStats={habitStats}
+                    categories={categories}
+                    tags={tags}
+                    habitMappings={habitMappings}
+                    onUpdateMapping={updateHabitMapping}
                     getCategoryById={getCategoryById}
+                    getTagById={getTagById}
                   />
-                </div>
-              ) : (
-                <Card>
-                  <CardContent className="text-center py-8 md:py-12">
-                    <p className="text-muted-foreground text-sm md:text-base">
-                      Upload habit data and configure your habits first to view XP dashboard.
-                    </p>
-                  </CardContent>
-                </Card>
-              )}
-            </TabsContent>
+                </TabsContent>
 
-            <TabsContent value="analytics" className="space-y-4 md:space-y-6">
-              {hasHabitData ? (
-                <LazyAnalytics
-                  habitData={habitData}
-                  habitStats={habitStats}
-                  categories={categories}
-                  categoryXPStats={categoryXPStats}
-                  habitXPStats={habitXPStats}
-                  habitMappings={habitMappings}
-                  getCategoryById={getCategoryById}
-                />
-              ) : (
-                <Card>
-                  <CardContent className="text-center py-8 md:py-12">
-                    <p className="text-muted-foreground text-sm md:text-base">
-                      Upload habit data first to view analytics.
-                    </p>
-                  </CardContent>
-                </Card>
-              )}
-            </TabsContent>
-
-            <TabsContent value="guide" className="space-y-4 md:space-y-6">
-              <XPExplanation />
-            </TabsContent>
-
-            <TabsContent value="settings" className="space-y-4 md:space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div>
-                  <SettingsPage
-                    activeTab={activeTab}
-                    setActiveTab={setActiveTab}
-                    toggleTheme={() => setTheme((theme) => (theme === "dark" ? "light" : "dark"))}
+                <TabsContent value="export">
+                  <ImportExportManager
+                    habitData={habitData}
+                    categories={categories}
+                    tags={tags}
+                    habitMappings={habitMappings}
+                    onImport={handleFileUpload}
                   />
-                </div>
+                </TabsContent>
 
-                {hasHabitData && (
-                  <div>
-                    <ImportExportManager
-                      habitData={habitData}
-                      habitStats={habitStats}
-                      categories={categories}
-                      tags={tags}
-                      habitMappings={habitMappings}
-                      onImportData={handleExportData}
-                    />
-                  </div>
-                )}
-              </div>
+                <TabsContent value="system">
+                  <SettingsPage />
+                </TabsContent>
+              </Tabs>
             </TabsContent>
           </Tabs>
-        </main>
-
-        {/* Level-up notifications */}
-        {levelUpNotifications.map((notification) => {
-          const category = getCategoryById(notification.categoryId)
-          return category ? (
-            <LevelUpNotification
-              key={`${notification.categoryId}-${notification.newLevel}`}
-              categoryId={notification.categoryId}
-              newLevel={notification.newLevel}
-              category={category}
-              onDismiss={() => dismissLevelUpNotification(notification.categoryId, notification.newLevel)}
-            />
-          ) : null
-        })}
-
-        {/* Added onboarding tutorial */}
-        <OnboardingTutorial isOpen={showTutorial} onClose={closeTutorial} />
-
-        {/* Added feedback widget */}
-        <FeedbackWidget onSubmitFeedback={handleFeedbackSubmit} />
+        )}
       </div>
     </div>
-  )
-}
-
-export default function HabitTracker() {
-  return (
-    <ErrorBoundary>
-      <HabitTrackerContent />
-    </ErrorBoundary>
   )
 }
