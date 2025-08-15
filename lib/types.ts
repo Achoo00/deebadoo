@@ -64,3 +64,30 @@ export interface FilterOptions {
   difficultyRange: [number, number]
   completionRateRange: [number, number]
 }
+
+export const PREDEFINED_TAGS: Omit<Tag, "id">[] = [
+  { name: "Daily", color: "#10b981" },
+  { name: "Weekly", color: "#3b82f6" },
+  { name: "Monthly", color: "#8b5cf6" },
+  { name: "2x/Week", color: "#f59e0b" },
+  { name: "3x/Week", color: "#ef4444" },
+  { name: "4x/Week", color: "#ec4899" },
+]
+
+export interface HabitConfiguration {
+  habitName: string
+  categories: string[]
+  primaryCategoryId?: string
+  tags: string[]
+  difficulty: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface HabitConfigurationExport {
+  habits: HabitConfiguration[]
+  categories: Category[]
+  tags: Tag[]
+  exportedAt: string
+  version: string
+}

@@ -1,7 +1,8 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useState, useCallback, useEffect } from "react"
 import { DEFAULT_CATEGORIES, DEFAULT_TAGS } from "@/lib/default-categories"
+import { PREDEFINED_TAGS } from "@/lib/types"
 import type { Category, Tag, HabitCategoryMapping, FilterOptions } from "@/lib/types"
 
 export function useCategories() {
@@ -14,6 +15,19 @@ export function useCategories() {
     difficultyRange: [1, 10],
     completionRateRange: [0, 100],
   })
+
+  useEffect(() => {
+    setTags((prevTags) => {
+      const existingTagNames = prevTags.map((tag) => tag.name)
+      const newTags = PREDEFINED_TAGS.filter((predefinedTag) => !existingTagNames.includes(predefinedTag.name)).map(
+        (predefinedTag) => ({
+          ...predefinedTag,
+          id: `predefined-${predefinedTag.name.toLowerCase().replace(/[^a-z0-9]/g, "-")}`,
+        }),
+      )
+      return [...prevTags, ...newTags]
+    })
+  }, [])
 
   const addCategory = useCallback((category: Omit<Category, "id">) => {
     const newCategory: Category = {
@@ -119,6 +133,27 @@ export function useCategories() {
     })
   }, [])
 
+  const addHabitMapping = useCallback((habitName: string, mapping: Partial<HabitCategoryMapping>) => {
+    const newMapping: HabitCategoryMapping = {
+      habitName,
+      categoryIds: [],
+      tags: [],
+      difficulty: 5,
+      ...mapping,
+    }
+    setHabitMappings((prev) => [...prev, newMapping])
+  }, [])
+
+  const removeHabitMapping = useCallback((habitName: string) => {
+    setHabitMappings((prev) => prev.filter((mapping) => mapping.habitName !== habitName))
+  }, [])
+
+  const editHabitMapping = useCallback((oldName: string, newName: string) => {
+    setHabitMappings((prev) =>
+      prev.map((mapping) => (mapping.habitName === oldName ? { ...mapping, habitName: newName } : mapping)),
+    )
+  }, [])
+
   return {
     categories,
     tags,
@@ -136,5 +171,8 @@ export function useCategories() {
     getTagById,
     updateFilters,
     clearFilters,
+    addHabitMapping, // Export new habit mapping management functions
+    removeHabitMapping,
+    editHabitMapping,
   }
 }

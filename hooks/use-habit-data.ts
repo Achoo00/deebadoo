@@ -3,7 +3,7 @@
 import { useState, useCallback } from "react"
 import { calculateHabitStats } from "@/lib/habit-analytics"
 import { validateHabitData } from "@/lib/validation"
-import type { HabitData, HabitStats, FileUploadResult } from "@/lib/types"
+import type { HabitData, HabitStats, FileUploadResult, HabitCategoryMapping } from "@/lib/types"
 
 export function useHabitData() {
   const [habitData, setHabitData] = useState<HabitData>({}) // Store raw habit data
@@ -113,6 +113,76 @@ export function useHabitData() {
     setFileName(null)
   }, [])
 
+  const addHabit = useCallback(
+    (habitName: string, configuration: Partial<HabitCategoryMapping>) => {
+      // Add a placeholder entry for the new habit (empty completion history)
+      setHabitData((prevData) => {
+        const newData = { ...prevData }
+        // Don't add any completions initially - just ensure the habit exists in stats
+        recalculateStats(newData)
+        return newData
+      })
+
+      // Force recalculation to include the new habit with 0 completions
+      setHabitStats((prevStats) => {
+        const existingHabit = prevStats.find((h) => h.habitName === habitName)
+        if (!existingHabit) {
+          const newHabit: HabitStats = {
+            habitName,
+            totalCompletions: 0,
+            weeklyFrequency: 0,
+            daysSinceLastCompletion: 999,
+            completionsThisMonth: 0,
+          }
+          return [...prevStats, newHabit]
+        }
+        return prevStats
+      })
+    },
+    [recalculateStats],
+  )
+
+  const removeHabit = useCallback(
+    (habitName: string) => {
+      // Remove all completions for this habit from the data
+      setHabitData((prevData) => {
+        const newData = { ...prevData }
+        Object.keys(newData).forEach((date) => {
+          newData[date] = newData[date].filter((name) => name !== habitName)
+          if (newData[date].length === 0) {
+            delete newData[date]
+          }
+        })
+        recalculateStats(newData)
+        return newData
+      })
+
+      // Remove from stats
+      setHabitStats((prevStats) => prevStats.filter((h) => h.habitName !== habitName))
+    },
+    [recalculateStats],
+  )
+
+  const editHabitName = useCallback(
+    (oldName: string, newName: string) => {
+      // Update all occurrences in habit data
+      setHabitData((prevData) => {
+        const newData = { ...prevData }
+        Object.keys(newData).forEach((date) => {
+          newData[date] = newData[date].map((name) => (name === oldName ? newName : name))
+        })
+        recalculateStats(newData)
+        return newData
+      })
+
+      // Update stats
+      setHabitStats((prevStats) =>
+        prevStats.map((habit) => (habit.habitName === oldName ? { ...habit, habitName: newName } : habit)),
+      )
+    },
+    [recalculateStats],
+  )
+
   return {
     habitData, // Export raw habit data
     habitStats,
@@ -124,5 +194,8 @@ export function useHabitData() {
     addCompletion, // Export completion functions
     removeCompletion,
     bulkComplete,
+    addHabit, // Export new habit management functions
+    removeHabit,
+    editHabitName,
   }
 }

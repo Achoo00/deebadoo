@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Zap, Upload, Settings, BarChart3, Calendar, CheckSquare, Cpu, Database, Download } from "lucide-react"
+import { Zap, Upload, Settings, BarChart3, Calendar, CheckSquare, Cpu, Database, Download, Plus } from "lucide-react"
 
 import { useHabitData } from "@/hooks/use-habit-data"
 import { useCategories } from "@/hooks/use-categories"
@@ -21,6 +21,8 @@ import { CategoryManager } from "@/components/category-manager"
 import { HabitCategoryAssignment } from "@/components/habit-category-assignment"
 import { ImportExportManager } from "@/components/import-export-manager"
 import { SettingsPage } from "@/components/settings-page"
+import { HabitManagement } from "@/components/habit-management"
+import type { HabitCategoryMapping } from "@/lib/types"
 
 export default function CyberHabitTracker() {
   const [activeTab, setActiveTab] = useState("checklist")
@@ -38,6 +40,9 @@ export default function CyberHabitTracker() {
     addCompletion,
     removeCompletion,
     bulkComplete,
+    addHabit,
+    removeHabit,
+    editHabitName,
   } = useHabitData()
 
   const {
@@ -53,6 +58,9 @@ export default function CyberHabitTracker() {
     updateHabitMapping,
     getCategoryById,
     getTagById,
+    addHabitMapping,
+    removeHabitMapping,
+    editHabitMapping,
   } = useCategories()
 
   const { habitXPStats, categoryXPStats, totalXP, overallLevel, levelUpNotifications, dismissLevelUpNotification } =
@@ -103,6 +111,21 @@ export default function CyberHabitTracker() {
   }, [])
 
   const hasHabitData = habitStats && habitStats.length > 0
+
+  const handleAddHabit = (habitName: string, configuration: Partial<HabitCategoryMapping>) => {
+    addHabit(habitName, configuration)
+    addHabitMapping(habitName, configuration)
+  }
+
+  const handleRemoveHabit = (habitName: string) => {
+    removeHabit(habitName)
+    removeHabitMapping(habitName)
+  }
+
+  const handleEditHabitName = (oldName: string, newName: string) => {
+    editHabitName(oldName, newName)
+    editHabitMapping(oldName, newName)
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -296,12 +319,16 @@ export default function CyberHabitTracker() {
 
             <TabsContent value="settings">
               <Tabs defaultValue="categories" className="w-full">
-                <TabsList className="cyberpunk-tabs grid w-full grid-cols-4">
+                <TabsList className="cyberpunk-tabs grid w-full grid-cols-5">
                   <TabsTrigger value="categories" className="cyberpunk-tab">
                     Categories
                   </TabsTrigger>
                   <TabsTrigger value="configure" className="cyberpunk-tab">
                     Configure
+                  </TabsTrigger>
+                  <TabsTrigger value="manage" className="cyberpunk-tab">
+                    <Plus className="h-4 w-4 mr-1" />
+                    Manage Habits
                   </TabsTrigger>
                   <TabsTrigger value="export" className="cyberpunk-tab">
                     Data Export
@@ -330,6 +357,21 @@ export default function CyberHabitTracker() {
                     categories={categories}
                     tags={tags}
                     habitMappings={habitMappings}
+                    onUpdateMapping={updateHabitMapping}
+                    getCategoryById={getCategoryById}
+                    getTagById={getTagById}
+                  />
+                </TabsContent>
+
+                <TabsContent value="manage">
+                  <HabitManagement
+                    habitStats={habitStats}
+                    categories={categories}
+                    tags={tags}
+                    habitMappings={habitMappings}
+                    onAddHabit={handleAddHabit}
+                    onRemoveHabit={handleRemoveHabit}
+                    onEditHabitName={handleEditHabitName}
                     onUpdateMapping={updateHabitMapping}
                     getCategoryById={getCategoryById}
                     getTagById={getTagById}
