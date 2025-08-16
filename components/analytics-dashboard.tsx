@@ -77,10 +77,11 @@ export function AnalyticsDashboard({
   const radarChartData = useMemo(() => {
     if (categories.length === 0 || categoryXPStats.length === 0) return []
 
-    const maxXP = Math.max(...categoryXPStats.map((cat) => cat.totalXP), 1)
+    const safeCategoryXPStats = [...categoryXPStats]
+    const maxXP = Math.max(...safeCategoryXPStats.map((cat) => cat.totalXP), 1)
 
     return categories.map((category) => {
-      const categoryXP = categoryXPStats.find((xp) => xp.categoryId === category.id)
+      const categoryXP = safeCategoryXPStats.find((xp) => xp.categoryId === category.id)
       const normalizedXP = categoryXP ? (categoryXP.totalXP / maxXP) * 100 : 0
 
       return {
@@ -97,21 +98,23 @@ export function AnalyticsDashboard({
   const xpInsights = useMemo(() => {
     if (categoryXPStats.length === 0) return null
 
-    const totalXP = categoryXPStats.reduce((sum, cat) => sum + cat.totalXP, 0)
-    const strongestCategory = categoryXPStats.reduce(
+    const safeCategoryXPStats = [...categoryXPStats]
+    const totalXP = safeCategoryXPStats.reduce((sum, cat) => sum + cat.totalXP, 0)
+    const strongestCategory = safeCategoryXPStats.reduce(
       (max, cat) => (cat.totalXP > max.totalXP ? cat : max),
-      categoryXPStats[0],
+      safeCategoryXPStats[0],
     )
-    const weakestCategory = categoryXPStats.reduce(
+    const weakestCategory = safeCategoryXPStats.reduce(
       (min, cat) => (cat.totalXP < min.totalXP ? cat : min),
-      categoryXPStats[0],
+      safeCategoryXPStats[0],
     )
 
-    const averageLevel = categoryXPStats.reduce((sum, cat) => sum + cat.level, 0) / categoryXPStats.length
+    const averageLevel = safeCategoryXPStats.reduce((sum, cat) => sum + cat.level, 0) / safeCategoryXPStats.length
     const balanceScore =
       100 -
-      ((Math.max(...categoryXPStats.map((c) => c.totalXP)) - Math.min(...categoryXPStats.map((c) => c.totalXP))) /
-        Math.max(...categoryXPStats.map((c) => c.totalXP))) *
+      ((Math.max(...safeCategoryXPStats.map((c) => c.totalXP)) -
+        Math.min(...safeCategoryXPStats.map((c) => c.totalXP))) /
+        Math.max(...safeCategoryXPStats.map((c) => c.totalXP))) *
         100
 
     return {
@@ -286,7 +289,7 @@ export function AnalyticsDashboard({
 
                   <div className="space-y-3">
                     <h4 className="font-medium">Category Breakdown</h4>
-                    {radarChartData
+                    {[...radarChartData]
                       .sort((a, b) => b.totalXP - a.totalXP)
                       .map((category) => (
                         <div
@@ -342,7 +345,7 @@ export function AnalyticsDashboard({
                   </ResponsiveContainer>
 
                   <div className="space-y-2">
-                    {radarChartData
+                    {[...radarChartData]
                       .filter((cat) => cat.totalXP > 0)
                       .sort((a, b) => b.totalXP - a.totalXP)
                       .map((category) => (
@@ -434,7 +437,7 @@ export function AnalyticsDashboard({
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {habitTrends.slice(0, 5).map((trend) => (
+                {[...habitTrends].slice(0, 5).map((trend) => (
                   <div key={trend.habitName} className="flex items-center justify-between p-4 border rounded-lg">
                     <div className="flex items-center gap-3">
                       {getTrendIcon(trend.overallTrend)}
@@ -675,7 +678,7 @@ export function AnalyticsDashboard({
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                {habitTrends
+                {[...habitTrends]
                   .filter((trend) => trend.overallTrend === "declining")
                   .slice(0, 3)
                   .map((trend) => (
@@ -691,7 +694,7 @@ export function AnalyticsDashboard({
                     </div>
                   ))}
 
-                {habitTrends
+                {[...habitTrends]
                   .filter((trend) => trend.overallTrend === "improving")
                   .slice(0, 2)
                   .map((trend) => (
