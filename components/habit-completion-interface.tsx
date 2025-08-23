@@ -16,8 +16,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Checkbox } from "@/components/ui/checkbox"
-import { format, parseISO, isToday, isYesterday } from "date-fns"
-import { CalendarIcon, Check, History, Plus, Trash2, Zap } from "lucide-react"
+import { Progress } from "@/components/ui/progress"
+import { format, parseISO, isToday, isYesterday, differenceInDays, startOfMonth, startOfWeek } from "date-fns"
+import { CalendarIcon, Check, History, Plus, Trash2, Zap, Clock } from "lucide-react"
 import type { HabitStats, Category, HabitData, HabitCategoryMapping } from "@/lib/types"
 
 interface HabitCompletionInterfaceProps {
@@ -73,6 +74,66 @@ export function HabitCompletionInterface({
       .filter((dateStr) => habitData[dateStr].includes(habitName))
       .map((dateStr) => parseISO(dateStr))
       .sort((a, b) => b.getTime() - a.getTime())
+  }
+
+  const getLastCompletedTime = (habitName: string): string => {
+    const completionDates = getCompletionDatesForHabit(habitName)
+    if (completionDates.length === 0) return "Never"
+
+    const lastCompleted = completionDates[0]
+    const daysDiff = differenceInDays(new Date(), lastCompleted)
+
+    if (daysDiff === 0) return "Today"
+    if (daysDiff === 1) return "Yesterday"
+    if (daysDiff < 7) return `${daysDiff} days ago`
+    if (daysDiff < 30) return `${Math.floor(daysDiff / 7)} weeks ago`
+    return `${Math.floor(daysDiff / 30)} months ago`
+  }
+
+  const getHabitProgress = (habitName: string): { current: number; target: number; percentage: number } => {
+    const mapping = getHabitMapping(habitName)
+    const now = new Date()
+    let startDate: Date
+    let target: number
+
+    // Determine period and target based on tags
+    const hasDaily = mapping.tags.includes("daily")
+    const hasWeekly = mapping.tags.includes("weekly")
+    const hasMonthly = mapping.tags.includes("monthly")
+    const has2xWeek = mapping.tags.includes("2x/week")
+    const has3xWeek = mapping.tags.includes("3x/week")
+    const has4xWeek = mapping.tags.includes("4x/week")
+
+    if (hasDaily) {
+      startDate = startOfMonth(now)
+      target = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() // Days in current month
+    } else if (hasWeekly) {
+      startDate = startOfWeek(now, { weekStartsOn: 1 }) // Monday
+      target = 1
+    } else if (hasMonthly) {
+      startDate = startOfMonth(now)
+      target = 1
+    } else if (has2xWeek) {
+      startDate = startOfWeek(now, { weekStartsOn: 1 })
+      target = 2
+    } else if (has3xWeek) {
+      startDate = startOfWeek(now, { weekStartsOn: 1 })
+      target = 3
+    } else if (has4xWeek) {
+      startDate = startOfWeek(now, { weekStartsOn: 1 })
+      target = 4
+    } else {
+      // Default to weekly
+      startDate = startOfWeek(now, { weekStartsOn: 1 })
+      target = 1
+    }
+
+    // Count completions in the period
+    const completionDates = getCompletionDatesForHabit(habitName)
+    const current = completionDates.filter((date) => date >= startDate && date <= now).length
+    const percentage = target > 0 ? Math.min((current / target) * 100, 100) : 0
+
+    return { current, target, percentage }
   }
 
   const handleToggleCompletion = (habitName: string, date: Date) => {
@@ -271,78 +332,94 @@ export function HabitCompletionInterface({
         </CardContent>
       </Card>
 
-      {/* Habit Completion Grid */}
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {habitStats.map((habit) => {
           const mapping = getHabitMapping(habit.habitName)
           const primaryCategory = mapping.primaryCategoryId ? getCategoryById(mapping.primaryCategoryId) : null
           const isCompleted = isHabitCompletedOnDate(habit.habitName, selectedDate)
-          const completionDates = getCompletionDatesForHabit(habit.habitName)
+          const lastCompleted = getLastCompletedTime(habit.habitName)
+          const progress = getHabitProgress(habit.habitName)
+          const primaryTag =
+            mapping.tags.find((tag) => ["daily", "weekly", "monthly", "2x/week", "3x/week", "4x/week"].includes(tag)) ||
+            "weekly"
 
           return (
-            <Card key={habit.habitName} className={`transition-all ${isCompleted ? "ring-2 ring-green-500" : ""}`}>
+            <Card
+              key={habit.habitName}
+              className={`transition-all cyberpunk-card ${isCompleted ? "ring-2 ring-cyan-500" : ""}`}
+            >
               <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex items-start gap-3 flex-1">
                     <Button
                       variant={isCompleted ? "default" : "outline"}
                       size="sm"
                       onClick={() => handleToggleCompletion(habit.habitName, selectedDate)}
-                      className={isCompleted ? "bg-green-600 hover:bg-green-700" : ""}
+                      className={
+                        isCompleted
+                          ? "bg-cyan-600 hover:bg-cyan-700 border-cyan-500"
+                          : "border-cyan-500/30 hover:border-cyan-500"
+                      }
                     >
                       <Check className="h-4 w-4" />
                     </Button>
 
-                    <div>
-                      <h3 className="font-medium">{habit.habitName}</h3>
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-medium text-sm truncate">{habit.habitName}</h3>
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
                         {primaryCategory && (
-                          <Badge variant="secondary" className="text-xs">
+                          <Badge variant="secondary" className="text-xs px-1.5 py-0.5">
                             <span className="mr-1">{primaryCategory.icon}</span>
                             {primaryCategory.name}
                           </Badge>
                         )}
-                        <span className={getDifficultyColor(mapping.difficulty)}>
-                          Difficulty: {mapping.difficulty}/10
-                        </span>
+                        <Badge variant="outline" className="text-xs px-1.5 py-0.5 capitalize border-cyan-500/30">
+                          {primaryTag}
+                        </Badge>
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-4 text-sm">
-                    <div className="text-center">
-                      <p className="font-medium">{habit.totalCompletions}</p>
-                      <p className="text-muted-foreground">Total</p>
+                  <div className="text-right">
+                    <div className="text-xs font-medium flex items-center gap-1 text-cyan-400">
+                      <Zap className="h-3 w-3" />
+                      {Math.round(mapping.difficulty * 10)} XP
                     </div>
-                    <div className="text-center">
-                      <p className="font-medium">{habit.currentStreak || 0}</p>
-                      <p className="text-muted-foreground">Streak</p>
-                    </div>
-                    <div className="text-center">
-                      <p className="font-medium flex items-center gap-1">
-                        <Zap className="h-3 w-3" />
-                        {Math.round(mapping.difficulty * 10)}
-                      </p>
-                      <p className="text-muted-foreground">Est. XP</p>
+                    <div className={`text-xs ${getDifficultyColor(mapping.difficulty)}`}>
+                      Diff: {mapping.difficulty}/10
                     </div>
                   </div>
                 </div>
 
-                {/* Recent completions indicator */}
-                {completionDates.length > 0 && (
-                  <div className="mt-3 pt-3 border-t">
-                    <p className="text-xs text-muted-foreground mb-1">Recent completions:</p>
-                    <div className="flex gap-1">
-                      {completionDates.slice(0, 7).map((date) => (
-                        <div
-                          key={date.toISOString()}
-                          className="w-2 h-2 rounded-full bg-green-500"
-                          title={format(date, "MMM d, yyyy")}
-                        />
-                      ))}
+                <div className="mb-3">
+                  <div className="flex items-center justify-between text-xs mb-1">
+                    <span className="text-muted-foreground">Progress</span>
+                    <span className="font-medium">
+                      {progress.current}/{progress.target} ({Math.round(progress.percentage)}%)
+                    </span>
+                  </div>
+                  <Progress value={progress.percentage} className="h-2 bg-gray-800" />
+                </div>
+
+                <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-4">
+                    <div className="text-center">
+                      <p className="font-medium text-cyan-400">{habit.totalCompletions}</p>
+                      <p className="text-muted-foreground">Total</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="font-medium text-magenta-400">{habit.currentStreak || 0}</p>
+                      <p className="text-muted-foreground">Streak</p>
                     </div>
                   </div>
-                )}
+
+                  <div className="text-right">
+                    <div className="flex items-center gap-1 text-muted-foreground">
+                      <Clock className="h-3 w-3" />
+                      <span className="text-xs">{lastCompleted}</span>
+                    </div>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           )
