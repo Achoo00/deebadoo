@@ -133,16 +133,13 @@ interface Category {
 ## Future Roadmap
 
 ### Phase 2 Features
-- Habit templates and suggestions
 - Social features and sharing
-- Notification system
 - Achievement badges
 
 ### Phase 3 Features
 - Multi-device synchronization
 - Advanced scheduling patterns
 - Habit dependency chains
-- AI-powered insights
 
 ## Risk Assessment
 

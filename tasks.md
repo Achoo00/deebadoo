@@ -1,106 +1,61 @@
-# Habit Tracker Web App - Task Checklist
+# Habit Tracker Web App - Task List
 
-## Bug Fixes
-- [x] Fix "Last completed" calculation for habits
-  - Issue: Last completed is incorrect for Floss (it says Last completed: Today, but it was actually completed on 2025-08-03 while today's date is 2025-08-12)
-  - Need to verify date calculation logic in habit analytics
-- [x] Verify habit completion date tracking accuracy
-- [x] Test edge cases for date calculations across different timezones
-- [x] Fix any UI inconsistencies in habit display
+## ✅ Completed
+- [x] The checklist tab should be the home page
+- [x] Heatmap calendar should be on the same page as the checklist tab
+- [x] Categories and configure tab should be in the settings tab
+- [x] Add export button
+- [x] Link task completion to corresponding XP categories
+- [x] Verify radar chart is linked to category level
 
-## XP & Difficulty Scaling System
-### Core XP Rules
-- [x] Implement base XP system
-  - Each task has a base XP value (e.g., 10 XP)
-- [x] Implement difficulty scaling algorithm
-  - Task difficulty increases the longer it's been since last completion
-  - Formula: `difficulty = base_difficulty * (1 + days_since_last_completion / 10)`
-  - Example: A task not completed for 10 days would have 2× base difficulty
-- [x] Implement XP calculation system
-  - Formula: `XP = base_XP * difficulty`
-  - Frequently completed tasks yield less XP as difficulty decreases
-  - Rarely completed tasks yield more XP as difficulty increases
-- [x] Add streak bonus system
-  - Consecutive daily completions provide an additional multiplier
-- [x] Add consistency bonus system
-  - Regular completion of recurring tasks provides additional XP
-- [x] Create XP display components
-- [x] Add level progression system based on total XP
-- [x] Test XP calculations with various completion patterns
-
-## Category System
-### Six Core Categories
-- [x] Implement **Health** category
-  - Description: Physical and mental well-being (e.g., exercise, meditation, sleep)
-- [x] Implement **Organization** category
-  - Description: Personal and environmental order (e.g., cleaning, planning, time management)
-- [x] Implement **Productivity** category
-  - Description: Task completion and efficiency (e.g., work tasks, study sessions)
-- [x] Implement **Intelligence** category
-  - Description: Knowledge and cognitive development (e.g., reading, learning new skills)
-- [x] Implement **Creativity** category
-  - Description: Artistic and innovative pursuits (e.g., writing, drawing, problem-solving)
-- [x] Implement **Social** category
-  - Description: Interpersonal relationships and communication (e.g., socializing, networking)
-
-### Category Features
-- [x] Allow assigning habits to categories
-- [x] Display category-based organization in UI
-- [x] Track XP per category
-- [x] Add category filtering options
-- [x] Create category-specific analytics
-
-## Habit Completion Features
-- [x] Add current date completion functionality
-  - Simple way to mark a habit as completed for today
-- [x] Implement calendar-based completion system
-  - Allow selecting any date in the calendar to backdate completions
-  - Visual calendar interface for date selection
-- [x] Add completion confirmation dialogs
-- [x] Implement bulk completion options
-- [x] Add completion history view
-- [x] Allow editing/removing past completions
-
-## Heatmap Calendar
-- [x] Design heatmap calendar component
-- [x] Implement color-coding based on completions per day
-  - Light colors for few completions
-  - Dark colors for many completions
-- [x] Add date selection functionality within heatmap
-- [x] Display completion details on hover/click
-- [x] Add month/year navigation
-- [x] Integrate with habit completion system
-- [x] Add legend explaining color intensity
-
-## Analytics & Radar Chart
-- [x] Implement XP tracking per category
-- [x] Create radar chart component
-  - Display category strength based on XP earned
-  - Visual representation of balanced habit completion
-- [x] Add analytics dashboard
-- [x] Implement trend analysis
-- [x] Add completion rate statistics
-- [x] Create habit performance metrics
-- [x] Add time-based analytics (daily, weekly, monthly views)
-- [x] Implement goal tracking and progress indicators
-
-## Import/Export JSON
-### Export Features
-- [x] Implement JSON export functionality
-  - Export all habit data, completions, and settings
-- [x] Add export date range selection
-- [x] Create downloadable JSON file format
-- [x] Include metadata in exports (export date, version, etc.)
-- [x] Export habit configurations (categories, tags, difficulty)
-
-### Import Features
-- [x] Implement JSON import functionality
-  - Parse and validate imported JSON data
-- [x] Add data validation and error handling
-- [x] Implement merge vs. replace options
+## 🟡 Not Completed / In Progress
+- [ ] Be able to export configurations for each habit to JSON (categories, tags, difficulty)
+- [ ] Update tags to:
+  - [ ] Daily
+  - [ ] Weekly
+  - [ ] Monthly
+  - [ ] 2x/Week
+  - [ ] 3x/Week
+  - [ ] 4x/Week
+- [ ] Remove unnecessary tags:
+  - [ ] Morning
+  - [ ] Evening
+  - [ ] Outdoor
+  - [ ] Indoor
+  - [ ] Quick
+  - [ ] Long
+  - [ ] Social
+  - [ ] Solo
+- [ ] Habit management:
+  - [ ] Add/remove habits
+  - [ ] Edit habit names (partially working)
+  - [ ] Fix habit configuration (habitMappings) persistence after page refresh
+- [ ] Heatmap calendar improvements:
+  - [ ] Add visual indicators for single habit selection
+  - [ ] Improve habit completion visualization
+- [ ] Neural interface improvements:
+  - [ ] Compress habit display while maintaining information
+  - [ ] Re-add "last completed" time display (e.g., "5 days ago")
+  - [ ] Add progress to each habit based on their tag (ex: Tag: Daily, Habit: Floss 50% (15/30)). This should apply to Weekly, Monthly, 2x/Week, 3x/Week, 4x/Week
+- [ ] Daily habits sidebar:
+  - [ ] Add UI component showing outstanding habits for the day in the neural interface
+  - [ ] Keep display minimal (just habit names)
+- [ ] Testing & Documentation:
+  - [ ] Create tests for main features
+  - [ ] Create/update documentation
+  - [ ] Update PRD file
+  - [ ] Keep tasks file updated
+- [ ] UI/UX improvements:
+  - [ ] Remove slide-up animation on hover
+- [ ] Cyberpunk theme implementation:
+  - [ ] Research cyberpunk design inspiration (Pinterest)
+  - [ ] Generate AI descriptions for design elements
+  - [ ] Refine visual design
+  - [ ] Add animations
 - [x] Add import preview before confirmation
 - [x] Handle data conflicts and duplicates
 - [x] Support backward compatibility with older export formats
+- [ ] Fix Export Data button (in background top right) not responding when clicked 
 
 ## Habit Management
 - [x] Add ability to create new habits
@@ -135,9 +90,7 @@
 - [x] Add data validation throughout the app
 
 ## Future Enhancements
-- [ ] Add habit templates and suggestions
 - [ ] Implement habit sharing and social features
-- [ ] Add notification/reminder system
 - [ ] Create habit streaks and achievements
 - [ ] Add data synchronization across devices
 - [ ] Implement habit scheduling and recurring patterns
