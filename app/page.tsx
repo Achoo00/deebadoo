@@ -61,6 +61,7 @@ export default function CyberHabitTracker() {
     addHabitMapping,
     removeHabitMapping,
     editHabitMapping,
+    loadConfigurations, // Added loadConfigurations function
   } = useCategories()
 
   const { habitXPStats, categoryXPStats, totalXP, overallLevel, levelUpNotifications, dismissLevelUpNotification } =
@@ -76,7 +77,7 @@ export default function CyberHabitTracker() {
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (file) {
-      const result = await processFile(file)
+      const result = await processFile(file, loadConfigurations) // Updated to pass configuration loading callback
       if (result.success) {
         console.log("[v0] File uploaded successfully, transitioning to main interface")
       }

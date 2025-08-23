@@ -56,7 +56,7 @@ export function useHabitData() {
   }, [])
 
   const processFile = useCallback(
-    async (file: File): Promise<FileUploadResult> => {
+    async (file: File, onConfigurationsLoad?: (data: any) => void): Promise<FileUploadResult> => {
       setIsLoading(true)
       setError(null)
       setFileName(file.name)
@@ -77,6 +77,14 @@ export function useHabitData() {
 
         saveToLocalStorage(STORAGE_KEYS.HABIT_DATA, newHabitData)
         saveToLocalStorage(STORAGE_KEYS.FILE_NAME, file.name)
+
+        if (onConfigurationsLoad && (data.categories || data.tags || data.habitMappings)) {
+          onConfigurationsLoad({
+            categories: data.categories,
+            tags: data.tags,
+            habitMappings: data.habitMappings,
+          })
+        }
 
         return { success: true, data: calculateHabitStats(newHabitData) }
       } catch (err) {
