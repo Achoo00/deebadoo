@@ -8,6 +8,10 @@ export interface HabitStats {
   weeklyFrequency: number
   daysSinceLastCompletion: number
   completionsThisMonth: number
+  currentStreak: number
+  longestStreak: number
+  lastCompleted?: string
+  completionRate: number
 }
 
 // New types for enhanced features

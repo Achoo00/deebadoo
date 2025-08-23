@@ -17,7 +17,21 @@ import {
 } from "@/components/ui/dialog"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Progress } from "@/components/ui/progress"
-import { format, parseISO, isToday, isYesterday, differenceInDays, startOfMonth, startOfWeek } from "date-fns"
+import { format as dateFnsFormat, parseISO, isToday, isYesterday, differenceInDays, startOfMonth, startOfWeek, isValid } from "date-fns"
+
+// Safe date formatting utility
+const format = (date: Date, formatStr: string): string => {
+  if (!date || !isValid(date)) {
+    console.error('Invalid date provided to format:', date)
+    return 'Invalid date'
+  }
+  try {
+    return dateFnsFormat(date, formatStr)
+  } catch (error) {
+    console.error('Error formatting date:', error)
+    return 'Invalid date'
+  }
+}
 import { CalendarIcon, Check, History, Plus, Trash2, Zap, Clock } from "lucide-react"
 import type { HabitStats, Category, HabitData, HabitCategoryMapping } from "@/lib/types"
 
@@ -65,8 +79,19 @@ export function HabitCompletionInterface({
   }
 
   const isHabitCompletedOnDate = (habitName: string, date: Date): boolean => {
-    const dateStr = format(date, "yyyy-MM-dd")
-    return habitData[dateStr]?.includes(habitName) || false
+    // Check if date is valid
+    if (!date || isNaN(date.getTime())) {
+      console.error('Invalid date provided to isHabitCompletedOnDate:', date)
+      return false
+    }
+    
+    try {
+      const dateStr = format(date, "yyyy-MM-dd")
+      return habitData[dateStr]?.includes(habitName) || false
+    } catch (error) {
+      console.error('Error checking habit completion status:', error)
+      return false
+    }
   }
 
   const getCompletionDatesForHabit = (habitName: string): Date[] => {
@@ -169,6 +194,12 @@ export function HabitCompletionInterface({
   }
 
   const formatDateLabel = (date: Date): string => {
+    // Check if date is valid
+    if (!date || isNaN(date.getTime())) {
+      console.error('Invalid date provided to formatDateLabel:', date)
+      return 'Invalid date'
+    }
+    
     if (isToday(date)) return "Today"
     if (isYesterday(date)) return "Yesterday"
     return format(date, "MMM d, yyyy")
@@ -303,8 +334,10 @@ export function HabitCompletionInterface({
                         <div key={habit.habitName} className="border rounded-lg p-3">
                           <h4 className="font-medium mb-2">{habit.habitName}</h4>
                           <div className="space-y-1">
-                            {completionDates.slice(0, 10).map((date) => (
-                              <div key={date.toISOString()} className="flex items-center justify-between text-sm">
+                            {completionDates.slice(0, 10).map((date) => {
+                              const dateKey = date?.toISOString?.() || 'invalid-date';
+                              return (
+                              <div key={dateKey} className="flex items-center justify-between text-sm">
                                 <span>{format(date, "MMM d, yyyy")}</span>
                                 <Button
                                   variant="ghost"
@@ -314,7 +347,8 @@ export function HabitCompletionInterface({
                                   <Trash2 className="h-3 w-3" />
                                 </Button>
                               </div>
-                            ))}
+                            )
+                            })}
                             {completionDates.length > 10 && (
                               <p className="text-xs text-muted-foreground">
                                 ... and {completionDates.length - 10} more
@@ -408,7 +442,9 @@ export function HabitCompletionInterface({
                       <p className="text-muted-foreground">Total</p>
                     </div>
                     <div className="text-center">
-                      <p className="font-medium text-magenta-400">{habit.currentStreak || 0}</p>
+                      <p className="font-medium text-magenta-400">
+                        {typeof habit.currentStreak === 'number' ? habit.currentStreak : 0}
+                      </p>
                       <p className="text-muted-foreground">Streak</p>
                     </div>
                   </div>

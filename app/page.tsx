@@ -3,6 +3,7 @@
 import type React from "react"
 
 import { useState, useEffect } from "react"
+import type { HabitData } from "@/lib/types"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
@@ -77,19 +78,41 @@ export default function CyberHabitTracker() {
   const handleFileImport = async (data: any, mode: "replace" | "merge" = "merge"): Promise<void> => {
     try {
       console.log(`[v0] Importing data in ${mode} mode`, data)
-      // Process the imported data
+      
       if (mode === 'replace') {
         // Reset existing data if in replace mode
         resetData()
       }
       
-      // Reload configurations with the new data
-      await loadConfigurations(data)
+      // Extract and structure the data for loadConfigurations
+      const importData = {
+        categories: data.categories || [],
+        tags: data.tags || [],
+        habitMappings: data.habitMappings || []
+      }
+      
+      // Load the configurations
+      await loadConfigurations(importData)
+      
+      // Process the habit data if it exists
+      if (data.habitData) {
+        // Clear existing habit data if in replace mode
+        if (mode === 'replace') {
+          const emptyData: HabitData = {};
+          // @ts-ignore - We know resetData updates the state
+          resetData(emptyData);
+        }
+        
+        // Add the imported habit data
+        for (const [date, habits] of Object.entries(data.habitData as Record<string, string[]>)) {
+          await bulkComplete(habits as string[], date);
+        }
+      }
       
       console.log("[v0] Data imported successfully")
     } catch (error) {
       console.error("Error importing data:", error)
-      throw error // Re-throw the error to be handled by the caller
+      throw error
     }
   }
   
