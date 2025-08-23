@@ -74,13 +74,40 @@ export default function CyberHabitTracker() {
     "SYSTEM READY - JACK IN TO BEGIN",
   ]
 
+  const handleFileImport = async (data: any, mode: "replace" | "merge" = "merge"): Promise<void> => {
+    try {
+      console.log(`[v0] Importing data in ${mode} mode`, data)
+      // Process the imported data
+      if (mode === 'replace') {
+        // Reset existing data if in replace mode
+        resetData()
+      }
+      
+      // Reload configurations with the new data
+      await loadConfigurations(data)
+      
+      console.log("[v0] Data imported successfully")
+    } catch (error) {
+      console.error("Error importing data:", error)
+      throw error // Re-throw the error to be handled by the caller
+    }
+  }
+  
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
-    if (file) {
-      const result = await processFile(file, loadConfigurations) // Updated to pass configuration loading callback
-      if (result.success) {
-        console.log("[v0] File uploaded successfully, transitioning to main interface")
+    if (!file) return
+    
+    try {
+      const fileContent = await file.text()
+      const data = JSON.parse(fileContent)
+      try {
+        await handleFileImport(data, 'merge')
+      } catch (error) {
+        console.error('Failed to import file:', error)
+        // Handle the error in the UI if needed
       }
+    } catch (error) {
+      console.error('Error processing file:', error)
     }
   }
 
@@ -158,7 +185,39 @@ export default function CyberHabitTracker() {
                     <Zap className="h-3 w-3 mr-1" />
                     {totalXP.toLocaleString()} XP
                   </Badge>
-                  <Button variant="outline" size="sm" className="cyberpunk-button bg-transparent">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="cyberpunk-button bg-transparent"
+                    onClick={() => {
+                      const exportData = {
+                        version: '1.0.0',
+                        exportDate: new Date().toISOString(),
+                        habitData: habitData,
+                        categories: categories,
+                        tags: tags,
+                        habitMappings: habitMappings,
+                        metadata: {
+                          totalHabits: habitStats.length,
+                          totalCompletions: Object.values(habitData).reduce((sum, habits) => sum + habits.length, 0),
+                          dateRange: {
+                            start: Object.keys(habitData).sort()[0],
+                            end: Object.keys(habitData).sort().reverse()[0]
+                          }
+                        }
+                      };
+                      
+                      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+                      const url = URL.createObjectURL(blob);
+                      const link = document.createElement('a');
+                      link.href = url;
+                      link.download = `habit-tracker-export-${new Date().toISOString().split('T')[0]}.json`;
+                      document.body.appendChild(link);
+                      link.click();
+                      document.body.removeChild(link);
+                      URL.revokeObjectURL(url);
+                    }}
+                  >
                     <Download className="h-4 w-4 mr-2" />
                     Export Data
                   </Button>
@@ -382,15 +441,19 @@ export default function CyberHabitTracker() {
                 <TabsContent value="export">
                   <ImportExportManager
                     habitData={habitData}
+                    habitStats={habitStats || []}
                     categories={categories}
                     tags={tags}
                     habitMappings={habitMappings}
-                    onImport={handleFileUpload}
+                    onImportData={handleFileImport}
                   />
                 </TabsContent>
 
                 <TabsContent value="system">
-                  <SettingsPage />
+                  <SettingsPage 
+                    activeTab={activeTab}
+                    setActiveTab={setActiveTab}
+                  />
                 </TabsContent>
               </Tabs>
             </TabsContent>
