@@ -328,8 +328,9 @@ export default function CyberHabitTracker() {
             </TabsList>
 
             <TabsContent value="checklist" className="space-y-6">
-              <div className="grid grid-cols-1 gap-6">
-                <div className="w-full">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Left Column - Habit List */}
+                <div className="lg:col-span-2">
                   <HabitCompletionInterface
                     habitStats={habitStats}
                     categories={categories}
@@ -342,8 +343,14 @@ export default function CyberHabitTracker() {
                     isLoading={isLoading}
                   />
                 </div>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <DailyHabitsSidebar habitStats={habitStats} habitData={habitData} habitMappings={habitMappings} />
+                
+                {/* Right Column - Daily Neural Tasks and Temporal Visualization */}
+                <div className="space-y-6">
+                  <DailyHabitsSidebar 
+                    habitStats={habitStats} 
+                    habitData={habitData} 
+                    habitMappings={habitMappings} 
+                  />
                   <Card className="cyberpunk-card">
                     <CardHeader>
                       <CardTitle className="futuristic-font text-primary">Temporal Visualization</CardTitle>

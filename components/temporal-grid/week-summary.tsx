@@ -22,25 +22,9 @@ export function WeekSummary({ days, habitStats, habitData, habitMappings }: Week
     const dailyStats: { [key: string]: { expected: number; completed: number } } = {}
 
     days.forEach((day) => {
-      const dayHabits = habitStats.filter((habit) => {
-        const mapping = habitMappings.find((m) => m.habitName === habit.name)
-        if (!mapping?.tags) return false
+      const dayHabits = habitStats
 
-        const tags = mapping.tags
-        const dayOfWeek = day.date.getDay()
-
-        if (tags.includes("daily")) return true
-        if (tags.includes("weekly") && dayOfWeek === 0) return true
-        if (tags.includes("monthly") && day.date.getDate() === 1) return true
-        if (tags.includes("2x/week") && (dayOfWeek === 1 || dayOfWeek === 4)) return true
-        if (tags.includes("3x/week") && (dayOfWeek === 1 || dayOfWeek === 3 || dayOfWeek === 5)) return true
-        if (tags.includes("4x/week") && (dayOfWeek === 1 || dayOfWeek === 2 || dayOfWeek === 4 || dayOfWeek === 5))
-          return true
-
-        return false
-      })
-
-      const completedHabits = dayHabits.filter((habit) => habitData[day.dateString]?.includes(habit.name))
+      const completedHabits = dayHabits.filter((habit) => habitData[day.dateString]?.includes(habit.habitName))
 
       dailyStats[day.dateString] = {
         expected: dayHabits.length,

@@ -1,4 +1,5 @@
 "use client"
+import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -24,25 +25,9 @@ export function WeekView({
   onToggleCompletion,
   onSelectDate,
 }: WeekViewProps) {
+  const [isExpanded, setIsExpanded] = useState(false)
   const getDayHabits = (dateString: string) => {
-    return habitStats.filter((habit) => {
-      const mapping = habitMappings.find((m) => m.habitName === habit.name)
-      if (!mapping?.tags) return false
-
-      // Check if habit should appear on this day based on tags
-      const tags = mapping.tags
-      const dayOfWeek = new Date(dateString).getDay()
-
-      if (tags.includes("daily")) return true
-      if (tags.includes("weekly") && dayOfWeek === 0) return true // Sunday
-      if (tags.includes("monthly") && new Date(dateString).getDate() === 1) return true
-      if (tags.includes("2x/week") && (dayOfWeek === 1 || dayOfWeek === 4)) return true // Mon, Thu
-      if (tags.includes("3x/week") && (dayOfWeek === 1 || dayOfWeek === 3 || dayOfWeek === 5)) return true // Mon, Wed, Fri
-      if (tags.includes("4x/week") && (dayOfWeek === 1 || dayOfWeek === 2 || dayOfWeek === 4 || dayOfWeek === 5))
-        return true // Mon, Tue, Thu, Fri
-
-      return false
-    })
+    return habitStats
   }
 
   const isHabitCompleted = (habitName: string, dateString: string) => {
@@ -50,10 +35,16 @@ export function WeekView({
   }
 
   return (
-    <div className="grid grid-cols-7 gap-4">
+    <div>
+      <div className="flex justify-end mb-4">
+        <Button variant="outline" size="sm" onClick={() => setIsExpanded(!isExpanded)}>
+          {isExpanded ? "Collapse All" : "Expand All"}
+        </Button>
+      </div>
+      <div className="grid grid-cols-7 gap-4">
       {days.map((day) => {
         const dayHabits = getDayHabits(day.dateString)
-        const completedCount = dayHabits.filter((habit) => isHabitCompleted(habit.name, day.dateString)).length
+        const completedCount = dayHabits.filter((habit) => isHabitCompleted(habit.habitName, day.dateString)).length
         const totalCount = dayHabits.length
         const completionRate = totalCount > 0 ? (completedCount / totalCount) * 100 : 0
 
@@ -80,11 +71,11 @@ export function WeekView({
               )}
             </CardHeader>
             <CardContent className="pt-0 space-y-1">
-              {dayHabits.slice(0, 3).map((habit) => {
-                const isCompleted = isHabitCompleted(habit.name, day.dateString)
+              {(isExpanded ? dayHabits : dayHabits.slice(0, 3)).map((habit) => {
+                const isCompleted = isHabitCompleted(habit.habitName, day.dateString)
                 return (
                   <Button
-                    key={habit.name}
+                    key={habit.habitName}
                     variant="ghost"
                     size="sm"
                     className={`w-full justify-start text-xs p-1 h-auto ${
@@ -92,7 +83,7 @@ export function WeekView({
                     }`}
                     onClick={(e) => {
                       e.stopPropagation()
-                      onToggleCompletion(habit.name, day.dateString)
+                      onToggleCompletion(habit.habitName, day.dateString)
                     }}
                   >
                     {isCompleted ? (
@@ -100,17 +91,18 @@ export function WeekView({
                     ) : (
                       <Circle className="h-3 w-3 mr-1" />
                     )}
-                    <span className="truncate">{habit.name}</span>
+                    <span className="truncate">{habit.habitName}</span>
                   </Button>
                 )
               })}
-              {dayHabits.length > 3 && (
+              {!isExpanded && dayHabits.length > 3 && (
                 <div className="text-xs text-muted-foreground text-center">+{dayHabits.length - 3} more</div>
               )}
             </CardContent>
           </Card>
         )
       })}
+      </div>
     </div>
   )
 }

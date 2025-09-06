@@ -259,7 +259,7 @@ export function HabitCompletionInterface({
             {/* Date Picker */}
             <Popover open={showCalendar} onOpenChange={setShowCalendar}>
               <PopoverTrigger asChild>
-                <Button variant="outline" className="justify-start bg-transparent">
+                <Button variant="outline" className="justify-start bg-transparent rounded-xl">
                   <CalendarIcon className="mr-2 h-4 w-4" />
                   {formatDateLabel(selectedDate)}
                 </Button>
@@ -282,14 +282,16 @@ export function HabitCompletionInterface({
             {/* Quick Date Buttons */}
             <Button
               variant={isToday(selectedDate) ? "default" : "outline"}
-              size="sm"
+              size="default"
+              className="rounded-xl"
               onClick={() => setSelectedDate(new Date())}
             >
               Today
             </Button>
             <Button
               variant={isYesterday(selectedDate) ? "default" : "outline"}
-              size="sm"
+              size="default"
+              className="rounded-xl"
               onClick={() => {
                 const yesterday = new Date()
                 yesterday.setDate(yesterday.getDate() - 1)
@@ -303,7 +305,7 @@ export function HabitCompletionInterface({
             <div className="flex gap-2 ml-auto">
               <Dialog open={showBulkComplete} onOpenChange={setShowBulkComplete}>
                 <DialogTrigger asChild>
-                  <Button variant="outline" size="sm">
+                  <Button variant="outline" size="default" className="rounded-xl">
                     <Plus className="h-4 w-4 mr-2" />
                     Bulk Complete
                   </Button>
@@ -316,7 +318,7 @@ export function HabitCompletionInterface({
                     </DialogDescription>
                   </DialogHeader>
                   <div className="space-y-2 max-h-60 overflow-y-auto">
-                    {habitStats.map((habit) => (
+                    {safeHabitStats.map((habit) => (
                       <div key={habit.habitName} className="flex items-center space-x-2">
                         <Checkbox
                           id={habit.habitName}
@@ -336,10 +338,10 @@ export function HabitCompletionInterface({
                     ))}
                   </div>
                   <DialogFooter>
-                    <Button variant="outline" onClick={() => setShowBulkComplete(false)}>
+                    <Button variant="outline" className="rounded-xl" onClick={() => setShowBulkComplete(false)}>
                       Cancel
                     </Button>
-                    <Button onClick={handleBulkComplete} disabled={selectedHabits.length === 0}>
+                    <Button className="rounded-xl" onClick={handleBulkComplete} disabled={selectedHabits.length === 0}>
                       Complete {selectedHabits.length} Habits
                     </Button>
                   </DialogFooter>
@@ -348,7 +350,7 @@ export function HabitCompletionInterface({
 
               <Dialog open={showHistory} onOpenChange={setShowHistory}>
                 <DialogTrigger asChild>
-                  <Button variant="outline" size="sm">
+                  <Button variant="outline" size="default" className="rounded-xl">
                     <History className="h-4 w-4 mr-2" />
                     History
                   </Button>
@@ -359,7 +361,7 @@ export function HabitCompletionInterface({
                     <DialogDescription>View and manage your habit completion history</DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4 max-h-96 overflow-y-auto">
-                    {habitStats.map((habit) => {
+                    {safeHabitStats.map((habit) => {
                       const completionDates = getCompletionDatesForHabit(habit.habitName)
                       return (
                         <div key={habit.habitName} className="border rounded-lg p-3">
@@ -373,6 +375,7 @@ export function HabitCompletionInterface({
                                 <Button
                                   variant="ghost"
                                   size="sm"
+                                  className="rounded-xl"
                                   onClick={() => handleToggleCompletion(habit.habitName, date)}
                                 >
                                   <Trash2 className="h-3 w-3" />
@@ -397,8 +400,10 @@ export function HabitCompletionInterface({
         </CardContent>
       </Card>
 
+      {/* ... */}
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {habitStats.map((habit) => {
+        {safeHabitStats.map((habit) => {
           const mapping = getHabitMapping(habit.habitName)
           const primaryCategory = mapping.primaryCategoryId ? getCategoryById(mapping.primaryCategoryId) : null
           const isCompleted = isHabitCompletedOnDate(habit.habitName, selectedDate)
@@ -420,72 +425,42 @@ export function HabitCompletionInterface({
                       variant={isCompleted ? "default" : "outline"}
                       size="sm"
                       onClick={() => handleToggleCompletion(habit.habitName, selectedDate)}
-                      className={
-                        isCompleted
-                          ? "bg-cyan-600 hover:bg-cyan-700 border-cyan-500"
-                          : "border-cyan-500/30 hover:border-cyan-500"
-                      }
+                      className={`rounded-xl p-2 ${isCompleted ? "bg-cyan-600 hover:bg-cyan-700 border-cyan-500" : "border-cyan-500/30 hover:border-cyan-500"}`}
                     >
                       <Check className="h-4 w-4" />
                     </Button>
-
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-medium text-sm truncate">{habit.habitName}</h3>
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                    <div className="flex-1">
+                      <h3 className="font-semibold">{habit.habitName}</h3>
+                      <div className="text-xs text-muted-foreground flex items-center gap-2 mt-1">
                         {primaryCategory && (
-                          <Badge variant="secondary" className="text-xs px-1.5 py-0.5">
-                            <span className="mr-1">{primaryCategory.icon}</span>
+                          <Badge
+                            variant="secondary"
+                            style={{ backgroundColor: `${primaryCategory.color}20`, color: primaryCategory.color }}
+                          >
                             {primaryCategory.name}
                           </Badge>
                         )}
-                        <Badge variant="outline" className="text-xs px-1.5 py-0.5 capitalize border-cyan-500/30">
-                          {primaryTag}
+                        <Badge variant="outline">{primaryTag}</Badge>
+                        <Badge variant="outline" className={getDifficultyColor(mapping.difficulty)}>
+                          <Zap className="h-3 w-3 mr-1" /> {mapping.difficulty}
                         </Badge>
                       </div>
                     </div>
                   </div>
-
-                  <div className="text-right">
-                    <div className="text-xs font-medium flex items-center gap-1 text-cyan-400">
-                      <Zap className="h-3 w-3" />
-                      {Math.round(mapping.difficulty * 10)} XP
-                    </div>
-                    <div className={`text-xs ${getDifficultyColor(mapping.difficulty)}`}>
-                      Diff: {mapping.difficulty}/10
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mb-3">
-                  <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="text-muted-foreground">Progress</span>
-                    <span className="font-medium">
-                      {progress.current}/{progress.target} ({Math.round(progress.percentage)}%)
-                    </span>
-                  </div>
-                  <Progress value={progress.percentage} className="h-2 bg-gray-800" />
-                </div>
-
-                <div className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-4">
-                    <div className="text-center">
-                      <p className="font-medium text-cyan-400">{habit.totalCompletions}</p>
-                      <p className="text-muted-foreground">Total</p>
-                    </div>
-                    <div className="text-center">
-                      <p className="font-medium text-magenta-400">
-                        {typeof habit.currentStreak === 'number' ? habit.currentStreak : 0}
-                      </p>
-                      <p className="text-muted-foreground">Streak</p>
-                    </div>
-                  </div>
-
-                  <div className="text-right">
-                    <div className="flex items-center gap-1 text-muted-foreground">
+                  <div className="text-xs text-muted-foreground text-right">
+                    <div className="flex items-center gap-1">
                       <Clock className="h-3 w-3" />
-                      <span className="text-xs">{lastCompleted}</span>
+                      {lastCompleted}
                     </div>
                   </div>
+                </div>
+
+                <div>
+                  <div className="flex justify-between items-center mb-1">
+                    <span className="text-xs font-medium text-muted-foreground">Progress</span>
+                    <span className="text-xs font-bold">{progress.current}/{progress.target}</span>
+                  </div>
+                  <Progress value={progress.percentage} className="h-2" />
                 </div>
               </CardContent>
             </Card>
@@ -505,10 +480,12 @@ export function HabitCompletionInterface({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmAction(null)}>
+            <Button variant="outline" className="rounded-xl" onClick={() => setConfirmAction(null)}>
               Cancel
             </Button>
-            <Button onClick={executeAction}>{confirmAction?.type === "add" ? "Mark Complete" : "Remove"}</Button>
+            <Button className="rounded-xl" onClick={executeAction} variant={confirmAction?.type === "add" ? "default" : "destructive"}>
+              {confirmAction?.type === "add" ? "Mark Complete" : "Remove"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

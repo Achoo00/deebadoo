@@ -39,7 +39,7 @@ export function WeekSelector({ currentWeek, onWeekChange }: WeekSelectorProps) {
       </div>
 
       <Button
-        variant="secondary"
+        variant="outline"
         size="sm"
         onClick={() => onWeekChange(getCurrentWeekStart())}
         disabled={isCurrentWeek}
