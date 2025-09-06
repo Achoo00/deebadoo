@@ -25,6 +25,7 @@ import { SettingsPage } from "@/components/settings-page"
 import { HabitManagement } from "@/components/habit-management"
 import type { HabitCategoryMapping } from "@/lib/types"
 import { DailyHabitsSidebar } from "@/components/daily-habits-sidebar"
+import { WeeklyNavigation } from "@/components/temporal-grid/weekly-navigation"
 
 export default function CyberHabitTracker() {
   const [activeTab, setActiveTab] = useState("checklist")
@@ -327,8 +328,8 @@ export default function CyberHabitTracker() {
             </TabsList>
 
             <TabsContent value="checklist" className="space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-                <div className="lg:col-span-2">
+              <div className="grid grid-cols-1 gap-6">
+                <div className="w-full">
                   <HabitCompletionInterface
                     habitStats={habitStats}
                     categories={categories}
@@ -341,7 +342,7 @@ export default function CyberHabitTracker() {
                     isLoading={isLoading}
                   />
                 </div>
-                <div className="space-y-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <DailyHabitsSidebar habitStats={habitStats} habitData={habitData} habitMappings={habitMappings} />
                   <Card className="cyberpunk-card">
                     <CardHeader>
@@ -392,15 +393,65 @@ export default function CyberHabitTracker() {
             </TabsContent>
 
             <TabsContent value="heatmap">
-              <Card className="cyberpunk-card">
-                <CardHeader>
-                  <CardTitle className="futuristic-font text-primary">Temporal Analysis Grid</CardTitle>
-                  <CardDescription>Advanced behavioral pattern visualization matrix</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <HeatmapCalendar habitData={habitData} habitStats={habitStats} />
-                </CardContent>
-              </Card>
+              <div className="space-y-6">
+                {/* Original Heatmap Calendar */}
+                <Card className="cyberpunk-card">
+                  <CardHeader>
+                    <CardTitle className="futuristic-font text-primary">Temporal Heat Matrix</CardTitle>
+                    <CardDescription>Neural pattern analysis grid - habit completion visualization</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <HeatmapCalendar habitData={habitData} habitStats={habitStats} />
+
+                    {/* Stats below calendar */}
+                    <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <div className="text-center">
+                        <div className="text-2xl font-bold text-primary">{habitStats?.length || 0}</div>
+                        <div className="text-sm text-muted-foreground">Total Habits</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-2xl font-bold text-primary">
+                          {Object.values(habitData).reduce((sum, habits) => sum + habits.length, 0)}
+                        </div>
+                        <div className="text-sm text-muted-foreground">Total Completions</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-2xl font-bold text-primary">{Object.keys(habitData).length}</div>
+                        <div className="text-sm text-muted-foreground">Active Days</div>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-2xl font-bold text-primary">
+                          {habitStats?.length > 0
+                            ? Math.round(
+                                (Object.values(habitData).reduce((sum, habits) => sum + habits.length, 0) /
+                                  (Object.keys(habitData).length * habitStats.length)) *
+                                  100,
+                              ) || 0
+                            : 0}
+                          %
+                        </div>
+                        <div className="text-sm text-muted-foreground">Completion Rate</div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Weekly Temporal Grid Navigation */}
+                <Card className="cyberpunk-card">
+                  <CardHeader>
+                    <CardTitle className="futuristic-font text-primary">Weekly Temporal Grid</CardTitle>
+                    <CardDescription>Navigate through weekly habit patterns and schedules</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <WeeklyNavigation
+                      habitStats={habitStats}
+                      habitData={habitData}
+                      habitMappings={habitMappings}
+                      onToggleCompletion={addCompletion}
+                    />
+                  </CardContent>
+                </Card>
+              </div>
             </TabsContent>
 
             <TabsContent value="settings">

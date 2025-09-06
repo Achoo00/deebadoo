@@ -13,14 +13,14 @@ interface XPDashboardProps {
   categoryXPStats: CategoryXP[]
   habitXPStats: HabitXPStats[]
   categories: Category[]
-  totalXP: any  // Consider using a more specific type than 'any'
+  totalXP: any // Consider using a more specific type than 'any'
   overallLevel: {
     level: number
     currentLevelXP: number
     nextLevelXP: number
     progress: number
   }
-  habitMappings: HabitCategoryMapping[]  // Make sure to import this type if needed
+  habitMappings: HabitCategoryMapping[] // Make sure to import this type if needed
   getCategoryById: (id: string) => Category | undefined
 }
 
@@ -164,7 +164,9 @@ export function XPDashboard({
                   <Award className="h-5 w-5 text-yellow-500" />
                   <div>
                     <p className="text-sm text-muted-foreground">Active Categories</p>
-                    <p className="text-2xl font-bold">{categoryXPStats.filter((cat) => cat.totalXP > 0).length}</p>
+                    <p className="text-2xl font-bold text-white bg-slate-800 px-3 py-1 rounded-md inline-block">
+                      {categoryXPStats.filter((cat) => cat.totalXP > 0).length}
+                    </p>
                   </div>
                 </div>
               </CardContent>
@@ -176,7 +178,7 @@ export function XPDashboard({
                   <TrendingUp className="h-5 w-5 text-green-500" />
                   <div>
                     <p className="text-sm text-muted-foreground">Avg XP/Habit</p>
-                    <p className="text-2xl font-bold">
+                    <p className="text-2xl font-bold text-white bg-slate-800 px-3 py-1 rounded-md inline-block">
                       {habitXPStats.length > 0 ? Math.round(totalXP / habitXPStats.length).toLocaleString() : 0}
                     </p>
                   </div>
@@ -190,7 +192,7 @@ export function XPDashboard({
                   <Zap className="h-5 w-5 text-blue-500" />
                   <div>
                     <p className="text-sm text-muted-foreground">Highest Streak</p>
-                    <p className="text-2xl font-bold">
+                    <p className="text-2xl font-bold text-white bg-slate-800 px-3 py-1 rounded-md inline-block">
                       {Math.max(...habitXPStats.map((h) => h.longestStreak), 0)} days
                     </p>
                   </div>
@@ -204,7 +206,9 @@ export function XPDashboard({
                   <Target className="h-5 w-5 text-purple-500" />
                   <div>
                     <p className="text-sm text-muted-foreground">Top Category Level</p>
-                    <p className="text-2xl font-bold">{Math.max(...categoryXPStats.map((c) => c.level), 0)}</p>
+                    <p className="text-2xl font-bold text-white bg-slate-800 px-3 py-1 rounded-md inline-block">
+                      {Math.max(...categoryXPStats.map((c) => c.level), 0)}
+                    </p>
                   </div>
                 </div>
               </CardContent>
@@ -231,7 +235,9 @@ export function XPDashboard({
                           <span className="font-medium">{category.name}</span>
                         </div>
                         <div className="text-right">
-                          <span className="font-semibold">{categoryXP.totalXP.toLocaleString()} XP</span>
+                          <span className="font-semibold text-white bg-slate-800 px-2 py-1 rounded">
+                            {categoryXP.totalXP.toLocaleString()} XP
+                          </span>
                           <span className="text-sm text-muted-foreground ml-2">({percentage.toFixed(1)}%)</span>
                         </div>
                       </div>

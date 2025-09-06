@@ -76,11 +76,9 @@ export function XPProgressBar({ categoryXP, category, showAnimation = false, siz
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Badge variant="secondary" className="font-mono">
-                Level {categoryXP.level}
-              </Badge>
+              <Badge className="font-mono text-white bg-slate-800 border-slate-700">Level {categoryXP.level}</Badge>
               {categoryXP.totalXP > 0 && (
-                <Badge variant="outline" style={{ borderColor: category.color, color: category.color }}>
+                <Badge className="text-white bg-slate-800 border-slate-700">
                   <Zap className="h-3 w-3 mr-1" />
                   {categoryXP.totalXP.toLocaleString()}
                 </Badge>

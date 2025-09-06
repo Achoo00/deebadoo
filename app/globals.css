@@ -30,7 +30,7 @@
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.625rem;
+  --radius: 1rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -108,10 +108,10 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 3px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 6px);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -291,7 +291,8 @@
 
 /* Cyberpunk Utility Classes */
 .cyberpunk-card {
-  @apply bg-card/80 backdrop-blur-md border border-primary/30 rounded-lg;
+  @apply bg-card/80 backdrop-blur-md border border-primary/30;
+  border-radius: 1rem;
   box-shadow: 0 0 20px rgba(0, 188, 212, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.1);
   transition: all 0.3s ease;
 }
@@ -317,16 +318,98 @@
   animation: flicker 1.5s ease-in-out infinite;
 }
 
+/* Improved button contrast for accessibility */
 .cyberpunk-button {
-  @apply bg-primary/20 border border-primary text-primary;
+  @apply bg-primary/20 border border-primary;
+  color: #00bcd4 !important;
   box-shadow: 0 0 10px rgba(0, 188, 212, 0.3);
   transition: all 0.3s ease;
 }
 
 .cyberpunk-button:hover {
-  @apply bg-primary text-primary-foreground;
+  @apply bg-primary;
+  color: #000000 !important;
   box-shadow: 0 0 20px rgba(0, 188, 212, 0.6);
   animation: flicker 0.1s ease-in-out;
+}
+
+/* More specific tab selectors to override default styles */
+.cyberpunk-tabs .cyberpunk-tab,
+[role="tablist"] button,
+.cyberpunk-tab {
+  @apply bg-transparent border border-transparent;
+  color: #000000 !important;
+  background-color: rgba(255, 255, 255, 0.9) !important;
+  @apply data-[state=active]:bg-primary/20 data-[state=active]:border-primary/50;
+  @apply hover:bg-primary/10 transition-all duration-300;
+  box-shadow: none;
+}
+
+.cyberpunk-tabs .cyberpunk-tab[data-state="active"],
+[role="tablist"] button[data-state="active"],
+.cyberpunk-tab[data-state="active"] {
+  color: #ffffff !important;
+  background-color: rgba(0, 188, 212, 0.8) !important;
+  box-shadow: 0 0 10px rgba(0, 188, 212, 0.3);
+  animation: flicker 0.1s ease-in-out;
+}
+
+.cyberpunk-tabs .cyberpunk-tab:hover,
+[role="tablist"] button:hover,
+.cyberpunk-tab:hover {
+  color: #ffffff !important;
+  background-color: rgba(0, 188, 212, 0.6) !important;
+}
+
+/* Target XP display elements with valid CSS selectors */
+.text-2xl,
+.text-xl,
+.text-lg {
+  color: #000000 !important;
+  background: rgba(255, 255, 255, 0.95) !important;
+  padding: 2px 6px !important;
+  border-radius: 4px !important;
+  display: inline-block !important;
+}
+
+/* Override primary text color for better contrast */
+.text-primary {
+  color: #000000 !important;
+  background: rgba(255, 255, 255, 0.9) !important;
+  padding: 1px 3px !important;
+  border-radius: 2px !important;
+}
+
+/* Ensure all button text has proper contrast */
+button {
+  color: #000000 !important;
+  background-color: rgba(255, 255, 255, 0.9) !important;
+}
+
+button:hover {
+  color: #ffffff !important;
+  background-color: rgba(0, 188, 212, 0.8) !important;
+}
+
+button[data-state="active"] {
+  color: #ffffff !important;
+  background-color: rgba(0, 188, 212, 0.8) !important;
+}
+
+/* High contrast text utilities */
+.high-contrast-text {
+  color: #ffffff !important;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.high-contrast-primary {
+  color: #00bcd4 !important;
+  text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.high-contrast-bg {
+  background: rgba(0, 0, 0, 0.8) !important;
+  color: #ffffff !important;
 }
 
 .terminal-font {
@@ -342,18 +425,6 @@
 .cyberpunk-tabs {
   @apply bg-card/50 backdrop-blur-md border border-primary/20 rounded-lg p-1;
   box-shadow: 0 0 15px rgba(0, 188, 212, 0.1);
-}
-
-.cyberpunk-tab {
-  @apply bg-transparent border border-transparent text-muted-foreground;
-  @apply data-[state=active]:bg-primary/20 data-[state=active]:border-primary/50 data-[state=active]:text-primary;
-  @apply hover:bg-primary/10 hover:text-primary transition-all duration-300;
-  box-shadow: none;
-}
-
-.cyberpunk-tab[data-state="active"] {
-  box-shadow: 0 0 10px rgba(0, 188, 212, 0.3);
-  animation: flicker 0.1s ease-in-out;
 }
 
 .glitch-container {
@@ -437,4 +508,39 @@
 .cyber-progress-fill {
   will-change: transform, opacity, box-shadow;
   transform: translateZ(0);
+}
+
+/* Rounded checkbox styling */
+input[type="checkbox"] {
+  border-radius: 0.5rem !important;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* Ensure all buttons and components have rounded edges */
+button,
+.cyberpunk-button,
+.cyberpunk-tab {
+  border-radius: 0.75rem !important;
+}
+
+/* Make all cards and panels more rounded */
+.card,
+[role="tabpanel"],
+.bg-card {
+  border-radius: 1rem !important;
+}
+
+/* Round all input elements */
+input,
+textarea,
+select {
+  border-radius: 0.75rem !important;
+}
+
+/* Round badges and small components */
+.badge,
+.bg-secondary,
+.bg-primary {
+  border-radius: 0.5rem !important;
 }

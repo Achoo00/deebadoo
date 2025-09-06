@@ -159,7 +159,7 @@ interface Category {
 ### Common Git Commands
 
 #### Basic Workflow
-```bash
+\`\`\`bash
 # Pull latest changes from remote
 $ git pull origin main
 
@@ -174,10 +174,10 @@ $ git commit -m "Your descriptive commit message"
 
 # Push changes to remote
 $ git push origin your-branch-name
-```
+\`\`\`
 
 #### Branch Management
-```bash
+\`\`\`bash
 # Create and switch to a new branch
 $ git checkout -b feature/your-feature-name
 
@@ -189,10 +189,10 @@ $ git branch -a
 
 # Delete a local branch
 $ git branch -d branch-name
-```
+\`\`\`
 
 #### Resolving Issues
-```bash
+\`\`\`bash
 # View commit history
 $ git log --oneline
 
@@ -205,10 +205,10 @@ $ git reset --hard commit-hash
 # Stash changes temporarily
 $ git stash
 $ git stash apply
-```
+\`\`\`
 
 #### Syncing with Remote
-```bash
+\`\`\`bash
 # Fetch latest changes without merging
 $ git fetch
 
@@ -217,7 +217,7 @@ $ git remote -v
 
 # Add a new remote repository
 $ git remote add origin repository-url
-```
+\`\`\`
 
 ## Conclusion
 
