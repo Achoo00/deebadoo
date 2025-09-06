@@ -338,6 +338,7 @@ export default function CyberHabitTracker() {
                     onRemoveCompletion={removeCompletion}
                     onBulkComplete={bulkComplete}
                     getCategoryById={getCategoryById}
+                    isLoading={isLoading}
                   />
                 </div>
                 <div className="space-y-6">

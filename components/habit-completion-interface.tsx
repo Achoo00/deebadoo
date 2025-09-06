@@ -44,17 +44,19 @@ interface HabitCompletionInterfaceProps {
   onRemoveCompletion: (habitName: string, date: string) => void
   onBulkComplete: (habitNames: string[], date: string) => void
   getCategoryById: (id: string) => Category | undefined
+  isLoading?: boolean
 }
 
 export function HabitCompletionInterface({
-  habitStats,
-  categories,
-  habitMappings,
-  habitData,
+  habitStats = [],
+  categories = [],
+  habitMappings = [],
+  habitData = {},
   onAddCompletion,
   onRemoveCompletion,
   onBulkComplete,
   getCategoryById,
+  isLoading = false,
 }: HabitCompletionInterfaceProps) {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date())
   const [showCalendar, setShowCalendar] = useState(false)
@@ -67,30 +69,43 @@ export function HabitCompletionInterface({
     date: string
   } | null>(null)
 
+  // Ensure habitMappings is always an array
+  const safeHabitMappings = Array.isArray(habitMappings) ? habitMappings : [];
+  
+  if (!Array.isArray(habitMappings)) {
+    console.warn('habitMappings is not an array, using empty array as fallback');
+  }
+
   const getHabitMapping = (habitName: string): HabitCategoryMapping => {
-    return (
-      habitMappings.find((m) => m.habitName === habitName) || {
-        habitName,
-        categoryIds: [],
-        tags: [],
-        difficulty: 5,
-      }
-    )
+    // Find existing mapping or return default
+    const mapping = safeHabitMappings.find((m) => m && m.habitName === habitName);
+    return mapping || {
+      habitName,
+      categoryIds: [],
+      tags: [],
+      difficulty: 5,
+      primaryCategoryId: undefined
+    };
   }
 
   const isHabitCompletedOnDate = (habitName: string, date: Date): boolean => {
     // Check if date is valid
     if (!date || isNaN(date.getTime())) {
-      console.error('Invalid date provided to isHabitCompletedOnDate:', date)
-      return false
+      console.error('Invalid date provided to isHabitCompletedOnDate:', date);
+      return false;
     }
     
     try {
-      const dateStr = format(date, "yyyy-MM-dd")
-      return habitData[dateStr]?.includes(habitName) || false
+      const dateStr = format(date, "yyyy-MM-dd");
+      // Ensure habitData exists and has the date key
+      if (!habitData || typeof habitData !== 'object') {
+        console.warn('habitData is not properly initialized');
+        return false;
+      }
+      return Array.isArray(habitData[dateStr]) && habitData[dateStr].includes(habitName);
     } catch (error) {
-      console.error('Error checking habit completion status:', error)
-      return false
+      console.error('Error checking habit completion status:', error);
+      return false;
     }
   }
 
@@ -210,6 +225,22 @@ export function HabitCompletionInterface({
     if (difficulty <= 6) return "text-yellow-600 dark:text-yellow-400"
     if (difficulty <= 8) return "text-orange-600 dark:text-orange-400"
     return "text-red-600 dark:text-red-400"
+  }
+
+  // Add loading state
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <div className="animate-pulse text-cyan-400">Loading habit data...</div>
+      </div>
+    );
+  }
+
+  // Ensure habitStats is an array
+  const safeHabitStats = Array.isArray(habitStats) ? habitStats : [];
+  
+  if (!Array.isArray(habitStats)) {
+    console.warn('habitStats is not an array, using empty array as fallback');
   }
 
   return (

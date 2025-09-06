@@ -37,9 +37,9 @@
   - [ ] Compress habit display while maintaining information
   - [ ] Re-add "last completed" time display (e.g., "5 days ago")
   - [ ] Add progress to each habit based on their tag (ex: Tag: Daily, Habit: Floss 50% (15/30)). This should apply to Weekly, Monthly, 2x/Week, 3x/Week, 4x/Week
-- [ ] Daily habits sidebar:
-  - [ ] Add UI component showing outstanding habits for the day in the neural interface
-  - [ ] Keep display minimal (just habit names)
+- [x] Daily habits sidebar:
+  - [x] Add UI component showing outstanding habits for the day in the neural interface
+  - [x] Keep display minimal (just habit names)
 - [ ] Testing & Documentation:
   - [ ] Create tests for main features
   - [ ] Create/update documentation

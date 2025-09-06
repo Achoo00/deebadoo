@@ -154,6 +154,71 @@ interface Category {
 - Comprehensive data validation and backup systems
 - Extensive testing across devices and browsers
 
+## Development Workflow
+
+### Common Git Commands
+
+#### Basic Workflow
+```bash
+# Pull latest changes from remote
+$ git pull origin main
+
+# Check current branch and status
+$ git status
+
+# Stage changes
+$ git add .
+
+# Commit changes with a message
+$ git commit -m "Your descriptive commit message"
+
+# Push changes to remote
+$ git push origin your-branch-name
+```
+
+#### Branch Management
+```bash
+# Create and switch to a new branch
+$ git checkout -b feature/your-feature-name
+
+# Switch between branches
+$ git checkout branch-name
+
+# List all branches
+$ git branch -a
+
+# Delete a local branch
+$ git branch -d branch-name
+```
+
+#### Resolving Issues
+```bash
+# View commit history
+$ git log --oneline
+
+# Undo local changes (be careful!)
+$ git restore filename
+
+# Reset to a specific commit
+$ git reset --hard commit-hash
+
+# Stash changes temporarily
+$ git stash
+$ git stash apply
+```
+
+#### Syncing with Remote
+```bash
+# Fetch latest changes without merging
+$ git fetch
+
+# View remote repositories
+$ git remote -v
+
+# Add a new remote repository
+$ git remote add origin repository-url
+```
+
 ## Conclusion
 
 The Cyberpunk Habit Tracker represents a unique fusion of practical habit tracking with immersive gamification and cutting-edge visual design. By combining proven behavioral psychology principles with engaging cyberpunk aesthetics, the application transforms routine habit tracking into an exciting personal development journey.

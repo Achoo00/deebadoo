@@ -16,13 +16,13 @@ export function DailyHabitsSidebar({ habitStats, habitData, habitMappings }: Dai
 
   // Filter habits that are tagged as "Daily"
   const dailyHabits = habitStats.filter((habit) => {
-    const mapping = habitMappings.find((m) => m.habitName === habit.name)
+    const mapping = habitMappings.find((m) => m.habitName === habit.habitName)
     return mapping?.tags?.includes("daily") || mapping?.tags?.includes("Daily")
   })
 
   // Separate completed and outstanding habits
-  const completedHabits = dailyHabits.filter((habit) => todaysCompletions.includes(habit.name))
-  const outstandingHabits = dailyHabits.filter((habit) => !todaysCompletions.includes(habit.name))
+  const completedHabits = dailyHabits.filter((habit) => todaysCompletions.includes(habit.habitName))
+  const outstandingHabits = dailyHabits.filter((habit) => !todaysCompletions.includes(habit.habitName))
 
   const completionRate = dailyHabits.length > 0 ? Math.round((completedHabits.length / dailyHabits.length) * 100) : 0
 
@@ -58,11 +58,11 @@ export function DailyHabitsSidebar({ habitStats, habitData, habitMappings }: Dai
                 </h4>
                 {outstandingHabits.map((habit) => (
                   <div
-                    key={habit.name}
+                    key={habit.habitName}
                     className="flex items-center gap-2 p-2 rounded-md bg-card/30 border border-border/50 hover:border-primary/30 transition-colors"
                   >
                     <Circle className="h-3 w-3 text-muted-foreground flex-shrink-0" />
-                    <span className="text-sm terminal-font text-foreground truncate">{habit.name}</span>
+                    <span className="text-sm terminal-font text-foreground truncate">{habit.habitName}</span>
                   </div>
                 ))}
               </div>
@@ -76,11 +76,11 @@ export function DailyHabitsSidebar({ habitStats, habitData, habitMappings }: Dai
                 </h4>
                 {completedHabits.map((habit) => (
                   <div
-                    key={habit.name}
+                    key={habit.habitName}
                     className="flex items-center gap-2 p-2 rounded-md bg-primary/10 border border-primary/20"
                   >
                     <CheckCircle2 className="h-3 w-3 text-primary flex-shrink-0" />
-                    <span className="text-sm terminal-font text-primary/80 truncate">{habit.name}</span>
+                    <span className="text-sm terminal-font text-primary/80 truncate">{habit.habitName}</span>
                   </div>
                 ))}
               </div>
