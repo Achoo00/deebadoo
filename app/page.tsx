@@ -24,6 +24,7 @@ import { ImportExportManager } from "@/components/import-export-manager"
 import { SettingsPage } from "@/components/settings-page"
 import { HabitManagement } from "@/components/habit-management"
 import type { HabitCategoryMapping } from "@/lib/types"
+import { DailyHabitsSidebar } from "@/components/daily-habits-sidebar"
 
 export default function CyberHabitTracker() {
   const [activeTab, setActiveTab] = useState("checklist")
@@ -78,59 +79,59 @@ export default function CyberHabitTracker() {
   const handleFileImport = async (data: any, mode: "replace" | "merge" = "merge"): Promise<void> => {
     try {
       console.log(`[v0] Importing data in ${mode} mode`, data)
-      
-      if (mode === 'replace') {
+
+      if (mode === "replace") {
         // Reset existing data if in replace mode
         resetData()
       }
-      
+
       // Extract and structure the data for loadConfigurations
       const importData = {
         categories: data.categories || [],
         tags: data.tags || [],
-        habitMappings: data.habitMappings || []
+        habitMappings: data.habitMappings || [],
       }
-      
+
       // Load the configurations
       await loadConfigurations(importData)
-      
+
       // Process the habit data if it exists
       if (data.habitData) {
         // Clear existing habit data if in replace mode
-        if (mode === 'replace') {
-          const emptyData: HabitData = {};
+        if (mode === "replace") {
+          const emptyData: HabitData = {}
           // @ts-ignore - We know resetData updates the state
-          resetData(emptyData);
+          resetData(emptyData)
         }
-        
+
         // Add the imported habit data
         for (const [date, habits] of Object.entries(data.habitData as Record<string, string[]>)) {
-          await bulkComplete(habits as string[], date);
+          await bulkComplete(habits as string[], date)
         }
       }
-      
+
       console.log("[v0] Data imported successfully")
     } catch (error) {
       console.error("Error importing data:", error)
       throw error
     }
   }
-  
+
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (!file) return
-    
+
     try {
       const fileContent = await file.text()
       const data = JSON.parse(fileContent)
       try {
-        await handleFileImport(data, 'merge')
+        await handleFileImport(data, "merge")
       } catch (error) {
-        console.error('Failed to import file:', error)
+        console.error("Failed to import file:", error)
         // Handle the error in the UI if needed
       }
     } catch (error) {
-      console.error('Error processing file:', error)
+      console.error("Error processing file:", error)
     }
   }
 
@@ -208,13 +209,13 @@ export default function CyberHabitTracker() {
                     <Zap className="h-3 w-3 mr-1" />
                     {totalXP.toLocaleString()} XP
                   </Badge>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
+                  <Button
+                    variant="outline"
+                    size="sm"
                     className="cyberpunk-button bg-transparent"
                     onClick={() => {
                       const exportData = {
-                        version: '1.0.0',
+                        version: "1.0.0",
                         exportDate: new Date().toISOString(),
                         habitData: habitData,
                         categories: categories,
@@ -225,20 +226,20 @@ export default function CyberHabitTracker() {
                           totalCompletions: Object.values(habitData).reduce((sum, habits) => sum + habits.length, 0),
                           dateRange: {
                             start: Object.keys(habitData).sort()[0],
-                            end: Object.keys(habitData).sort().reverse()[0]
-                          }
-                        }
-                      };
-                      
-                      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
-                      const url = URL.createObjectURL(blob);
-                      const link = document.createElement('a');
-                      link.href = url;
-                      link.download = `habit-tracker-export-${new Date().toISOString().split('T')[0]}.json`;
-                      document.body.appendChild(link);
-                      link.click();
-                      document.body.removeChild(link);
-                      URL.revokeObjectURL(url);
+                            end: Object.keys(habitData).sort().reverse()[0],
+                          },
+                        },
+                      }
+
+                      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" })
+                      const url = URL.createObjectURL(blob)
+                      const link = document.createElement("a")
+                      link.href = url
+                      link.download = `habit-tracker-export-${new Date().toISOString().split("T")[0]}.json`
+                      document.body.appendChild(link)
+                      link.click()
+                      document.body.removeChild(link)
+                      URL.revokeObjectURL(url)
                     }}
                   >
                     <Download className="h-4 w-4 mr-2" />
@@ -326,7 +327,7 @@ export default function CyberHabitTracker() {
             </TabsList>
 
             <TabsContent value="checklist" className="space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
                 <div className="lg:col-span-2">
                   <HabitCompletionInterface
                     habitStats={habitStats}
@@ -339,7 +340,8 @@ export default function CyberHabitTracker() {
                     getCategoryById={getCategoryById}
                   />
                 </div>
-                <div>
+                <div className="space-y-6">
+                  <DailyHabitsSidebar habitStats={habitStats} habitData={habitData} habitMappings={habitMappings} />
                   <Card className="cyberpunk-card">
                     <CardHeader>
                       <CardTitle className="futuristic-font text-primary">Temporal Visualization</CardTitle>
@@ -473,10 +475,7 @@ export default function CyberHabitTracker() {
                 </TabsContent>
 
                 <TabsContent value="system">
-                  <SettingsPage 
-                    activeTab={activeTab}
-                    setActiveTab={setActiveTab}
-                  />
+                  <SettingsPage activeTab={activeTab} setActiveTab={setActiveTab} />
                 </TabsContent>
               </Tabs>
             </TabsContent>

@@ -25,24 +25,24 @@ A modern, intuitive habit tracking application built with Next.js, TypeScript, a
 ### Installation
 
 1. Clone the repository:
-   ```bash
+   \`\`\`bash
    git clone https://github.com/your-username/habit-tracker.git
    cd habit-tracker
-   ```
+   \`\`\`
 
 2. Install dependencies:
-   ```bash
+   \`\`\`bash
    pnpm install
    # or
    npm install
-   ```
+   \`\`\`
 
 3. Start the development server:
-   ```bash
+   \`\`\`bash
    pnpm dev
    # or
    npm run dev
-   ```
+   \`\`\`
    Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## Available Scripts
