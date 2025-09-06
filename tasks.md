@@ -55,7 +55,9 @@
 - [x] Add import preview before confirmation
 - [x] Handle data conflicts and duplicates
 - [x] Support backward compatibility with older export formats
-- [ ] Fix Export Data button (in background top right) not responding when clicked 
+- [x] Fix Export Data button (in background top right) not responding when clicked 
+- [ ] In the temporal grid tab there should be a ui component that allows you to go through each week (sunday to saturday) of the month which gives you an overview of the tasks you have completed that week as well as the ones you have not completed
+- [ ] Total percentage progress for the day (e.g 4/6 (67%)), total progress for all habits tagged daily, total progress for all habits tagged weekly
 
 ## Habit Management
 - [x] Add ability to create new habits
