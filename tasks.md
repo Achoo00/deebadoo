@@ -41,7 +41,7 @@
   - [x] Add UI component showing outstanding habits for the day in the neural interface
   - [x] Keep display minimal (just habit names)
 - [ ] Testing & Documentation:
-  - [ ] Create tests for main features
+  - [X] Create tests for main features
   - [ ] Create/update documentation
   - [ ] Update PRD file
   - [ ] Keep tasks file updated

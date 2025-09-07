@@ -254,40 +254,72 @@ export default function CyberHabitTracker() {
       </header>
 
       <div className="container mx-auto px-4 py-6">
-        {!hasHabitData ? (
-          // Welcome Screen
-          <div className="space-y-8">
-            <div
-              className={`text-center space-y-6 transition-all duration-1000 ${isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10"}`}
-            >
-              <h2 className="text-3xl md:text-5xl font-black futuristic-font neon-text">
-                Welcome to the <span className="chromatic-text">Neural Grid</span>
-              </h2>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="cyberpunk-tabs grid w-full grid-cols-6 mb-6">
+            <TabsTrigger value="checklist" className="cyberpunk-tab">
+              <CheckSquare className="h-4 w-4 mr-2" />
+              Neural Interface
+            </TabsTrigger>
+            <TabsTrigger value="upload" className="cyberpunk-tab">
+              <Upload className="h-4 w-4 mr-2" />
+              Data Upload
+            </TabsTrigger>
+            <TabsTrigger value="xp" className="cyberpunk-tab">
+              <Zap className="h-4 w-4 mr-2" />
+              XP Matrix
+            </TabsTrigger>
+            <TabsTrigger value="analytics" className="cyberpunk-tab">
+              <BarChart3 className="h-4 w-4 mr-2" />
+              Analytics
+            </TabsTrigger>
+            <TabsTrigger value="heatmap" className="cyberpunk-tab">
+              <Calendar className="h-4 w-4 mr-2" />
+              Temporal Grid
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="cyberpunk-tab">
+              <Settings className="h-4 w-4 mr-2" />
+              System Config
+            </TabsTrigger>
+          </TabsList>
 
-              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-                Upload your habit data to begin tracking behavioral patterns with advanced analytics and XP progression
-              </p>
-
-              {/* Terminal Window */}
-              <Card className="cyberpunk-card max-w-2xl mx-auto">
-                <CardContent className="p-6">
-                  <div className="flex items-center gap-2 mb-4">
-                    <div className="w-3 h-3 rounded-full bg-destructive"></div>
-                    <div className="w-3 h-3 rounded-full bg-accent"></div>
-                    <div className="w-3 h-3 rounded-full bg-primary"></div>
-                    <span className="text-sm text-muted-foreground ml-2 terminal-font">neural_interface.exe</span>
-                  </div>
-                  <div className="terminal-font text-sm text-primary min-h-[120px]">
-                    <span className="text-accent">root@cyberhabit:~$ </span>
-                    <span className="flicker-text">
-                      {terminalText}
-                      <span className="animate-pulse">█</span>
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
+          <TabsContent value="checklist" className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Left Column - Habit List */}
+              <div className="lg:col-span-2">
+                <HabitCompletionInterface
+                  habitStats={habitStats}
+                  categories={categories}
+                  habitMappings={habitMappings}
+                  habitData={habitData}
+                  onAddCompletion={addCompletion}
+                  onRemoveCompletion={removeCompletion}
+                  onBulkComplete={bulkComplete}
+                  getCategoryById={getCategoryById}
+                  isLoading={isLoading}
+                />
+              </div>
+              
+              {/* Right Column - Daily Neural Tasks and Temporal Visualization */}
+              <div className="space-y-6">
+                <DailyHabitsSidebar 
+                  habitStats={habitStats} 
+                  habitData={habitData} 
+                  habitMappings={habitMappings} 
+                />
+                <Card className="cyberpunk-card">
+                  <CardHeader>
+                    <CardTitle className="futuristic-font text-primary">Temporal Visualization</CardTitle>
+                    <CardDescription>Neural pattern analysis grid</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <HeatmapCalendar habitData={habitData} habitStats={habitStats} />
+                  </CardContent>
+                </Card>
+              </div>
             </div>
+          </TabsContent>
 
+          <TabsContent value="upload">
             <FileUploadSection
               onFileUpload={handleFileUpload}
               isLoading={isLoading}
@@ -296,250 +328,172 @@ export default function CyberHabitTracker() {
               hasData={hasHabitData}
               onReset={resetData}
             />
-          </div>
-        ) : (
-          // Main App Interface
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="cyberpunk-tabs grid w-full grid-cols-6 mb-6">
-              <TabsTrigger value="checklist" className="cyberpunk-tab">
-                <CheckSquare className="h-4 w-4 mr-2" />
-                Neural Interface
-              </TabsTrigger>
-              <TabsTrigger value="upload" className="cyberpunk-tab">
-                <Upload className="h-4 w-4 mr-2" />
-                Data Upload
-              </TabsTrigger>
-              <TabsTrigger value="xp" className="cyberpunk-tab">
-                <Zap className="h-4 w-4 mr-2" />
-                XP Matrix
-              </TabsTrigger>
-              <TabsTrigger value="analytics" className="cyberpunk-tab">
-                <BarChart3 className="h-4 w-4 mr-2" />
-                Analytics
-              </TabsTrigger>
-              <TabsTrigger value="heatmap" className="cyberpunk-tab">
-                <Calendar className="h-4 w-4 mr-2" />
-                Temporal Grid
-              </TabsTrigger>
-              <TabsTrigger value="settings" className="cyberpunk-tab">
-                <Settings className="h-4 w-4 mr-2" />
-                System Config
-              </TabsTrigger>
-            </TabsList>
+          </TabsContent>
 
-            <TabsContent value="checklist" className="space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Left Column - Habit List */}
-                <div className="lg:col-span-2">
-                  <HabitCompletionInterface
-                    habitStats={habitStats}
-                    categories={categories}
-                    habitMappings={habitMappings}
-                    habitData={habitData}
-                    onAddCompletion={addCompletion}
-                    onRemoveCompletion={removeCompletion}
-                    onBulkComplete={bulkComplete}
-                    getCategoryById={getCategoryById}
-                    isLoading={isLoading}
-                  />
-                </div>
-                
-                {/* Right Column - Daily Neural Tasks and Temporal Visualization */}
-                <div className="space-y-6">
-                  <DailyHabitsSidebar 
-                    habitStats={habitStats} 
-                    habitData={habitData} 
-                    habitMappings={habitMappings} 
-                  />
-                  <Card className="cyberpunk-card">
-                    <CardHeader>
-                      <CardTitle className="futuristic-font text-primary">Temporal Visualization</CardTitle>
-                      <CardDescription>Neural pattern analysis grid</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <HeatmapCalendar habitData={habitData} habitStats={habitStats} />
-                    </CardContent>
-                  </Card>
-                </div>
-              </div>
-            </TabsContent>
+          <TabsContent value="xp">
+            <XPDashboard
+              habitXPStats={habitXPStats}
+              categoryXPStats={categoryXPStats}
+              totalXP={totalXP}
+              overallLevel={overallLevel}
+              categories={categories}
+              habitMappings={habitMappings}
+              getCategoryById={getCategoryById}
+            />
+          </TabsContent>
 
-            <TabsContent value="upload">
-              <FileUploadSection
-                onFileUpload={handleFileUpload}
-                isLoading={isLoading}
-                error={error}
-                fileName={fileName}
-                hasData={hasHabitData}
-                onReset={resetData}
-              />
-            </TabsContent>
+          <TabsContent value="analytics">
+            <AnalyticsDashboard
+              habitData={habitData}
+              habitStats={habitStats}
+              categories={categories}
+              categoryXPStats={categoryXPStats}
+              habitXPStats={habitXPStats}
+              habitMappings={habitMappings}
+              getCategoryById={getCategoryById}
+            />
+          </TabsContent>
 
-            <TabsContent value="xp">
-              <XPDashboard
-                habitXPStats={habitXPStats}
-                categoryXPStats={categoryXPStats}
-                totalXP={totalXP}
-                overallLevel={overallLevel}
-                categories={categories}
-                habitMappings={habitMappings}
-                getCategoryById={getCategoryById}
-              />
-            </TabsContent>
+          <TabsContent value="heatmap">
+            <div className="space-y-6">
+              {/* Original Heatmap Calendar */}
+              <Card className="cyberpunk-card">
+                <CardHeader>
+                  <CardTitle className="futuristic-font text-primary">Temporal Heat Matrix</CardTitle>
+                  <CardDescription>Neural pattern analysis grid - habit completion visualization</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <HeatmapCalendar habitData={habitData} habitStats={habitStats} />
 
-            <TabsContent value="analytics">
-              <AnalyticsDashboard
-                habitData={habitData}
-                habitStats={habitStats}
-                categories={categories}
-                categoryXPStats={categoryXPStats}
-                habitXPStats={habitXPStats}
-                habitMappings={habitMappings}
-                getCategoryById={getCategoryById}
-              />
-            </TabsContent>
-
-            <TabsContent value="heatmap">
-              <div className="space-y-6">
-                {/* Original Heatmap Calendar */}
-                <Card className="cyberpunk-card">
-                  <CardHeader>
-                    <CardTitle className="futuristic-font text-primary">Temporal Heat Matrix</CardTitle>
-                    <CardDescription>Neural pattern analysis grid - habit completion visualization</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <HeatmapCalendar habitData={habitData} habitStats={habitStats} />
-
-                    {/* Stats below calendar */}
-                    <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
-                      <div className="text-center">
-                        <div className="text-2xl font-bold text-primary">{habitStats?.length || 0}</div>
-                        <div className="text-sm text-muted-foreground">Total Habits</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-2xl font-bold text-primary">
-                          {Object.values(habitData).reduce((sum, habits) => sum + habits.length, 0)}
-                        </div>
-                        <div className="text-sm text-muted-foreground">Total Completions</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-2xl font-bold text-primary">{Object.keys(habitData).length}</div>
-                        <div className="text-sm text-muted-foreground">Active Days</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-2xl font-bold text-primary">
-                          {habitStats?.length > 0
-                            ? Math.round(
-                                (Object.values(habitData).reduce((sum, habits) => sum + habits.length, 0) /
-                                  (Object.keys(habitData).length * habitStats.length)) *
-                                  100,
-                              ) || 0
-                            : 0}
-                          %
-                        </div>
-                        <div className="text-sm text-muted-foreground">Completion Rate</div>
-                      </div>
+                  {/* Stats below calendar */}
+                  <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-primary">{habitStats?.length || 0}</div>
+                      <div className="text-sm text-muted-foreground">Total Habits</div>
                     </div>
-                  </CardContent>
-                </Card>
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-primary">
+                        {Object.values(habitData).reduce((sum, habits) => sum + habits.length, 0)}
+                      </div>
+                      <div className="text-sm text-muted-foreground">Total Completions</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-primary">{Object.keys(habitData).length}</div>
+                      <div className="text-sm text-muted-foreground">Active Days</div>
+                    </div>
+                    <div className="text-center">
+                      <div className="text-2xl font-bold text-primary">
+                        {habitStats?.length > 0
+                          ? Math.round(
+                              (Object.values(habitData).reduce((sum, habits) => sum + habits.length, 0) /
+                                (Object.keys(habitData).length * habitStats.length)) *
+                                100,
+                            ) || 0
+                          : 0}
+                        %
+                      </div>
+                      <div className="text-sm text-muted-foreground">Completion Rate</div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
 
-                {/* Weekly Temporal Grid Navigation */}
-                <Card className="cyberpunk-card">
-                  <CardHeader>
-                    <CardTitle className="futuristic-font text-primary">Weekly Temporal Grid</CardTitle>
-                    <CardDescription>Navigate through weekly habit patterns and schedules</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <WeeklyNavigation
-                      habitStats={habitStats}
-                      habitData={habitData}
-                      habitMappings={habitMappings}
-                      onToggleCompletion={addCompletion}
-                    />
-                  </CardContent>
-                </Card>
-              </div>
-            </TabsContent>
-
-            <TabsContent value="settings">
-              <Tabs defaultValue="categories" className="w-full">
-                <TabsList className="cyberpunk-tabs grid w-full grid-cols-5">
-                  <TabsTrigger value="categories" className="cyberpunk-tab">
-                    Categories
-                  </TabsTrigger>
-                  <TabsTrigger value="configure" className="cyberpunk-tab">
-                    Configure
-                  </TabsTrigger>
-                  <TabsTrigger value="manage" className="cyberpunk-tab">
-                    <Plus className="h-4 w-4 mr-1" />
-                    Manage Habits
-                  </TabsTrigger>
-                  <TabsTrigger value="export" className="cyberpunk-tab">
-                    Data Export
-                  </TabsTrigger>
-                  <TabsTrigger value="system" className="cyberpunk-tab">
-                    System
-                  </TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="categories">
-                  <CategoryManager
-                    categories={categories}
-                    tags={tags}
-                    onAddCategory={addCategory}
-                    onUpdateCategory={updateCategory}
-                    onDeleteCategory={deleteCategory}
-                    onAddTag={addTag}
-                    onUpdateTag={updateTag}
-                    onDeleteTag={deleteTag}
-                  />
-                </TabsContent>
-
-                <TabsContent value="configure">
-                  <HabitCategoryAssignment
-                    habits={habitStats}
-                    categories={categories}
-                    tags={tags}
-                    habitMappings={habitMappings}
-                    onUpdateMapping={updateHabitMapping}
-                    getCategoryById={getCategoryById}
-                    getTagById={getTagById}
-                  />
-                </TabsContent>
-
-                <TabsContent value="manage">
-                  <HabitManagement
+              {/* Weekly Temporal Grid Navigation */}
+              <Card className="cyberpunk-card">
+                <CardHeader>
+                  <CardTitle className="futuristic-font text-primary">Weekly Temporal Grid</CardTitle>
+                  <CardDescription>Navigate through weekly habit patterns and schedules</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <WeeklyNavigation
                     habitStats={habitStats}
-                    categories={categories}
-                    tags={tags}
-                    habitMappings={habitMappings}
-                    onAddHabit={handleAddHabit}
-                    onRemoveHabit={handleRemoveHabit}
-                    onEditHabitName={handleEditHabitName}
-                    onUpdateMapping={updateHabitMapping}
-                    getCategoryById={getCategoryById}
-                    getTagById={getTagById}
-                  />
-                </TabsContent>
-
-                <TabsContent value="export">
-                  <ImportExportManager
                     habitData={habitData}
-                    habitStats={habitStats || []}
-                    categories={categories}
-                    tags={tags}
                     habitMappings={habitMappings}
-                    onImportData={handleFileImport}
+                    onToggleCompletion={addCompletion}
                   />
-                </TabsContent>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
 
-                <TabsContent value="system">
-                  <SettingsPage activeTab={activeTab} setActiveTab={setActiveTab} />
-                </TabsContent>
-              </Tabs>
-            </TabsContent>
-          </Tabs>
-        )}
+          <TabsContent value="settings">
+            <Tabs defaultValue="categories" className="w-full">
+              <TabsList className="cyberpunk-tabs grid w-full grid-cols-5">
+                <TabsTrigger value="categories" className="cyberpunk-tab">
+                  Categories
+                </TabsTrigger>
+                <TabsTrigger value="configure" className="cyberpunk-tab">
+                  Configure
+                </TabsTrigger>
+                <TabsTrigger value="manage" className="cyberpunk-tab">
+                  <Plus className="h-4 w-4 mr-1" />
+                  Manage Habits
+                </TabsTrigger>
+                <TabsTrigger value="export" className="cyberpunk-tab">
+                  Data Export
+                </TabsTrigger>
+                <TabsTrigger value="system" className="cyberpunk-tab">
+                  System
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="categories">
+                <CategoryManager
+                  categories={categories}
+                  tags={tags}
+                  onAddCategory={addCategory}
+                  onUpdateCategory={updateCategory}
+                  onDeleteCategory={deleteCategory}
+                  onAddTag={addTag}
+                  onUpdateTag={updateTag}
+                  onDeleteTag={deleteTag}
+                />
+              </TabsContent>
+
+              <TabsContent value="configure">
+                <HabitCategoryAssignment
+                  habits={habitStats}
+                  categories={categories}
+                  tags={tags}
+                  habitMappings={habitMappings}
+                  onUpdateMapping={updateHabitMapping}
+                  getCategoryById={getCategoryById}
+                  getTagById={getTagById}
+                />
+              </TabsContent>
+
+              <TabsContent value="manage">
+                <HabitManagement
+                  habitStats={habitStats}
+                  categories={categories}
+                  tags={tags}
+                  habitMappings={habitMappings}
+                  onAddHabit={handleAddHabit}
+                  onRemoveHabit={handleRemoveHabit}
+                  onEditHabitName={handleEditHabitName}
+                  onUpdateMapping={updateHabitMapping}
+                  getCategoryById={getCategoryById}
+                  getTagById={getTagById}
+                />
+              </TabsContent>
+
+              <TabsContent value="export">
+                <ImportExportManager
+                  habitData={habitData}
+                  habitStats={habitStats || []}
+                  categories={categories}
+                  tags={tags}
+                  habitMappings={habitMappings}
+                  onImportData={handleFileImport}
+                />
+              </TabsContent>
+
+              <TabsContent value="system">
+                <SettingsPage activeTab={activeTab} setActiveTab={setActiveTab} onResetData={resetData} />
+              </TabsContent>
+            </Tabs>
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   )

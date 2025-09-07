@@ -23,6 +23,9 @@ export const metadata: Metadata = {
   title: "CyberHabit - Neural Habit Tracking System",
   description: "Advanced behavioral pattern analysis with XP progression and cyberpunk aesthetics",
   generator: "v0.app",
+  icons: {
+    icon: "/favicon.ico",
+  },
 }
 
 export default function RootLayout({

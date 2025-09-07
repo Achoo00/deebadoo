@@ -48,6 +48,6 @@ describe('AnalyticsDashboard', () => {
       />
     );
 
-    expect(screen.getByText(/key insights/i)).toBeInTheDocument();
+    expect(screen.getByText(/Best Day/i)).toBeInTheDocument();
   });
 });

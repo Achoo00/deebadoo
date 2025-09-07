@@ -59,6 +59,7 @@ export function HabitCompletionInterface({
   isLoading = false,
 }: HabitCompletionInterfaceProps) {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date())
+  const [activeButton, setActiveButton] = useState("today")
   const [showCalendar, setShowCalendar] = useState(false)
   const [showBulkComplete, setShowBulkComplete] = useState(false)
   const [selectedHabits, setSelectedHabits] = useState<string[]>([])
@@ -271,6 +272,13 @@ export function HabitCompletionInterface({
                   onSelect={(date) => {
                     if (date) {
                       setSelectedDate(date)
+                      if (isToday(date)) {
+                        setActiveButton("today")
+                      } else if (isYesterday(date)) {
+                        setActiveButton("yesterday")
+                      } else {
+                        setActiveButton("custom")
+                      }
                       setShowCalendar(false)
                     }
                   }}
@@ -281,21 +289,25 @@ export function HabitCompletionInterface({
 
             {/* Quick Date Buttons */}
             <Button
-              variant={isToday(selectedDate) ? "default" : "outline"}
+              variant={activeButton === "today" ? "default" : "outline"}
               size="default"
               className="rounded-xl"
-              onClick={() => setSelectedDate(new Date())}
+              onClick={() => {
+                setSelectedDate(new Date())
+                setActiveButton("today")
+              }}
             >
               Today
             </Button>
             <Button
-              variant={isYesterday(selectedDate) ? "default" : "outline"}
+              variant={activeButton === "yesterday" ? "default" : "outline"}
               size="default"
               className="rounded-xl"
               onClick={() => {
                 const yesterday = new Date()
                 yesterday.setDate(yesterday.getDate() - 1)
                 setSelectedDate(yesterday)
+                setActiveButton("yesterday")
               }}
             >
               Yesterday

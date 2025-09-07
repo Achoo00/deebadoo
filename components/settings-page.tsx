@@ -9,15 +9,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
 import { useHabitTrackerShortcuts } from "@/hooks/use-keyboard-shortcuts"
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
 import { Settings, Keyboard, Database, Shield } from "lucide-react"
 
 interface SettingsPageProps {
   activeTab: string
   setActiveTab: (tab: string) => void
   toggleTheme?: () => void
+  onResetData: () => void
 }
 
-export function SettingsPage({ activeTab, setActiveTab, toggleTheme }: SettingsPageProps) {
+export function SettingsPage({ activeTab, setActiveTab, toggleTheme, onResetData }: SettingsPageProps) {
+  const [isResetAlertOpen, setIsResetAlertOpen] = useState(false)
+
   const [settings, setSettings] = useState({
     notifications: true,
     autoSave: true,
@@ -199,9 +203,25 @@ export function SettingsPage({ activeTab, setActiveTab, toggleTheme }: SettingsP
             <Button variant="outline" size="sm">
               Reset Settings
             </Button>
-            <Button variant="destructive" size="sm">
-              Clear All Data
-            </Button>
+            <AlertDialog open={isResetAlertOpen} onOpenChange={setIsResetAlertOpen}>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" size="sm">
+                  Clear All Data
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This action cannot be undone. This will permanently delete all your habit data, including completions, categories, and settings.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={onResetData}>Confirm</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         </CardContent>
       </Card>
