@@ -29,16 +29,17 @@
 - [ ] Habit management:
   - [ ] Add/remove habits
   - [ ] Edit habit names (partially working)
-  - [ ] Fix habit configuration (habitMappings) persistence after page refresh
+  - [ ] Fix habit configuration (habitMappings) persistence after page refresh - done?
 - [ ] Heatmap calendar improvements:
   - [ ] Add visual indicators for single habit selection
-  - [ ] Improve habit completion visualization
+  - [ ] Improve habit completion visualization (better visual feedback)
 - [x] Neural interface improvements:
   - [x] Compress habit display while maintaining information
   - [x] Re-add "last completed" time display (e.g., "5 days ago")
   - [x] Add progress to each habit based on their tag (ex: Tag: Daily, Habit: Floss 50% (15/30)). This should apply to Weekly, Monthly, 2x/Week, 3x/Week, 4x/Week
 - [x] Daily habits sidebar:
   - [x] Add UI component showing outstanding habits for the day in the neural interface
+  - [x] Fix sidebar not updating outstanding habits
   - [x] Keep display minimal (just habit names)
 - [ ] Testing & Documentation:
   - [X] Create tests for main features
@@ -52,11 +53,13 @@
   - [ ] Generate AI descriptions for design elements
   - [ ] Refine visual design
   - [ ] Add animations
+- [ ] Better name for the app
 - [x] Add import preview before confirmation
 - [x] Handle data conflicts and duplicates
 - [x] Support backward compatibility with older export formats
-- [x] Fix Export Data button (in background top right) not responding when clicked 
+- [x] Fix Export Data button (in background top right) not responding when clicked
 - [x] In the temporal grid tab there should be a ui component that allows you to go through each week (sunday to saturday) of the month which gives you an overview of the tasks you have completed that week as well as the ones you have not completed
+- [x] In temporal grid, add a graph trend line that shows completion rate per week
 
 ## Habit Management
 - [x] Add ability to create new habits
@@ -96,3 +99,4 @@
 - [ ] Add data synchronization across devices
 - [ ] Implement habit scheduling and recurring patterns
 - [ ] Add habit dependency tracking (habit chains)
+- [ ] Be able to click any point on the Weekly completion Rate Trend graph and navigate to that week which will be shown in the weekly temporal grid
