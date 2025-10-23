@@ -15,8 +15,13 @@ export function DailyHabitsSidebar({ habitStats, habitData, habitMappings }: Dai
   useEffect(() => {
     const today = new Date().toISOString().split("T")[0]
     const todaysCompletions = habitData[today] || []
-    console.log("[v0] DailyHabitsSidebar props changed - completions:", todaysCompletions)
-  }, [habitData])
+    console.log("[v0] DailyHabitsSidebar props changed")
+    console.log("[v0] - today:", today)
+    console.log("[v0] - habitData keys:", Object.keys(habitData))
+    console.log("[v0] - habitData:", habitData)
+    console.log("[v0] - todaysCompletions:", todaysCompletions)
+    console.log("[v0] - habitMappings:", habitMappings)
+  }, [habitData, habitMappings])
 
   const { dailyHabits, completedHabits, outstandingHabits, completionRate } = useMemo(() => {
     const today = new Date().toISOString().split("T")[0]
