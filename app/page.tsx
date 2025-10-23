@@ -303,12 +303,7 @@ export default function CyberHabitTracker() {
 
               {/* Right Column - Daily Neural Tasks and Temporal Visualization */}
               <div className="space-y-6">
-                <DailyHabitsSidebar
-                  key={JSON.stringify(habitData[new Date().toISOString().split("T")[0]])}
-                  habitStats={habitStats}
-                  habitData={habitData}
-                  habitMappings={habitMappings}
-                />
+                <DailyHabitsSidebar habitStats={habitStats} habitData={habitData} habitMappings={habitMappings} />
                 <Card className="cyberpunk-card">
                   <CardHeader>
                     <CardTitle className="futuristic-font text-primary">Temporal Visualization</CardTitle>

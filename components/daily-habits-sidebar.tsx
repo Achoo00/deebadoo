@@ -1,5 +1,5 @@
 "use client"
-import { useMemo } from "react"
+import { useMemo, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { CheckCircle2, Circle, Zap } from "lucide-react"
@@ -12,6 +12,12 @@ interface DailyHabitsSidebarProps {
 }
 
 export function DailyHabitsSidebar({ habitStats, habitData, habitMappings }: DailyHabitsSidebarProps) {
+  useEffect(() => {
+    const today = new Date().toISOString().split("T")[0]
+    const todaysCompletions = habitData[today] || []
+    console.log("[v0] DailyHabitsSidebar props changed - completions:", todaysCompletions)
+  }, [habitData])
+
   const { dailyHabits, completedHabits, outstandingHabits, completionRate } = useMemo(() => {
     const today = new Date().toISOString().split("T")[0]
     const todaysCompletions = habitData[today] || []
@@ -29,6 +35,15 @@ export function DailyHabitsSidebar({ habitStats, habitData, habitMappings }: Dai
     const outstanding = daily.filter((habit) => !todaysCompletions.includes(habit.habitName))
 
     const rate = daily.length > 0 ? Math.round((completed.length / daily.length) * 100) : 0
+
+    console.log(
+      "[v0] DailyHabitsSidebar calculated - daily:",
+      daily.length,
+      "completed:",
+      completed.length,
+      "outstanding:",
+      outstanding.length,
+    )
 
     return {
       dailyHabits: daily,
