@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { CheckCircle2, Circle, Zap } from "lucide-react"
 import type { HabitStats, HabitData, HabitCategoryMapping } from "@/lib/types"
+import { getTodayDateKey } from "@/lib/date-utils"
 
 interface DailyHabitsSidebarProps {
   habitStats: HabitStats[]
@@ -15,7 +16,7 @@ export function DailyHabitsSidebar({ habitStats, habitData, habitMappings }: Dai
   const renderCount = useRef(0)
   renderCount.current++
 
-  const today = new Date().toISOString().split("T")[0]
+  const today = getTodayDateKey()
 
   console.log("[v0] DailyHabitsSidebar RENDER #", renderCount.current)
   console.log("[v0] - today:", today)

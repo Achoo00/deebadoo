@@ -43,6 +43,7 @@ const format = (date: Date, formatStr: string): string => {
 }
 import { CalendarIcon, Check, History, Plus, Trash2, Zap, Clock } from "lucide-react"
 import type { HabitStats, Category, HabitData, HabitCategoryMapping } from "@/lib/types"
+import { formatDateKey } from "@/lib/date-utils"
 
 interface HabitCompletionInterfaceProps {
   habitStats: HabitStats[]
@@ -190,7 +191,7 @@ export function HabitCompletionInterface({
   }
 
   const handleToggleCompletion = (habitName: string, date: Date) => {
-    const dateStr = format(date, "yyyy-MM-dd")
+    const dateStr = formatDateKey(date)
     const isCompleted = isHabitCompletedOnDate(habitName, date)
 
     if (isCompleted) {
@@ -215,7 +216,7 @@ export function HabitCompletionInterface({
   const handleBulkComplete = () => {
     if (selectedHabits.length === 0) return
 
-    const dateStr = format(selectedDate, "yyyy-MM-dd")
+    const dateStr = formatDateKey(selectedDate)
     onBulkComplete(selectedHabits, dateStr)
     setSelectedHabits([])
     setShowBulkComplete(false)

@@ -85,3 +85,21 @@ export function getWeekNumber(date: Date): number {
   const pastDaysOfYear = (date.getTime() - firstDayOfYear.getTime()) / 86400000
   return Math.ceil((pastDaysOfYear + firstDayOfYear.getDay() + 1) / 7)
 }
+
+/**
+ * Format a date to yyyy-MM-dd using local timezone
+ * This ensures consistency across the app and avoids timezone issues
+ */
+export function formatDateKey(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, "0")
+  const day = String(date.getDate()).padStart(2, "0")
+  return `${year}-${month}-${day}`
+}
+
+/**
+ * Get today's date as a yyyy-MM-dd string using local timezone
+ */
+export function getTodayDateKey(): string {
+  return formatDateKey(new Date())
+}
