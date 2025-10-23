@@ -26,11 +26,13 @@ import { HabitManagement } from "@/components/habit-management"
 import type { HabitCategoryMapping } from "@/lib/types"
 import { DailyHabitsSidebar } from "@/components/daily-habits-sidebar"
 import { WeeklyNavigation } from "@/components/temporal-grid/weekly-navigation"
+import { WeeklyTrendChart } from "@/components/temporal-grid/weekly-trend-chart"
 
 export default function CyberHabitTracker() {
   const [activeTab, setActiveTab] = useState("checklist")
   const [isLoaded, setIsLoaded] = useState(false)
   const [terminalText, setTerminalText] = useState("")
+  const [selectedWeekFromChart, setSelectedWeekFromChart] = useState<Date | null>(null)
 
   const {
     habitData,
@@ -298,13 +300,14 @@ export default function CyberHabitTracker() {
                   isLoading={isLoading}
                 />
               </div>
-              
+
               {/* Right Column - Daily Neural Tasks and Temporal Visualization */}
               <div className="space-y-6">
-                <DailyHabitsSidebar 
-                  habitStats={habitStats} 
-                  habitData={habitData} 
-                  habitMappings={habitMappings} 
+                <DailyHabitsSidebar
+                  key={JSON.stringify(habitData[new Date().toISOString().split("T")[0]])}
+                  habitStats={habitStats}
+                  habitData={habitData}
+                  habitMappings={habitMappings}
                 />
                 <Card className="cyberpunk-card">
                   <CardHeader>
@@ -398,6 +401,14 @@ export default function CyberHabitTracker() {
                 </CardContent>
               </Card>
 
+              {/* Weekly Trend Chart */}
+              <WeeklyTrendChart
+                habitStats={habitStats}
+                habitData={habitData}
+                habitMappings={habitMappings}
+                onWeekClick={setSelectedWeekFromChart}
+              />
+
               {/* Weekly Temporal Grid Navigation */}
               <Card className="cyberpunk-card">
                 <CardHeader>
@@ -410,6 +421,7 @@ export default function CyberHabitTracker() {
                     habitData={habitData}
                     habitMappings={habitMappings}
                     onToggleCompletion={addCompletion}
+                    selectedWeek={selectedWeekFromChart}
                   />
                 </CardContent>
               </Card>

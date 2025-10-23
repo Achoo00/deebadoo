@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { WeekSelector } from "./week-selector"
 import { WeekView } from "./week-view"
@@ -13,11 +13,24 @@ interface WeeklyNavigationProps {
   habitData: HabitData
   habitMappings: HabitCategoryMapping[]
   onToggleCompletion: (habitName: string, date: string) => void
+  selectedWeek?: Date | null
 }
 
-export function WeeklyNavigation({ habitStats, habitData, habitMappings, onToggleCompletion }: WeeklyNavigationProps) {
+export function WeeklyNavigation({
+  habitStats,
+  habitData,
+  habitMappings,
+  onToggleCompletion,
+  selectedWeek,
+}: WeeklyNavigationProps) {
   const [currentWeek, setCurrentWeek] = useState(getCurrentWeekStart())
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
+
+  useEffect(() => {
+    if (selectedWeek) {
+      setCurrentWeek(selectedWeek)
+    }
+  }, [selectedWeek])
 
   const weekRange = getWeekRange(currentWeek)
   const days = getDaysInWeek(weekRange.start)

@@ -1,4 +1,5 @@
 "use client"
+import { useMemo } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { CheckCircle2, Circle, Zap } from "lucide-react"
@@ -11,20 +12,31 @@ interface DailyHabitsSidebarProps {
 }
 
 export function DailyHabitsSidebar({ habitStats, habitData, habitMappings }: DailyHabitsSidebarProps) {
-  const today = new Date().toISOString().split("T")[0]
-  const todaysCompletions = habitData[today] || []
+  const { dailyHabits, completedHabits, outstandingHabits, completionRate } = useMemo(() => {
+    const today = new Date().toISOString().split("T")[0]
+    const todaysCompletions = habitData[today] || []
 
-  // Filter habits that are tagged as "Daily"
-  const dailyHabits = habitStats.filter((habit) => {
-    const mapping = habitMappings.find((m) => m.habitName === habit.habitName)
-    return mapping?.tags?.includes("daily") || mapping?.tags?.includes("Daily")
-  })
+    console.log("[v0] DailyHabitsSidebar recalculating - today:", today, "completions:", todaysCompletions)
 
-  // Separate completed and outstanding habits
-  const completedHabits = dailyHabits.filter((habit) => todaysCompletions.includes(habit.habitName))
-  const outstandingHabits = dailyHabits.filter((habit) => !todaysCompletions.includes(habit.habitName))
+    // Filter habits that are tagged as "Daily"
+    const daily = habitStats.filter((habit) => {
+      const mapping = habitMappings.find((m) => m.habitName === habit.habitName)
+      return mapping?.tags?.includes("daily") || mapping?.tags?.includes("Daily")
+    })
 
-  const completionRate = dailyHabits.length > 0 ? Math.round((completedHabits.length / dailyHabits.length) * 100) : 0
+    // Separate completed and outstanding habits
+    const completed = daily.filter((habit) => todaysCompletions.includes(habit.habitName))
+    const outstanding = daily.filter((habit) => !todaysCompletions.includes(habit.habitName))
+
+    const rate = daily.length > 0 ? Math.round((completed.length / daily.length) * 100) : 0
+
+    return {
+      dailyHabits: daily,
+      completedHabits: completed,
+      outstandingHabits: outstanding,
+      completionRate: rate,
+    }
+  }, [habitStats, habitData, habitMappings]) // Add all dependencies to ensure recalculation on changes
 
   return (
     <Card className="cyberpunk-card h-fit">
