@@ -46,14 +46,10 @@ export const DEFAULT_CATEGORIES: Category[] = [
 ]
 
 export const DEFAULT_TAGS: Tag[] = [
-  { id: "morning", name: "Morning", color: "#fbbf24" }, // amber-400
-  { id: "evening", name: "Evening", color: "#6366f1" }, // indigo-500
   { id: "daily", name: "Daily", color: "#10b981" }, // emerald-500
   { id: "weekly", name: "Weekly", color: "#8b5cf6" }, // violet-500
-  { id: "outdoor", name: "Outdoor", color: "#059669" }, // emerald-600
-  { id: "indoor", name: "Indoor", color: "#0891b2" }, // cyan-600
-  { id: "quick", name: "Quick (< 15min)", color: "#f59e0b" }, // amber-500
-  { id: "long", name: "Long (> 1hr)", color: "#dc2626" }, // red-600
-  { id: "social", name: "Social", color: "#ec4899" }, // pink-500
-  { id: "solo", name: "Solo", color: "#6b7280" }, // gray-500
+  { id: "monthly", name: "Monthly", color: "#8b5cf6" }, // violet-500
+  { id: "2xweek", name: "2x/Week", color: "#f59e0b" }, // amber-500
+  { id: "3xweek", name: "3x/Week", color: "#ef4444" }, // red-500
+  { id: "4xweek", name: "4x/Week", color: "#ec4899" }  // pink-500
 ]

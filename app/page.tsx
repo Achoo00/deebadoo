@@ -194,10 +194,9 @@ export default function CyberHabitTracker() {
               </div>
               <div>
                 <h1 className="text-xl font-bold futuristic-font neon-text">
-                  <span className="chromatic-text">CYBER</span>
-                  <span className="text-primary">HABIT</span>
+                  <span className="text-primary">DEEBADOO</span>
                 </h1>
-                <p className="text-xs text-muted-foreground terminal-font">Neural Habit Tracking System v2.1</p>
+                <p className="text-xs text-muted-foreground terminal-font">Habit Tracking System v2.1</p>
               </div>
             </div>
 

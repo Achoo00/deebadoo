@@ -1,15 +1,15 @@
-# Product Requirements Document: Cyberpunk Habit Tracker
+# Product Requirements Document: Deebadoo
 
 ## Project Overview
 
 ### Product Name
-Cyberpunk Habit Analytics Tracker
+Deebadoo - Habit Analytics Tracker
 
 ### Vision Statement
-A gamified habit tracking application with a cyberpunk aesthetic that transforms personal development into an immersive, data-driven experience reminiscent of a neural interface from a futuristic megacity.
+A gamified habit tracking application that transforms personal development into an engaging, data-driven experience.
 
 ### Product Description
-The Cyberpunk Habit Tracker is a comprehensive web application that combines habit tracking with RPG-style progression mechanics, wrapped in a stunning cyberpunk visual theme. Users can track their daily habits, earn XP across six core life categories, and visualize their progress through advanced analytics and heatmap calendars.
+Deebadoo is a comprehensive web application that combines habit tracking with RPG-style progression mechanics. Users can track their daily habits, earn XP across six core life categories, and visualize their progress through advanced analytics and heatmap calendars.
 
 ## Core Features
 
