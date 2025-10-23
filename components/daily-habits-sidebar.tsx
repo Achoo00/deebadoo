@@ -1,5 +1,5 @@
 "use client"
-import { useMemo, useEffect } from "react"
+import { useMemo, useEffect, useRef } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { CheckCircle2, Circle, Zap } from "lucide-react"
@@ -12,43 +12,76 @@ interface DailyHabitsSidebarProps {
 }
 
 export function DailyHabitsSidebar({ habitStats, habitData, habitMappings }: DailyHabitsSidebarProps) {
+  const renderCount = useRef(0)
+  renderCount.current++
+
+  const today = new Date().toISOString().split("T")[0]
+
+  console.log("[v0] DailyHabitsSidebar RENDER #", renderCount.current)
+  console.log("[v0] - today:", today)
+  console.log("[v0] - habitData object reference:", habitData)
+  console.log("[v0] - habitData[today]:", habitData[today])
+  console.log("[v0] - habitData keys count:", Object.keys(habitData).length)
+  console.log("[v0] - habitStats count:", habitStats.length)
+  console.log("[v0] - habitMappings count:", habitMappings.length)
+
   useEffect(() => {
-    const today = new Date().toISOString().split("T")[0]
     const todaysCompletions = habitData[today] || []
-    console.log("[v0] DailyHabitsSidebar props changed")
+    console.log("[v0] DailyHabitsSidebar useEffect triggered")
     console.log("[v0] - today:", today)
-    console.log("[v0] - habitData keys:", Object.keys(habitData))
-    console.log("[v0] - habitData:", habitData)
     console.log("[v0] - todaysCompletions:", todaysCompletions)
-    console.log("[v0] - habitMappings:", habitMappings)
-  }, [habitData, habitMappings])
+  }, [habitData, habitMappings, today])
 
   const { dailyHabits, completedHabits, outstandingHabits, completionRate } = useMemo(() => {
-    const today = new Date().toISOString().split("T")[0]
+    console.log("[v0] DailyHabitsSidebar useMemo RECALCULATING")
     const todaysCompletions = habitData[today] || []
 
-    console.log("[v0] DailyHabitsSidebar recalculating - today:", today, "completions:", todaysCompletions)
+    console.log("[v0] - today:", today)
+    console.log("[v0] - todaysCompletions:", todaysCompletions)
+    console.log(
+      "[v0] - habitStats:",
+      habitStats.map((h) => h.habitName),
+    )
+    console.log(
+      "[v0] - habitMappings:",
+      habitMappings.map((m) => ({ name: m.habitName, tags: m.tags })),
+    )
 
     // Filter habits that are tagged as "Daily"
     const daily = habitStats.filter((habit) => {
       const mapping = habitMappings.find((m) => m.habitName === habit.habitName)
-      return mapping?.tags?.includes("daily") || mapping?.tags?.includes("Daily")
+      const isDaily = mapping?.tags?.includes("daily") || mapping?.tags?.includes("Daily")
+      console.log("[v0] - checking habit:", habit.habitName, "isDaily:", isDaily, "tags:", mapping?.tags)
+      return isDaily
     })
 
     // Separate completed and outstanding habits
-    const completed = daily.filter((habit) => todaysCompletions.includes(habit.habitName))
+    const completed = daily.filter((habit) => {
+      const isCompleted = todaysCompletions.includes(habit.habitName)
+      console.log("[v0] - habit:", habit.habitName, "isCompleted:", isCompleted)
+      return isCompleted
+    })
     const outstanding = daily.filter((habit) => !todaysCompletions.includes(habit.habitName))
 
     const rate = daily.length > 0 ? Math.round((completed.length / daily.length) * 100) : 0
 
+    console.log("[v0] DailyHabitsSidebar useMemo RESULT:")
     console.log(
-      "[v0] DailyHabitsSidebar calculated - daily:",
+      "[v0] - daily habits:",
       daily.length,
-      "completed:",
-      completed.length,
-      "outstanding:",
-      outstanding.length,
+      daily.map((h) => h.habitName),
     )
+    console.log(
+      "[v0] - completed:",
+      completed.length,
+      completed.map((h) => h.habitName),
+    )
+    console.log(
+      "[v0] - outstanding:",
+      outstanding.length,
+      outstanding.map((h) => h.habitName),
+    )
+    console.log("[v0] - completion rate:", rate)
 
     return {
       dailyHabits: daily,
@@ -56,7 +89,7 @@ export function DailyHabitsSidebar({ habitStats, habitData, habitMappings }: Dai
       outstandingHabits: outstanding,
       completionRate: rate,
     }
-  }, [habitStats, habitData, habitMappings]) // Add all dependencies to ensure recalculation on changes
+  }, [habitStats, habitData, habitMappings, today])
 
   return (
     <Card className="cyberpunk-card h-fit">

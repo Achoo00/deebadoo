@@ -102,16 +102,24 @@ export function useHabitData() {
 
   const addCompletion = useCallback(
     (habitName: string, date: string) => {
+      console.log("[v0] addCompletion called:", { habitName, date })
       setHabitData((prevData) => {
+        console.log("[v0] addCompletion - prevData keys:", Object.keys(prevData).slice(0, 10))
         const newData = { ...prevData }
         if (!newData[date]) {
           newData[date] = []
+          console.log("[v0] addCompletion - created new date entry:", date)
         }
         if (!newData[date].includes(habitName)) {
           newData[date] = [...newData[date], habitName]
+          console.log("[v0] addCompletion - added habit to date:", { date, habitName, habits: newData[date] })
+        } else {
+          console.log("[v0] addCompletion - habit already exists for date:", { date, habitName })
         }
         recalculateStats(newData)
         saveToLocalStorage(STORAGE_KEYS.HABIT_DATA, newData)
+        console.log("[v0] addCompletion - newData keys:", Object.keys(newData).slice(0, 10))
+        console.log("[v0] addCompletion - saved to localStorage")
         return newData
       })
     },
