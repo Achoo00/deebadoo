@@ -17,19 +17,28 @@ import {
 } from "@/components/ui/dialog"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Progress } from "@/components/ui/progress"
-import { format as dateFnsFormat, parseISO, isToday, isYesterday, differenceInDays, startOfMonth, startOfWeek, isValid } from "date-fns"
+import {
+  format as dateFnsFormat,
+  parseISO,
+  isToday,
+  isYesterday,
+  differenceInDays,
+  startOfMonth,
+  startOfWeek,
+  isValid,
+} from "date-fns"
 
 // Safe date formatting utility
 const format = (date: Date, formatStr: string): string => {
   if (!date || !isValid(date)) {
-    console.error('Invalid date provided to format:', date)
-    return 'Invalid date'
+    console.error("Invalid date provided to format:", date)
+    return "Invalid date"
   }
   try {
     return dateFnsFormat(date, formatStr)
   } catch (error) {
-    console.error('Error formatting date:', error)
-    return 'Invalid date'
+    console.error("Error formatting date:", error)
+    return "Invalid date"
   }
 }
 import { CalendarIcon, Check, History, Plus, Trash2, Zap, Clock } from "lucide-react"
@@ -71,42 +80,44 @@ export function HabitCompletionInterface({
   } | null>(null)
 
   // Ensure habitMappings is always an array
-  const safeHabitMappings = Array.isArray(habitMappings) ? habitMappings : [];
-  
+  const safeHabitMappings = Array.isArray(habitMappings) ? habitMappings : []
+
   if (!Array.isArray(habitMappings)) {
-    console.warn('habitMappings is not an array, using empty array as fallback');
+    console.warn("habitMappings is not an array, using empty array as fallback")
   }
 
   const getHabitMapping = (habitName: string): HabitCategoryMapping => {
     // Find existing mapping or return default
-    const mapping = safeHabitMappings.find((m) => m && m.habitName === habitName);
-    return mapping || {
-      habitName,
-      categoryIds: [],
-      tags: [],
-      difficulty: 5,
-      primaryCategoryId: undefined
-    };
+    const mapping = safeHabitMappings.find((m) => m && m.habitName === habitName)
+    return (
+      mapping || {
+        habitName,
+        categoryIds: [],
+        tags: [],
+        difficulty: 5,
+        primaryCategoryId: undefined,
+      }
+    )
   }
 
   const isHabitCompletedOnDate = (habitName: string, date: Date): boolean => {
     // Check if date is valid
     if (!date || isNaN(date.getTime())) {
-      console.error('Invalid date provided to isHabitCompletedOnDate:', date);
-      return false;
+      console.error("Invalid date provided to isHabitCompletedOnDate:", date)
+      return false
     }
-    
+
     try {
-      const dateStr = format(date, "yyyy-MM-dd");
+      const dateStr = format(date, "yyyy-MM-dd")
       // Ensure habitData exists and has the date key
-      if (!habitData || typeof habitData !== 'object') {
-        console.warn('habitData is not properly initialized');
-        return false;
+      if (!habitData || typeof habitData !== "object") {
+        console.warn("habitData is not properly initialized")
+        return false
       }
-      return Array.isArray(habitData[dateStr]) && habitData[dateStr].includes(habitName);
+      return Array.isArray(habitData[dateStr]) && habitData[dateStr].includes(habitName)
     } catch (error) {
-      console.error('Error checking habit completion status:', error);
-      return false;
+      console.error("Error checking habit completion status:", error)
+      return false
     }
   }
 
@@ -114,6 +125,7 @@ export function HabitCompletionInterface({
     return Object.keys(habitData)
       .filter((dateStr) => habitData[dateStr].includes(habitName))
       .map((dateStr) => parseISO(dateStr))
+      .filter((date) => isValid(date)) // Filter out invalid dates
       .sort((a, b) => b.getTime() - a.getTime())
   }
 
@@ -212,10 +224,10 @@ export function HabitCompletionInterface({
   const formatDateLabel = (date: Date): string => {
     // Check if date is valid
     if (!date || isNaN(date.getTime())) {
-      console.error('Invalid date provided to formatDateLabel:', date)
-      return 'Invalid date'
+      console.error("Invalid date provided to formatDateLabel:", date)
+      return "Invalid date"
     }
-    
+
     if (isToday(date)) return "Today"
     if (isYesterday(date)) return "Yesterday"
     return format(date, "MMM d, yyyy")
@@ -234,14 +246,14 @@ export function HabitCompletionInterface({
       <div className="flex items-center justify-center p-8">
         <div className="animate-pulse text-cyan-400">Loading habit data...</div>
       </div>
-    );
+    )
   }
 
   // Ensure habitStats is an array
-  const safeHabitStats = Array.isArray(habitStats) ? habitStats : [];
-  
+  const safeHabitStats = Array.isArray(habitStats) ? habitStats : []
+
   if (!Array.isArray(habitStats)) {
-    console.warn('habitStats is not an array, using empty array as fallback');
+    console.warn("habitStats is not an array, using empty array as fallback")
   }
 
   return (
@@ -317,7 +329,7 @@ export function HabitCompletionInterface({
             <div className="flex gap-2 ml-auto">
               <Dialog open={showBulkComplete} onOpenChange={setShowBulkComplete}>
                 <DialogTrigger asChild>
-                  <Button variant="outline" size="default" className="rounded-xl">
+                  <Button variant="outline" size="default" className="rounded-xl bg-transparent">
                     <Plus className="h-4 w-4 mr-2" />
                     Bulk Complete
                   </Button>
@@ -350,7 +362,11 @@ export function HabitCompletionInterface({
                     ))}
                   </div>
                   <DialogFooter>
-                    <Button variant="outline" className="rounded-xl" onClick={() => setShowBulkComplete(false)}>
+                    <Button
+                      variant="outline"
+                      className="rounded-xl bg-transparent"
+                      onClick={() => setShowBulkComplete(false)}
+                    >
                       Cancel
                     </Button>
                     <Button className="rounded-xl" onClick={handleBulkComplete} disabled={selectedHabits.length === 0}>
@@ -362,7 +378,7 @@ export function HabitCompletionInterface({
 
               <Dialog open={showHistory} onOpenChange={setShowHistory}>
                 <DialogTrigger asChild>
-                  <Button variant="outline" size="default" className="rounded-xl">
+                  <Button variant="outline" size="default" className="rounded-xl bg-transparent">
                     <History className="h-4 w-4 mr-2" />
                     History
                   </Button>
@@ -379,21 +395,25 @@ export function HabitCompletionInterface({
                         <div key={habit.habitName} className="border rounded-lg p-3">
                           <h4 className="font-medium mb-2">{habit.habitName}</h4>
                           <div className="space-y-1">
-                            {completionDates.slice(0, 10).map((date) => {
-                              const dateKey = date?.toISOString?.() || 'invalid-date';
+                            {completionDates.slice(0, 10).map((date, index) => {
+                              if (!isValid(date)) {
+                                console.warn("Invalid date found in completionDates:", date)
+                                return null
+                              }
+                              const dateKey = `${habit.habitName}-${date.toISOString()}-${index}`
                               return (
-                              <div key={dateKey} className="flex items-center justify-between text-sm">
-                                <span>{format(date, "MMM d, yyyy")}</span>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="rounded-xl"
-                                  onClick={() => handleToggleCompletion(habit.habitName, date)}
-                                >
-                                  <Trash2 className="h-3 w-3" />
-                                </Button>
-                              </div>
-                            )
+                                <div key={dateKey} className="flex items-center justify-between text-sm">
+                                  <span>{format(date, "MMM d, yyyy")}</span>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="rounded-xl"
+                                    onClick={() => handleToggleCompletion(habit.habitName, date)}
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </Button>
+                                </div>
+                              )
                             })}
                             {completionDates.length > 10 && (
                               <p className="text-xs text-muted-foreground">
@@ -470,7 +490,9 @@ export function HabitCompletionInterface({
                 <div>
                   <div className="flex justify-between items-center mb-1">
                     <span className="text-xs font-medium text-muted-foreground">Progress</span>
-                    <span className="text-xs font-bold">{progress.current}/{progress.target}</span>
+                    <span className="text-xs font-bold">
+                      {progress.current}/{progress.target}
+                    </span>
                   </div>
                   <Progress value={progress.percentage} className="h-2" />
                 </div>
@@ -492,10 +514,14 @@ export function HabitCompletionInterface({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" className="rounded-xl" onClick={() => setConfirmAction(null)}>
+            <Button variant="outline" className="rounded-xl bg-transparent" onClick={() => setConfirmAction(null)}>
               Cancel
             </Button>
-            <Button className="rounded-xl" onClick={executeAction} variant={confirmAction?.type === "add" ? "default" : "destructive"}>
+            <Button
+              className="rounded-xl"
+              onClick={executeAction}
+              variant={confirmAction?.type === "add" ? "default" : "destructive"}
+            >
               {confirmAction?.type === "add" ? "Mark Complete" : "Remove"}
             </Button>
           </DialogFooter>
