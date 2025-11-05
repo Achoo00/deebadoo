@@ -6,22 +6,23 @@ import { Progress } from "@/components/ui/progress"
 import { XPProgressBar } from "@/components/xp-progress-bar"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Trophy, Zap, Target, TrendingUp, Award, Star } from "lucide-react"
-import type { CategoryXP, HabitXPStats } from "@/lib/xp-system"
-import type { Category, HabitCategoryMapping } from "@/lib/types"
-
+import type { Category, HabitCategoryMapping, CategoryXP, HabitXPStats } from "@/lib/types"
 interface XPDashboardProps {
   categoryXPStats: CategoryXP[]
   habitXPStats: HabitXPStats[]
   categories: Category[]
-  totalXP: any // Consider using a more specific type than 'any'
+  totalXP: any
   overallLevel: {
     level: number
     currentLevelXP: number
     nextLevelXP: number
     progress: number
   }
-  habitMappings: HabitCategoryMapping[] // Make sure to import this type if needed
+  habitMappings: HabitCategoryMapping[]
   getCategoryById: (id: string) => Category | undefined
+  // Add these new props
+  levelUpNotifications?: Array<{ categoryId: string; newLevel: number }>
+  onDismissNotification?: (id: string) => void
 }
 
 export function XPDashboard({

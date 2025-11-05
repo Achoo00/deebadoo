@@ -1,54 +1,49 @@
-"use client"
+'use client'
 
-import type React from "react"
-
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import type { HabitData } from "@/lib/types"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Zap, Upload, Settings, BarChart3, Calendar, CheckSquare, Cpu, Database, Download, Plus } from "lucide-react"
+import { Tabs, TabsContent } from "@/components/ui/tabs"
 
+// Hooks
 import { useHabitData } from "@/hooks/use-habit-data"
 import { useCategories } from "@/hooks/use-categories"
 import { useXPSystem } from "@/hooks/use-xp-system"
-import { HabitCompletionInterface } from "@/components/habit-completion-interface"
-import { HeatmapCalendar } from "@/components/heatmap-calendar"
-import { FileUploadSection } from "@/components/file-upload-section"
-import { AnalyticsDashboard } from "@/components/analytics-dashboard"
-import { XPDashboard } from "@/components/xp-dashboard"
-import { CategoryManager } from "@/components/category-manager"
-import { HabitCategoryAssignment } from "@/components/habit-category-assignment"
-import { ImportExportManager } from "@/components/import-export-manager"
-import { SettingsPage } from "@/components/settings-page"
-import { HabitManagement } from "@/components/habit-management"
-import type { HabitCategoryMapping } from "@/lib/types"
-import { DailyHabitsSidebar } from "@/src/features/habits/components"
-import { WeeklyNavigation } from "@/components/temporal-grid/weekly-navigation"
-import { WeeklyTrendChart } from "@/components/temporal-grid/weekly-trend-chart"
-import { ErrorBoundary } from "@/src/shared/components"
+import { useFileOperations } from "@/hooks/use-file-operations"
+import { useHabitOperations } from "@/hooks/use-habit-operations"
+
+// Components
+import { TerminalInterface } from "@/components/terminal-interface"
+import { CardSkeleton } from "@/components/skeletons/LoadingSkeleton"
+import { MainLayout } from "@/components/layout/MainLayout"
+import { TabNavigation } from "@/components/navigation/TabNavigation"
+import { TabContentWrapper } from "@/components/layout/TabContentWrapper"
+
+// Tab components
+import { 
+  ChecklistTab,
+  AnalyticsTab,
+  XPTab,
+  HabitManagementTab,
+  CategoryManagementTab,
+  ImportExportTab,
+  SettingsTab
+} from "@/components/tabs"
 
 export default function CyberHabitTracker() {
   const [activeTab, setActiveTab] = useState("checklist")
-  const [isLoaded, setIsLoaded] = useState(false)
-  const [terminalText, setTerminalText] = useState("")
   const [selectedWeekFromChart, setSelectedWeekFromChart] = useState<Date | null>(null)
+  const [isFirstVisit, setIsFirstVisit] = useState(true)
+  const [hasInitialized, setHasInitialized] = useState(false)
 
   const {
     habitData,
     habitStats,
     isLoading,
     error,
-    fileName,
-    processFile,
-    resetData,
     addCompletion,
     removeCompletion,
     bulkComplete,
-    addHabit,
-    removeHabit,
-    editHabitName,
+    resetData,
   } = useHabitData()
 
   const {
@@ -62,454 +57,212 @@ export default function CyberHabitTracker() {
     updateTag,
     deleteTag,
     updateHabitMapping,
-    getCategoryById,
-    getTagById,
     addHabitMapping,
     removeHabitMapping,
     editHabitMapping,
-    loadConfigurations, // Added loadConfigurations function
+    getCategoryById,
+    getTagById,
   } = useCategories()
 
   const { habitXPStats, categoryXPStats, totalXP, overallLevel, levelUpNotifications, dismissLevelUpNotification } =
     useXPSystem(habitData, habitStats, habitMappings, categories)
 
-  const terminalCommands = [
-    "INITIALIZING NEURAL INTERFACE...",
-    "CONNECTING TO HABIT MATRIX...",
-    "LOADING BEHAVIORAL PATTERNS...",
-    "SYSTEM READY - JACK IN TO BEGIN",
-  ]
-
-  const handleFileImport = async (data: any, mode: "replace" | "merge" = "merge"): Promise<void> => {
-    try {
-      console.log(`[v0] Importing data in ${mode} mode`, data)
-
-      if (mode === "replace") {
-        // Reset existing data if in replace mode
-        resetData()
-      }
-
-      // Extract and structure the data for loadConfigurations
-      const importData = {
-        categories: data.categories || [],
-        tags: data.tags || [],
-        habitMappings: data.habitMappings || [],
-      }
-
-      // Load the configurations
-      await loadConfigurations(importData)
-
-      // Process the habit data if it exists
-      if (data.habitData) {
-        // Clear existing habit data if in replace mode
-        if (mode === "replace") {
-          const emptyData: HabitData = {}
-          // @ts-ignore - We know resetData updates the state
-          resetData(emptyData)
-        }
-
-        // Add the imported habit data
-        for (const [date, habits] of Object.entries(data.habitData as Record<string, string[]>)) {
-          await bulkComplete(habits as string[], date)
-        }
-      }
-
-      console.log("[v0] Data imported successfully")
-    } catch (error) {
-      console.error("Error importing data:", error)
-      throw error
-    }
-  }
-
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) return
-
-    try {
-      const fileContent = await file.text()
-      const data = JSON.parse(fileContent)
-      try {
-        await handleFileImport(data, "merge")
-      } catch (error) {
-        console.error("Failed to import file:", error)
-        // Handle the error in the UI if needed
-      }
-    } catch (error) {
-      console.error("Error processing file:", error)
-    }
-  }
-
-  useEffect(() => {
-    setIsLoaded(true)
-
-    // Terminal typing effect
-    let commandIndex = 0
-    let charIndex = 0
-
-    const typeCommand = () => {
-      if (commandIndex < terminalCommands.length) {
-        if (charIndex < terminalCommands[commandIndex].length) {
-          setTerminalText((prev) => prev + terminalCommands[commandIndex][charIndex])
-          charIndex++
-          setTimeout(typeCommand, 50)
-        } else {
-          setTimeout(() => {
-            setTerminalText((prev) => prev + "\n> ")
-            commandIndex++
-            charIndex = 0
-            setTimeout(typeCommand, 500)
-          }, 1000)
-        }
-      }
-    }
-
-    setTimeout(typeCommand, 1000)
-  }, [])
+  const { fileName, handleFileImport, handleFileUpload, handleExport } = useFileOperations()
+  const { handleAddHabit, handleRemoveHabit, handleEditHabitName } = useHabitOperations()
 
   const hasHabitData = habitStats && habitStats.length > 0
 
-  const handleAddHabit = (habitName: string, configuration: Partial<HabitCategoryMapping>) => {
-    addHabit(habitName, configuration)
-    addHabitMapping(habitName, configuration)
+  const handleReset = () => {
+    // Reset logic here
+    resetData()
+    setIsFirstVisit(true)
   }
 
-  const handleRemoveHabit = (habitName: string) => {
-    removeHabit(habitName)
-    removeHabitMapping(habitName)
-  }
+  // Update isFirstVisit when habit data is loaded
+  useEffect(() => {
+    if (!hasInitialized && habitStats) {
+      console.log('Initial load - habitStats:', {
+        hasHabitStats: !!habitStats,
+        habitStatsLength: habitStats?.length,
+        currentIsFirstVisit: isFirstVisit
+      })
+      
+      if (habitStats.length > 0) {
+        console.log('Found existing habits, setting isFirstVisit to false')
+        setIsFirstVisit(false)
+      }
+      setHasInitialized(true)
+    }
+  }, [habitStats, hasInitialized, isFirstVisit])
+  
+  // Handle file upload success
+  const handleFileUploadSuccess = useCallback((result: any) => {
+    console.log('File upload successful, result:', result)
+    console.log('Current state before update:', {
+      habitData: Object.keys(habitData || {}).length,
+      habitStats: habitStats?.length || 0
+    })
+    setIsFirstVisit(false)
+  }, [habitData, habitStats])
 
-  const handleEditHabitName = (oldName: string, newName: string) => {
-    editHabitName(oldName, newName)
-    editHabitMapping(oldName, newName)
-  }
+  // Debug logs for data flow
+  console.log('Rendering with state:', {
+    isFirstVisit,
+    habitStats: habitStats?.length || 0,
+    habitData: Object.keys(habitData || {}).length,
+    categories: categories?.length || 0,
+    tags: tags?.length || 0,
+    habitMappings: habitMappings?.length || 0
+  })
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      {/* Header */}
-      <header className="border-b border-primary/20 bg-card/50 backdrop-blur-sm sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 bg-gradient-to-br from-primary to-secondary rounded-lg flex items-center justify-center">
-                <Cpu className="h-5 w-5 text-black" />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold futuristic-font neon-text">
-                  <span className="text-primary">DEEBADOO</span>
-                </h1>
-                <p className="text-xs text-muted-foreground terminal-font">Habit Tracking System v2.1</p>
-              </div>
-            </div>
+    <MainLayout fileName={fileName} onReset={handleReset}>
+      {isFirstVisit ? (
+        <TerminalInterface 
+          onFileProcessed={async (e) => {
+            console.log('File input changed, starting upload...')
+            const result = await handleFileUpload(e)
+            console.log('File upload result:', result)
+            if (result?.success) {
+              handleFileUploadSuccess(result)
+            } else {
+              console.error('File upload failed:', result?.error)
+            }
+            return result
+          }}
+          onReset={handleReset}
+          fileName={fileName}
+        />
+      ) : (
+        <Tabs
+          defaultValue="checklist"
+          className="space-y-6"
+          value={activeTab}
+          onValueChange={setActiveTab}
+        >
+          <TabNavigation
+            activeTab={activeTab}
+            levelUpNotifications={levelUpNotifications}
+            onTabChange={setActiveTab}
+            onExport={handleExport}
+          />
 
-            <div className="flex items-center gap-2">
-              {hasHabitData && (
-                <>
-                  <Badge variant="secondary" className="terminal-font">
-                    <Database className="h-3 w-3 mr-1" />
-                    {habitStats.length} habits loaded
-                  </Badge>
-                  <Badge variant="outline" className="terminal-font">
-                    <Zap className="h-3 w-3 mr-1" />
-                    {totalXP.toLocaleString()} XP
-                  </Badge>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="cyberpunk-button bg-transparent"
-                    onClick={() => {
-                      const exportData = {
-                        version: "1.0.0",
-                        exportDate: new Date().toISOString(),
-                        habitData: habitData,
-                        categories: categories,
-                        tags: tags,
-                        habitMappings: habitMappings,
-                        metadata: {
-                          totalHabits: habitStats.length,
-                          totalCompletions: Object.values(habitData).reduce((sum, habits) => sum + habits.length, 0),
-                          dateRange: {
-                            start: Object.keys(habitData).sort()[0],
-                            end: Object.keys(habitData).sort().reverse()[0],
-                          },
-                        },
-                      }
-
-                      const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" })
-                      const url = URL.createObjectURL(blob)
-                      const link = document.createElement("a")
-                      link.href = url
-                      link.download = `habit-tracker-export-${new Date().toISOString().split("T")[0]}.json`
-                      document.body.appendChild(link)
-                      link.click()
-                      document.body.removeChild(link)
-                      URL.revokeObjectURL(url)
-                    }}
-                  >
-                    <Download className="h-4 w-4 mr-2" />
-                    Export Data
-                  </Button>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <div className="container mx-auto px-4 py-6">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="cyberpunk-tabs grid w-full grid-cols-6 mb-6">
-            <TabsTrigger value="checklist" className="cyberpunk-tab">
-              <CheckSquare className="h-4 w-4 mr-2" />
-              Neural Interface
-            </TabsTrigger>
-            <TabsTrigger value="upload" className="cyberpunk-tab">
-              <Upload className="h-4 w-4 mr-2" />
-              Data Upload
-            </TabsTrigger>
-            <TabsTrigger value="xp" className="cyberpunk-tab">
-              <Zap className="h-4 w-4 mr-2" />
-              XP Matrix
-            </TabsTrigger>
-            <TabsTrigger value="analytics" className="cyberpunk-tab">
-              <BarChart3 className="h-4 w-4 mr-2" />
-              Analytics
-            </TabsTrigger>
-            <TabsTrigger value="heatmap" className="cyberpunk-tab">
-              <Calendar className="h-4 w-4 mr-2" />
-              Temporal Grid
-            </TabsTrigger>
-            <TabsTrigger value="settings" className="cyberpunk-tab">
-              <Settings className="h-4 w-4 mr-2" />
-              System Config
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="checklist" className="space-y-6">
-            <ErrorBoundary>
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Left Column - Habit List */}
-                <div className="lg:col-span-2">
-                  <HabitCompletionInterface
-                    habitStats={habitStats}
-                    categories={categories}
-                    habitMappings={habitMappings}
-                    habitData={habitData}
-                    onAddCompletion={addCompletion}
-                    onRemoveCompletion={removeCompletion}
-                    onBulkComplete={bulkComplete}
-                    getCategoryById={getCategoryById}
-                    isLoading={isLoading}
-                  />
-                </div>
-
-                {/* Right Column - Daily Neural Tasks and Temporal Visualization */}
-                <div className="space-y-6">
-                  <DailyHabitsSidebar habitStats={habitStats} habitData={habitData} habitMappings={habitMappings} />
-                  <Card className="cyberpunk-card">
-                    <CardHeader>
-                      <CardTitle className="futuristic-font text-primary">Temporal Visualization</CardTitle>
-                      <CardDescription>Neural pattern analysis grid</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <HeatmapCalendar habitData={habitData} habitStats={habitStats} />
-                    </CardContent>
-                  </Card>
-                </div>
-              </div>
-            </ErrorBoundary>
-          </TabsContent>
-
-          <TabsContent value="upload">
-            <FileUploadSection
-              onFileUpload={handleFileUpload}
-              isLoading={isLoading}
-              error={error}
-              fileName={fileName}
-              hasData={hasHabitData}
-              onReset={resetData}
-            />
-          </TabsContent>
-
-          <TabsContent value="xp">
-            <ErrorBoundary>
-              <XPDashboard
-                habitXPStats={habitXPStats}
-                categoryXPStats={categoryXPStats}
-                totalXP={totalXP}
-                overallLevel={overallLevel}
-                categories={categories}
-                habitMappings={habitMappings}
-                getCategoryById={getCategoryById}
-              />
-            </ErrorBoundary>
-          </TabsContent>
-
-          <TabsContent value="analytics">
-            <ErrorBoundary>
-              <AnalyticsDashboard
-                habitData={habitData}
-                habitStats={habitStats}
-                categories={categories}
-                categoryXPStats={categoryXPStats}
-                habitXPStats={habitXPStats}
-                habitMappings={habitMappings}
-                getCategoryById={getCategoryById}
-              />
-            </ErrorBoundary>
-          </TabsContent>
-
-          <TabsContent value="heatmap">
-            <ErrorBoundary>
-              <div className="space-y-6">
-                {/* Original Heatmap Calendar */}
-                <Card className="cyberpunk-card">
-                  <CardHeader>
-                    <CardTitle className="futuristic-font text-primary">Temporal Heat Matrix</CardTitle>
-                    <CardDescription>Neural pattern analysis grid - habit completion visualization</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <HeatmapCalendar habitData={habitData} habitStats={habitStats} />
-
-                    {/* Stats below calendar */}
-                    <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
-                      <div className="text-center">
-                        <div className="text-2xl font-bold text-primary">{habitStats?.length || 0}</div>
-                        <div className="text-sm text-muted-foreground">Total Habits</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-2xl font-bold text-primary">
-                          {Object.values(habitData).reduce((sum, habits) => sum + habits.length, 0)}
-                        </div>
-                        <div className="text-sm text-muted-foreground">Total Completions</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-2xl font-bold text-primary">{Object.keys(habitData).length}</div>
-                        <div className="text-sm text-muted-foreground">Active Days</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-2xl font-bold text-primary">
-                          {habitStats?.length > 0
-                            ? Math.round(
-                                (Object.values(habitData).reduce((sum, habits) => sum + habits.length, 0) /
-                                  (Object.keys(habitData).length * habitStats.length)) *
-                                  100,
-                              ) || 0
-                            : 0}
-                          %
-                        </div>
-                        <div className="text-sm text-muted-foreground">Completion Rate</div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                {/* Weekly Trend Chart */}
-                <WeeklyTrendChart
-                  habitStats={habitStats}
+          <TabContentWrapper>
+              {/* Checklist Tab */}
+              <TabsContent value="checklist">
+                <ChecklistTab
                   habitData={habitData}
-                  habitMappings={habitMappings}
-                  onWeekClick={setSelectedWeekFromChart}
-                />
-
-                {/* Weekly Temporal Grid Navigation */}
-                <Card className="cyberpunk-card">
-                  <CardHeader>
-                    <CardTitle className="futuristic-font text-primary">Weekly Temporal Grid</CardTitle>
-                    <CardDescription>Navigate through weekly habit patterns and schedules</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <WeeklyNavigation
-                      habitStats={habitStats}
-                      habitData={habitData}
-                      habitMappings={habitMappings}
-                      onToggleCompletion={addCompletion}
-                      selectedWeek={selectedWeekFromChart}
-                    />
-                  </CardContent>
-                </Card>
-              </div>
-            </ErrorBoundary>
-          </TabsContent>
-
-          <TabsContent value="settings">
-            <Tabs defaultValue="categories" className="w-full">
-              <TabsList className="cyberpunk-tabs grid w-full grid-cols-5">
-                <TabsTrigger value="categories" className="cyberpunk-tab">
-                  Categories
-                </TabsTrigger>
-                <TabsTrigger value="configure" className="cyberpunk-tab">
-                  Configure
-                </TabsTrigger>
-                <TabsTrigger value="manage" className="cyberpunk-tab">
-                  <Plus className="h-4 w-4 mr-1" />
-                  Manage Habits
-                </TabsTrigger>
-                <TabsTrigger value="export" className="cyberpunk-tab">
-                  Data Export
-                </TabsTrigger>
-                <TabsTrigger value="system" className="cyberpunk-tab">
-                  System
-                </TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="categories">
-                <CategoryManager
-                  categories={categories}
-                  tags={tags}
-                  onAddCategory={addCategory}
-                  onUpdateCategory={updateCategory}
-                  onDeleteCategory={deleteCategory}
-                  onAddTag={addTag}
-                  onUpdateTag={updateTag}
-                  onDeleteTag={deleteTag}
+                  habitStats={habitStats}
+                  selectedWeekFromChart={selectedWeekFromChart}
+                  setSelectedWeekFromChart={setSelectedWeekFromChart}
+                  addCompletion={addCompletion}
+                  removeCompletion={removeCompletion}
+                  bulkComplete={bulkComplete}
+                  getCategoryById={getCategoryById}
+                  getTagById={getTagById}
                 />
               </TabsContent>
 
-              <TabsContent value="configure">
-                <HabitCategoryAssignment
-                  habits={habitStats}
+              {/* Analytics Tab */}
+              <TabsContent value="analytics">
+                <AnalyticsTab
+                  habitData={habitData}
+                  habitStats={habitStats}
+                  getCategoryById={getCategoryById}
+                  getTagById={getTagById}
+                />
+              </TabsContent>
+
+              {/* XP Tab */}
+              <TabsContent value="xp">
+                <XPTab
+                  habitData={habitData}
+                  habitStats={habitStats}
+                  habitXPStats={habitXPStats}
+                  categoryXPStats={categoryXPStats}
+                  totalXP={totalXP}
+                  overallLevel={overallLevel}
+                  levelUpNotifications={levelUpNotifications}
+                  onDismissNotification={(categoryId) => dismissLevelUpNotification(categoryId, 0)}
+                  getCategoryById={getCategoryById}
+                  getTagById={getTagById}
+                />
+              </TabsContent>
+
+              {/* Habit Management Tab */}
+              <TabsContent value="habits">
+                <HabitManagementTab
+                  habitData={habitData}
+                  habitStats={habitStats}
                   categories={categories}
                   tags={tags}
                   habitMappings={habitMappings}
                   onUpdateMapping={updateHabitMapping}
+                  getCategoryById={getCategoryById}
+                  getTagById={getTagById}
+                  addHabit={handleAddHabit}
+                  removeHabit={handleRemoveHabit}
+                  editHabitName={handleEditHabitName}
+                />
+              </TabsContent>
+
+              {/* Category Management Tab */}
+              <TabsContent value="categories">
+                <CategoryManagementTab
+                  habitData={habitData}
+                  habitStats={habitStats}
+                  categories={categories}
+                  tags={tags}
+                  habitMappings={habitMappings}
+                  addCategory={addCategory}
+                  updateCategory={updateCategory}
+                  deleteCategory={deleteCategory}
+                  addTag={addTag}
+                  updateTag={updateTag}
+                  deleteTag={deleteTag}
+                  addHabitMapping={addHabitMapping}
+                  removeHabitMapping={removeHabitMapping}
+                  editHabitMapping={editHabitMapping}
+                  updateHabitMapping={updateHabitMapping}
                   getCategoryById={getCategoryById}
                   getTagById={getTagById}
                 />
               </TabsContent>
 
               <TabsContent value="manage">
-                <HabitManagement
+                <HabitManagementTab
+                  habitData={habitData}
                   habitStats={habitStats}
                   categories={categories}
                   tags={tags}
                   habitMappings={habitMappings}
-                  onAddHabit={handleAddHabit}
-                  onRemoveHabit={handleRemoveHabit}
-                  onEditHabitName={handleEditHabitName}
                   onUpdateMapping={updateHabitMapping}
                   getCategoryById={getCategoryById}
                   getTagById={getTagById}
+                  addHabit={handleAddHabit}
+                  removeHabit={handleRemoveHabit}
+                  editHabitName={handleEditHabitName}
                 />
               </TabsContent>
 
               <TabsContent value="export">
-                <ImportExportManager
+                <ImportExportTab
                   habitData={habitData}
-                  habitStats={habitStats || []}
-                  categories={categories}
-                  tags={tags}
-                  habitMappings={habitMappings}
-                  onImportData={handleFileImport}
+                  habitStats={habitStats}
+                  getCategoryById={getCategoryById}
+                  getTagById={getTagById}
+                  onImport={handleFileImport}
+                  onExport={handleExport}
+                  onReset={handleReset}
                 />
               </TabsContent>
 
               <TabsContent value="system">
-                <SettingsPage activeTab={activeTab} setActiveTab={setActiveTab} onResetData={resetData} />
+                <SettingsTab activeTab={activeTab} setActiveTab={setActiveTab} onResetData={resetData} />
               </TabsContent>
-            </Tabs>
-          </TabsContent>
+          </TabContentWrapper>
         </Tabs>
-      </div>
-    </div>
+      )}
+    </MainLayout>
   )
 }

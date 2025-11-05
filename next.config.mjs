@@ -17,8 +17,7 @@ const nextConfig = {
   },
   experimental: {
     optimizePackageImports: ['lucide-react', 'recharts', 'date-fns'],
-  },
-  reactCompiler: true,
+  }
 }
 
 export default withBundleAnalyzer(nextConfig)

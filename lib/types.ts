@@ -29,6 +29,48 @@ export interface Tag {
   color: string
 }
 
+export interface XPCalculation {
+  baseXP: number
+  baseDifficulty: number
+  scaledDifficulty: number
+  difficultyMultiplier: number
+  streakBonus: number
+  consistencyBonus: number
+  totalXP: number
+  daysSinceLastCompletion: number
+}
+
+export interface HabitXPStats {
+  habitName: string
+  categoryId?: string
+  totalXP: number
+  averageXPPerCompletion: number
+  lastCompletionXP: XPCalculation
+  currentStreak: number
+  longestStreak: number
+  consistencyScore: number
+  level?: number
+  progress?: number
+  xp?: number // For backward compatibility
+}
+
+export interface CategoryXP {
+  categoryId: string
+  xp: number
+  level: number
+  progress: number
+  totalXP: number
+  currentLevelXP: number
+  nextLevelXP: number
+}
+
+export interface XPLevelInfo {
+  level: number
+  currentLevelXP: number
+  nextLevelXP: number
+  progress: number
+}
+
 export interface HabitWithCategory extends HabitStats {
   categoryId?: string
   primaryCategoryId?: string

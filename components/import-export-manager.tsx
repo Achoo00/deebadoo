@@ -64,22 +64,20 @@ interface ImportPreview {
 }
 
 interface ImportExportManagerProps {
-  habitData: HabitData
-  habitStats: HabitStats[]
-  categories: Category[]
-  tags: Tag[]
-  habitMappings: HabitCategoryMapping[]
-  onImportData: (data: ExportData, mode: "replace" | "merge") => Promise<void>
+  onImport: (data: any, mode: "replace" | "merge") => Promise<void>
+  onExport: () => any
 }
 
 export function ImportExportManager({
-  habitData,
-  habitStats,
-  categories,
-  tags,
-  habitMappings,
-  onImportData,
+  onImport,
+  onExport,
 }: ImportExportManagerProps) {
+  // These would be used internally by the component
+  const [habitData, setHabitData] = useState<HabitData | null>(null);
+  const [habitStats, setHabitStats] = useState<HabitStats[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
+  const [habitMappings, setHabitMappings] = useState<HabitCategoryMapping[]>([]);
   const [exportDateRange, setExportDateRange] = useState<{ start?: Date; end?: Date }>({})
   const [importFile, setImportFile] = useState<File | null>(null)
   const [importPreview, setImportPreview] = useState<ImportPreview | null>(null)
@@ -283,7 +281,7 @@ export function ImportExportManager({
         await new Promise((resolve) => setTimeout(resolve, 200))
       }
 
-      await onImportData(importPreview.data, importMode)
+      await onImport(importPreview.data, importMode)
       setShowImportDialog(false)
       setImportFile(null)
       setImportPreview(null)

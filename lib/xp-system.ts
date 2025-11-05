@@ -1,36 +1,12 @@
 import { differenceInDays, parseISO, isWithinInterval } from "date-fns"
-import type { HabitData, HabitCategoryMapping, HabitStats } from "./types"
-
-export interface XPCalculation {
-  baseXP: number
-  baseDifficulty: number
-  scaledDifficulty: number
-  difficultyMultiplier: number
-  streakBonus: number
-  consistencyBonus: number
-  totalXP: number
-  daysSinceLastCompletion: number
-}
-
-export interface CategoryXP {
-  categoryId: string
-  totalXP: number
-  level: number
-  currentLevelXP: number
-  nextLevelXP: number
-  progress: number
-}
-
-export interface HabitXPStats {
-  habitName: string
-  categoryId?: string
-  totalXP: number
-  averageXPPerCompletion: number
-  lastCompletionXP: XPCalculation
-  currentStreak: number
-  longestStreak: number
-  consistencyScore: number
-}
+import type { 
+  HabitData, 
+  HabitCategoryMapping, 
+  HabitStats, 
+  HabitXPStats, 
+  CategoryXP,
+  XPCalculation 
+} from "./types"
 
 // XP Constants
 export const XP_CONFIG = {
@@ -313,10 +289,15 @@ export function calculateCategoryXP(categoryId: string, habitXPStats: HabitXPSta
   const totalXP = categoryHabits.reduce((sum, habit) => sum + habit.totalXP, 0)
 
   const levelInfo = calculateLevelFromXP(totalXP)
+  const progress = levelInfo.currentLevelXP / levelInfo.nextLevelXP
 
   return {
     categoryId,
+    xp: totalXP,
     totalXP,
-    ...levelInfo,
+    level: levelInfo.level,
+    progress,
+    currentLevelXP: levelInfo.currentLevelXP,
+    nextLevelXP: levelInfo.nextLevelXP
   }
 }

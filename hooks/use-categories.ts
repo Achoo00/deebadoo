@@ -237,13 +237,23 @@ export function useCategories() {
     })
   }, [])
 
-  const editHabitMapping = useCallback((oldName: string, newName: string) => {
+  const editHabitMapping = useCallback((oldName: string, newNameOrMapping: string | Partial<HabitCategoryMapping>) => {
     setHabitMappings((prev) => {
-      const updated = prev.map((mapping) =>
-        mapping.habitName === oldName ? { ...mapping, habitName: newName } : mapping,
-      )
-      saveToLocalStorage(STORAGE_KEYS.HABIT_MAPPINGS, updated)
-      return updated
+      if (typeof newNameOrMapping === 'string') {
+        // Handle string case (renaming a habit)
+        const updated = prev.map((mapping) =>
+          mapping.habitName === oldName ? { ...mapping, habitName: newNameOrMapping } : mapping,
+        )
+        saveToLocalStorage(STORAGE_KEYS.HABIT_MAPPINGS, updated)
+        return updated
+      } else {
+        // Handle mapping update case
+        const updated = prev.map((mapping) =>
+          mapping.habitName === oldName ? { ...mapping, ...newNameOrMapping } : mapping,
+        )
+        saveToLocalStorage(STORAGE_KEYS.HABIT_MAPPINGS, updated)
+        return updated
+      }
     })
   }, [])
 

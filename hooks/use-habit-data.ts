@@ -45,21 +45,35 @@ export function useHabitData() {
 
   const processFile = useCallback(
     async (file: File, onConfigurationsLoad?: (data: any) => void): Promise<FileUploadResult> => {
+      console.log('processFile called with file:', file.name)
       setIsLoading(true)
       setError(null)
       setFileName(file.name)
 
       try {
         const text = await file.text()
+        console.log('File content loaded, parsing JSON...')
         const data = JSON.parse(text)
+        console.log('Parsed data:', { 
+          hasHabitData: !!data.habitData,
+          habitDataKeys: Object.keys(data.habitData || {}).length,
+          hasCategories: !!data.categories,
+          hasTags: !!data.tags,
+          hasHabitMappings: !!data.habitMappings
+        })
 
+        console.log('Validating habit data...')
         const validation = validateHabitData(data)
         if (!validation.isValid) {
+          console.error('Validation failed:', validation.error)
           throw new Error(validation.error)
         }
+        console.log('Data validation passed')
 
         const newHabitData: HabitData = data.habitData || data
+        console.log('Setting new habit data, count:', Object.keys(newHabitData).length)
         setHabitData(newHabitData)
+        console.log('Recalculating stats...')
         recalculateStats(newHabitData)
 
         habitRepository.save(newHabitData)
