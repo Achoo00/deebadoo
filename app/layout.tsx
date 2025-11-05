@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import { Orbitron } from "next/font/google"
 import { Source_Sans_3 as Source_Sans_Pro } from "next/font/google"
 import { ThemeProvider } from "@/components/theme-provider"
+import { QueryProvider } from "@/src/shared/providers"
 import "./globals.css"
 
 const orbitron = Orbitron({
@@ -50,7 +51,7 @@ html {
         className={`min-h-screen bg-background font-sans antialiased ${orbitron.variable} ${sourceSansPro.variable}`}
       >
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false} disableTransitionOnChange>
-          {children}
+          <QueryProvider>{children}</QueryProvider>
         </ThemeProvider>
       </body>
     </html>

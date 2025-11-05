@@ -2,7 +2,7 @@
 
 ## 1. Project Structure
 
-```
+\`\`\`
 /src
   /features
     /habits
@@ -31,7 +31,7 @@
   /types            # Domain and DTO types
   /data             # Repository layer combining local & remote sources
   /tests            # Unit, integration, and e2e tests
-```
+\`\`\`
 
 ---
 
@@ -66,7 +66,7 @@ A **data abstraction** between services and stores for flexibility.
 
 Example:
 
-```ts
+\`\`\`ts
 // /data/habitRepository.ts
 export const habitRepository = {
   async getAll() {
@@ -79,7 +79,7 @@ export const habitRepository = {
     return habitAPI.sync(habit);
   }
 };
-```
+\`\`\`
 
 This makes switching between APIs or adding offline sync effortless.
 
@@ -105,10 +105,10 @@ Hooks follow clear patterns for discoverability and reuse:
 
 Each feature exports its hooks via a barrel file for clean imports:
 
-```ts
+\`\`\`ts
 export * from './useHabits';
 export * from './useHabitForm';
-```
+\`\`\`
 
 ---
 
@@ -119,12 +119,12 @@ Integrate **TanStack Query** or **SWR** for async data handling:
 * Prefetch analytics data when the user hovers the Analytics tab.
 * Use `suspense: true` for seamless transitions.
 
-```ts
+\`\`\`ts
 const { data: habits } = useQuery(['habits'], habitRepository.getAll, {
   suspense: true,
   staleTime: 1000 * 60 * 5,
 });
-```
+\`\`\`
 
 ---
 
@@ -141,15 +141,15 @@ const { data: habits } = useQuery(['habits'], habitRepository.getAll, {
 
 Wrap critical UI paths with error boundaries:
 
-```tsx
+\`\`\`tsx
 <ErrorBoundary fallback={<ErrorFallback />}>
   <HabitDashboard />
 </ErrorBoundary>
-```
+\`\`\`
 
 Use a shared `logger.ts` to unify console, Sentry, and dev logs:
 
-```ts
+\`\`\`ts
 export const logger = {
   info: (...args) => console.info(...args),
   error: (err, ctx) => {
@@ -157,7 +157,7 @@ export const logger = {
     else console.error(err);
   }
 };
-```
+\`\`\`
 
 ---
 
