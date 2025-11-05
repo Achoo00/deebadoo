@@ -1,195 +1,211 @@
-## 1. Component Architecture
+# Refined Modularization Plan for Habit Tracker Web App
 
-### ✅ 1.1 Main Layout (Refined)
-
-**Add:**
-
-* **`AppShell`** – handles theming (light/dark), layout persistence, and route transitions.
-* **`NotificationProvider`** – global snackbar/toast notifications for habit actions.
-* **`ModalProvider`** – centralized modal system for forms and confirmation dialogs.
-
-**Why:**
-Improves scalability and reduces prop drilling for global UI states.
-
----
-
-### ✅ 1.2 Habit Management (Enhanced)
-
-* **`HabitList`**
-
-  * Add *infinite scroll or pagination* for large datasets.
-  * Support *filtering/sorting by category, streak, or XP*.
-* **`HabitCard`**
-
-  * Add *micro-interactions* (animations on toggle).
-  * Lazy-load icons/images for better performance.
-* **`HabitForm`**
-
-  * Move logic to a `useHabitForm` hook.
-  * Integrate with `react-hook-form` + Zod schema validation.
-
-**New Components:**
-
-* **`HabitFilterBar`** – quick filters by category or progress state.
-* **`HabitDetailsModal`** – shows habit history, streak graph, and stats.
-
----
-
-### ✅ 1.3 Analytics (Improved)
-
-* Add **`AnalyticsDashboard`** wrapper to handle async loading, skeletons, and layout.
-* Add **`HabitCorrelationChart`** (new): visualizes relationships between categories and completion rates.
-
-**Enhancements:**
-
-* Add data normalization utilities to ensure chart data integrity.
-* Implement chart memoization using `useMemo` or a selector to minimize re-renders.
-
----
-
-## 2. State Management (Refined)
-### 2.1 Store Structure (Enhanced)
-- [ ] **`useHabitStore`**
-  - Add optimistic UI updates for better perceived performance
-  - Implement undo/redo functionality
-  - Add versioning for data migrations
-
-- [ ] **`useAnalyticsStore`**
-  - Add data sampling for large datasets
-  - Implement caching with TTL (Time To Live)
-  - Add data export/import capabilities
-
-## 3. Utility Layer (Expanded)
-
-### ✅ 3.1 Core Utilities
-
-* **`date-utils.ts`**
-
-  * Add `getWeekRange()`, `getMonthRange()`, and streak helpers.
-* **`analytics.ts`**
-
-  * Add moving averages, streaks, and performance scoring.
-* **`validation.ts`**
-
-  * Use Zod schemas for type-safe validation shared between frontend and backend.
-
-**New Utilities:**
-
-* **`storage.ts`** – abstraction for localStorage, IndexedDB, and session storage.
-* **`theme-utils.ts`** – dynamic theme color generation for categories.
-* **`export-utils.ts`** – handle CSV/JSON exports for habit data.
-
----
-
-## 4. API Layer (Expanded)
-
-### ✅ 4.1 Services
-
-* Add **offline queueing** in `api-client.ts` for retrying failed requests.
-* Implement **caching with SWR or TanStack Query** for habit and analytics data.
-
-**New:**
-
-* **`settings-service.ts`** – handles user preferences and theme saving.
-* **`sync-service.ts`** – syncs local/offline habits with server data.
-
-**Folder suggestion:**
+## 1. Project Structure
 
 ```
-/services
-  api-client.ts
-  habit-service.ts
-  analytics-service.ts
-  settings-service.ts
-  sync-service.ts
+/src
+  /features
+    /habits
+      /components
+      /hooks
+      /store
+      /service
+      /types
+    /analytics
+      /components
+      /hooks
+      /store
+      /service
+      /types
+    /settings
+      /components
+      /hooks
+      /store
+      /service
+      /types
+  /shared
+    /ui             # Common UI components (Button, Card, Modal)
+    /hooks          # Reusable hooks (useLocalStorage, useMediaQuery)
+    /utils          # date-utils, validation, formatters
+    /lib            # api-client, theme, logger, config
+  /types            # Domain and DTO types
+  /data             # Repository layer combining local & remote sources
+  /tests            # Unit, integration, and e2e tests
 ```
 
 ---
 
-## 5. Testing Strategy (Improved)
+## 2. Feature-Based Architecture
 
-### ✅ 5.1 Unit Tests
+Each feature (e.g., `habits`, `analytics`, `settings`) is **self-contained** with its own:
 
-* Add snapshot testing for UI consistency.
-* Mock Zustand stores and API calls.
-* Use Vitest or Jest with Testing Library.
+* Components (UI elements)
+* Hooks (business logic)
+* Store (Zustand state)
+* Services (data access)
+* Types (schemas, DTOs)
 
-### ✅ 5.2 Integration Tests
-
-* Use Cypress Component Testing for charts and form flows.
-
-### ✅ 5.3 E2E Tests
-
-* Automate daily streak workflow tests.
-* Use Playwright for cross-browser and visual regression testing.
-
-### 5.4 Visual Regression Testing
-- [ ] **Visual Testing**
-  - Add Chromatic or Percy for visual regression testing
-  - Test across breakpoints
-  - Document visual testing workflow
----
-
-## 6. Documentation (Expanded)
-
-### ✅ 6.1 Developer Docs
-
-* Add **architecture.md** with diagrams showing component → store → API relationships.
-* Add **naming conventions.md** (for components, stores, and files).
-* Add **contribution.md** with branch naming rules, code style, and PR process.
-
-### ✅ 6.2 Storybook Integration
-
-* Configure Storybook with interactive controls and Zustand mock data.
-* Include theme switcher and viewport presets.
-
-### 6.3 API Documentation
-- [ ] **API Reference**
-  - Generate TypeScript types from OpenAPI/Swagger
-  - Add example requests/responses
-  - Document error codes and handling
----
-
-## 7. Performance & Optimization
-
-### ✅ Strategies
-
-* Code-splitting by route using dynamic imports.
-* Memoize chart and list components.
-* Lazy-load analytics views.
-* Preload critical JS bundles after idle time.
-* Use Lighthouse to monitor bundle and TTI (Time To Interactive).
-
-### 7.1 Monitoring & Observability
-- [ ] **Performance Monitoring**
-  - Add Sentry/Rollbar for error tracking
-  - Implement custom metrics for:
-    - Habit completion time
-    - Analytics calculation time
-    - API response times
-  - Set up performance budgets
-
-## 8. Implementation Phases (Refined)
-
-| Phase                    | Weeks | Goals                                 | Deliverables                  |
-| ------------------------ | ----- | ------------------------------------- | ----------------------------- |
-| **1. Foundation**        | 1–2   | Base stores, layout, and utilities    | Zustand setup, basic UI shell |
-| **2. Core Features**     | 3–4   | Habit CRUD, persistence, and list UI  | Habit management MVP          |
-| **3. Analytics**         | 5–6   | Charts, insights, caching             | Productivity dashboard        |
-| **4. Advanced Features** | 7–8   | Offline mode, theme persistence, sync | Full experience               |
-| **5. QA & Docs**         | 9     | Testing + Documentation               | 80%+ coverage, full docs      |
+This minimizes cross-feature coupling and improves scalability.
 
 ---
 
-## 9. Success Metrics (Extended)
+## 3. Shared Layer
 
-| Category        | Metric                       | Target  |
-| --------------- | ---------------------------- | ------- |
-| **Performance** | TTI                          | < 1.2s  |
-| **UX**          | Interaction latency          | < 100ms |
-| **Quality**     | Test coverage                | ≥ 85%   |
-| **Code Health** | ESLint + Prettier compliance | 100%    |
-| **Size**        | Bundle size                  | < 400KB |
-| **Reliability** | Offline sync accuracy        | ≥ 99%   |
+Reusable, cross-cutting concerns are stored in `/shared`:
+
+* **UI:** Styled, composable components using Tailwind + shadcn/ui.
+* **Hooks:** Common React hooks (e.g., `useLocalStorage`, `usePrefersDarkMode`).
+* **Utils:** Generic functions for time formatting, randomization, XP curve calculations.
+* **Lib:** Initialization/config (API clients, logging, theming).
+
+---
+
+## 4. Repository Layer
+
+A **data abstraction** between services and stores for flexibility.
+
+Example:
+
+```ts
+// /data/habitRepository.ts
+export const habitRepository = {
+  async getAll() {
+    const local = await habitLocal.getAll();
+    const remote = await habitAPI.getAll();
+    return mergeHabits(local, remote);
+  },
+  async save(habit) {
+    await habitLocal.save(habit);
+    return habitAPI.sync(habit);
+  }
+};
+```
+
+This makes switching between APIs or adding offline sync effortless.
+
+---
+
+## 5. Type Management
+
+Centralized and consistent typing:
+
+* `/types/habit.ts` defines domain models.
+* `/types/dto.ts` defines network representations.
+* Use `zod` for schema validation and `z.infer` for TS safety.
+
+---
+
+## 6. Hook Conventions
+
+Hooks follow clear patterns for discoverability and reuse:
+
+* `useHabits()` – CRUD operations and reactive state.
+* `useHabitForm()` – Controlled form logic.
+* `useHabitAnalytics()` – Derived metrics and trend data.
+
+Each feature exports its hooks via a barrel file for clean imports:
+
+```ts
+export * from './useHabits';
+export * from './useHabitForm';
+```
+
+---
+
+## 7. Data Fetching & Prefetching
+
+Integrate **TanStack Query** or **SWR** for async data handling:
+
+* Prefetch analytics data when the user hovers the Analytics tab.
+* Use `suspense: true` for seamless transitions.
+
+```ts
+const { data: habits } = useQuery(['habits'], habitRepository.getAll, {
+  suspense: true,
+  staleTime: 1000 * 60 * 5,
+});
+```
+
+---
+
+## 8. Performance and Bundle Strategy
+
+* **Bundle Budget:** Target <400 KB initial load.
+* **Dynamic Imports:** Lazy load heavy libraries (e.g., Recharts).
+* **Bundle Analyzer:** Add `next-bundle-analyzer` to monitor growth.
+* **Code Splitting:** Each feature is bundled independently.
+
+---
+
+## 9. Error Handling & Logging
+
+Wrap critical UI paths with error boundaries:
+
+```tsx
+<ErrorBoundary fallback={<ErrorFallback />}>
+  <HabitDashboard />
+</ErrorBoundary>
+```
+
+Use a shared `logger.ts` to unify console, Sentry, and dev logs:
+
+```ts
+export const logger = {
+  info: (...args) => console.info(...args),
+  error: (err, ctx) => {
+    if (process.env.NODE_ENV === 'production') sendToSentry(err, ctx);
+    else console.error(err);
+  }
+};
+```
+
+---
+
+## 10. Testing Strategy
+
+| Layer           | Framework        | Goal                      |
+| --------------- | ---------------- | ------------------------- |
+| **Utils**       | Vitest           | 100% coverage             |
+| **Hooks**       | Testing Library  | Async/state testing       |
+| **Components**  | Storybook + Jest | Snapshot & interaction    |
+| **Integration** | Playwright       | Form and store syncing    |
+| **E2E**         | Cypress          | Full flow + offline tests |
+
+CI gates enforce coverage, linting, and type safety before merge.
+
+---
+
+## 11. Continuous Integration & Deployment
+
+* **Tooling:** Turborepo or Nx for parallel builds.
+* **CI/CD:** GitHub Actions for testing, linting, and deploy previews.
+* **Hosting:** Vercel for automatic branch-based preview URLs.
+
+---
+
+## 12. Theming & Accessibility
+
+* Theme switching via `next-themes` and CSS variables.
+* Use `class-variance-authority` for dark/light variants.
+* Ensure WCAG AA compliance with color contrast validation.
+
+---
+
+## 13. Offline Support (Future)
+
+* IndexedDB storage via Dexie.js.
+* Background sync using the Service Worker API.
+* Pre-caching with Workbox for PWA readiness.
+
+---
+
+## 14. Analytics Insights Engine (Optional Future Module)
+
+A smart insights engine can interpret data and display:
+
+* “You’re most consistent on Mondays.”
+* “Creativity habits increased 15% this month.”
+
+Implemented as a background analyzer reading from the analytics store.
 
 ---
