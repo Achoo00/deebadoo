@@ -173,8 +173,44 @@ export function generateProductivityInsights(
   habitStats: HabitStats[],
   dayStats: DayOfWeekStats[],
 ): ProductivityInsights {
-  const bestDay = dayStats.reduce((best, day) => (day.productivity > best.productivity ? day : best))
-  const worstDay = dayStats.reduce((worst, day) => (day.productivity < worst.productivity ? day : worst))
+  // Default return value for when no data is available
+  const defaultReturn: ProductivityInsights = {
+    bestDay: { dayName: 'Monday', dayIndex: 0, completions: 0, habits: [], productivity: 0 },
+    worstDay: { dayName: 'Sunday', dayIndex: 6, completions: 0, habits: [], productivity: 0 },
+    mostConsistentHabit: '',
+    leastConsistentHabit: '',
+    averageHabitsPerDay: 0,
+    totalActiveHabits: 0,
+    completionRate: 0
+  };
+
+  // Debug logging
+  console.log('[generateProductivityInsights] Input data:', {
+    habitDataKeys: Object.keys(habitData || {}).length,
+    habitStatsLength: habitStats?.length || 0,
+    dayStatsLength: dayStats?.length || 0,
+    hasHabitData: !!habitData,
+    hasHabitStats: !!habitStats
+  });
+
+  // If no data is available, return defaults
+  if (!habitData || !habitStats || !dayStats || 
+      Object.keys(habitData).length === 0 || 
+      habitStats.length === 0 || 
+      dayStats.length === 0) {
+    console.log('[generateProductivityInsights] Insufficient data, returning defaults');
+    return defaultReturn;
+  }
+
+  // Ensure we have valid day stats
+  const validDayStats = dayStats.filter(day => day !== undefined && day !== null);
+  if (validDayStats.length === 0) {
+    console.log('[generateProductivityInsights] No valid day stats available');
+    return defaultReturn;
+  }
+
+  const bestDay = dayStats.reduce((best, day) => (day.productivity > best.productivity ? day : best), dayStats[0])
+  const worstDay = dayStats.reduce((worst, day) => (day.productivity < worst.productivity ? day : worst), dayStats[0])
 
   // Calculate consistency scores
   const habitConsistency = habitStats.map((habit) => {

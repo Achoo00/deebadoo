@@ -5,8 +5,12 @@ import { validateHabitData } from "@/lib/validation"
 import type { HabitData, HabitWithCategory, HabitStats } from "@/lib/types"
 import type { ImportExportData } from "@/components/tabs/types"
 
-export function useFileOperations() {
-  const { resetData, processFile } = useHabitData()
+interface UseFileOperationsProps {
+  processFile: (file: File) => Promise<{ success: boolean; error?: string; data?: any }>
+  resetData: () => void
+}
+
+export function useFileOperations({ processFile, resetData }: UseFileOperationsProps) {
   const { loadConfigurations } = useCategories()
   const [fileName, setFileName] = useState<string | null>(null)
 
@@ -83,18 +87,13 @@ export function useFileOperations() {
       }
 
       console.log('Processing habit data...')
-      const newHabitData: HabitData = data.habitData || data
       
-      // Reset data first if needed
-      if (resetData) {
-        console.log('Resetting existing data...')
-        resetData()
+      // Process the file using the provided processFile function
+      const result = await processFile(file)
+      
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to process file')
       }
-      
-      // Save the file name
-      console.log('Saving file name...')
-      setFileName(file.name)
-      localStorage.setItem('habitTrackerFileName', file.name)
       
       // Load configurations if they exist in the file
       if (data.categories || data.tags || data.habitMappings) {
@@ -106,10 +105,24 @@ export function useFileOperations() {
         })
       }
 
+      // Reset data first if needed
+      if (resetData) {
+        console.log('Resetting existing data...')
+        resetData()
+      }
+      
+      // Save the file name
+      console.log('Saving file name...')
+      setFileName(file.name)
+      localStorage.setItem('habitTrackerFileName', file.name)
+      
       console.log('File processed successfully')
       return { 
         success: true,
-        data: newHabitData
+        data: {
+          habitData: data.habitData || data,
+          habitStats: result.data || []
+        }
       }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred'

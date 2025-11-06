@@ -12,7 +12,15 @@ const STORAGE_KEYS = {
   FILE_NAME: "habit-tracker-filename",
 }
 
-export function useHabitData() {
+interface UseHabitDataProps {
+  onConfigurationsLoad?: (config: {
+    categories?: any[];
+    tags?: any[];
+    habitMappings?: any[];
+  }) => void;
+}
+
+export function useHabitData({ onConfigurationsLoad }: UseHabitDataProps = {}) {
   const [habitData, setHabitData] = useState<HabitData>({})
   const [habitStats, setHabitStats] = useState<HabitStats[]>([])
   const [isLoading, setIsLoading] = useState(false)
@@ -44,7 +52,14 @@ export function useHabitData() {
   }, [])
 
   const processFile = useCallback(
-    async (file: File, onConfigurationsLoad?: (data: any) => void): Promise<FileUploadResult> => {
+    async (file: File): Promise<{
+      success: boolean;
+      error?: string;
+      data?: {
+        habitData: HabitData;
+        habitStats: HabitStats[];
+      };
+    }> => {
       console.log('processFile called with file:', file.name)
       setIsLoading(true)
       setError(null)
@@ -72,12 +87,20 @@ export function useHabitData() {
 
         const newHabitData: HabitData = data.habitData || data
         console.log('Setting new habit data, count:', Object.keys(newHabitData).length)
-        setHabitData(newHabitData)
+        
+        // Force a state update by creating a new object reference
+        const updatedHabitData = { ...newHabitData }
+        setHabitData(updatedHabitData)
+        
         console.log('Recalculating stats...')
-        recalculateStats(newHabitData)
-
-        habitRepository.save(newHabitData)
+        const newStats = calculateHabitStats(updatedHabitData)
+        setHabitStats(newStats)
+        
+        // Save to repository after state is updated
+        habitRepository.save(updatedHabitData)
         habitRepository.saveFileName(file.name)
+        
+        console.log('Data saved to repository, stats:', newStats.length)
 
         if (onConfigurationsLoad && (data.categories || data.tags || data.habitMappings)) {
           onConfigurationsLoad({
@@ -87,8 +110,21 @@ export function useHabitData() {
           })
         }
 
-        logger.info("File processed successfully", { fileName: file.name })
-        return { success: true, data: calculateHabitStats(newHabitData) }
+        // Ensure we have the latest state before returning
+        const finalStats = calculateHabitStats(updatedHabitData)
+        logger.info("File processed successfully", { 
+          fileName: file.name,
+          habitDataCount: Object.keys(updatedHabitData).length,
+          statsCount: finalStats.length
+        })
+        
+        return { 
+          success: true, 
+          data: {
+            habitData: updatedHabitData,
+            habitStats: finalStats
+          } 
+        }
       } catch (err) {
         const errorMessage = err instanceof Error ? err.message : "Failed to process file"
         logger.error(err as Error, { context: "processFile" })
@@ -168,6 +204,9 @@ export function useHabitData() {
             weeklyFrequency: 0,
             daysSinceLastCompletion: 999,
             completionsThisMonth: 0,
+            currentStreak: 0,
+            longestStreak: 0,
+            completionRate: 0
           }
           return [...prevStats, newHabit]
         }
@@ -222,11 +261,23 @@ export function useHabitData() {
   )
 
   return {
+    // State
     habitData,
     habitStats,
     isLoading,
     error,
     fileName,
+    
+    // State setters (exposed for advanced use cases)
+    setHabitData: (data: HabitData) => {
+      const newData = { ...data };
+      setHabitData(newData);
+      recalculateStats(newData);
+      habitRepository.save(newData);
+    },
+    setHabitStats,
+    
+    // Actions
     processFile,
     resetData,
     addCompletion,

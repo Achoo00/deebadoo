@@ -35,16 +35,42 @@ export default function CyberHabitTracker() {
   const [isFirstVisit, setIsFirstVisit] = useState(true)
   const [hasInitialized, setHasInitialized] = useState(false)
 
+  const handleConfigurationsLoad = useCallback((config: { categories?: any[], tags?: any[], habitMappings?: any[] }) => {
+    console.log('Configurations loaded:', {
+      categories: config.categories?.length,
+      tags: config.tags?.length,
+      habitMappings: config.habitMappings?.length
+    })
+    
+    // Update categories if they exist in the config
+    if (config.categories) {
+      // Handle categories update if needed
+    }
+    
+    // Update tags if they exist in the config
+    if (config.tags) {
+      // Handle tags update if needed
+    }
+    
+    // Update habit mappings if they exist in the config
+    if (config.habitMappings) {
+      // Handle habit mappings update if needed
+    }
+  }, [])
+
   const {
     habitData,
     habitStats,
-    isLoading,
-    error,
+    processFile,
+    resetData,
+    setHabitData,
+    setHabitStats,
     addCompletion,
     removeCompletion,
     bulkComplete,
-    resetData,
-  } = useHabitData()
+  } = useHabitData({
+    onConfigurationsLoad: handleConfigurationsLoad
+  })
 
   const {
     categories,
@@ -67,7 +93,10 @@ export default function CyberHabitTracker() {
   const { habitXPStats, categoryXPStats, totalXP, overallLevel, levelUpNotifications, dismissLevelUpNotification } =
     useXPSystem(habitData, habitStats, habitMappings, categories)
 
-  const { fileName, handleFileImport, handleFileUpload, handleExport } = useFileOperations()
+  const { fileName, handleFileImport, handleFileUpload, handleExport } = useFileOperations({
+    processFile,
+    resetData
+  })
   const { handleAddHabit, handleRemoveHabit, handleEditHabitName } = useHabitOperations()
 
   const hasHabitData = habitStats && habitStats.length > 0
@@ -98,12 +127,22 @@ export default function CyberHabitTracker() {
   // Handle file upload success
   const handleFileUploadSuccess = useCallback((result: any) => {
     console.log('File upload successful, result:', result)
-    console.log('Current state before update:', {
-      habitData: Object.keys(habitData || {}).length,
-      habitStats: habitStats?.length || 0
+    
+    // Update the first visit state if we have data
+    if (result?.data?.habitData && Object.keys(result.data.habitData).length > 0) {
+      console.log('Setting isFirstVisit to false because we have habit data')
+      setIsFirstVisit(false)
+    } else if (result?.data?.habitStats?.length > 0) {
+      console.log('Setting isFirstVisit to false because we have habit stats')
+      setIsFirstVisit(false)
+    }
+    
+    console.log('State after update:', {
+      habitDataCount: result?.data?.habitData ? Object.keys(result.data.habitData).length : 0,
+      habitStatsCount: result?.data?.habitStats?.length || 0,
+      isFirstVisit: false // We just set this to false above if we have data
     })
-    setIsFirstVisit(false)
-  }, [habitData, habitStats])
+  }, [habitData, habitStats, isFirstVisit])
 
   // Debug logs for data flow
   console.log('Rendering with state:', {

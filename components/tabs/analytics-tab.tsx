@@ -9,6 +9,11 @@ export function AnalyticsTab({ habitData, habitStats, getCategoryById }: Analyti
   // Ensure habitStats is always an array for the AnalyticsDashboard
   const habitStatsArray = Array.isArray(habitStats) ? habitStats : [habitStats];
   
+  // Debug logs
+  console.log('AnalyticsTab - habitData:', habitData);
+  console.log('AnalyticsTab - habitStats:', habitStatsArray);
+  console.log('AnalyticsTab - habitData keys:', Object.keys(habitData || {}).length);
+  
   return (
     <div className="space-y-6">
       <Card>
