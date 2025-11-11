@@ -68,6 +68,22 @@ export function HabitCompletionInterface({
   getCategoryById,
   isLoading = false,
 }: HabitCompletionInterfaceProps) {
+  // Debug logs for props
+  console.group('[HabitCompletionInterface] Rendering')
+  console.log('habitStats:', {
+    count: habitStats.length,
+    sample: habitStats.slice(0, 2) // Show first 2 for debugging
+  })
+  console.log('habitMappings:', {
+    count: habitMappings.length,
+    sample: habitMappings.slice(0, 2) // Show first 2 for debugging
+  })
+  console.log('categories:', {
+    count: categories.length,
+    sample: categories.slice(0, 2) // Show first 2 for debugging
+  })
+  console.log('habitData keys:', Object.keys(habitData))
+  console.groupEnd()
   const [selectedDate, setSelectedDate] = useState<Date>(new Date())
   const [activeButton, setActiveButton] = useState("today")
   const [showCalendar, setShowCalendar] = useState(false)
@@ -86,6 +102,47 @@ export function HabitCompletionInterface({
   if (!Array.isArray(habitMappings)) {
     console.warn("habitMappings is not an array, using empty array as fallback")
   }
+  
+  // Get all unique habits from habitData
+  const allHabits = new Set<string>()
+  Object.values(habitData).forEach(habits => {
+    if (Array.isArray(habits)) {
+      habits.forEach(habit => {
+        if (typeof habit === 'string' && habit.trim()) {
+          allHabits.add(habit.trim())
+        }
+      })
+    }
+  })
+  
+  console.log('All unique habits from habitData:', Array.from(allHabits))
+  
+  // Merge habits from habitData with habitStats
+  const safeHabitStats = Array.from(allHabits).map(habitName => {
+    const existingStat = habitStats.find(stat => stat && stat.habitName === habitName)
+    if (existingStat) {
+      return existingStat
+    }
+    
+    // Create a new stat entry for habits that don't have one
+    const completionCount = Object.entries(habitData).reduce((count, [date, habits]) => {
+      if (Array.isArray(habits) && habits.includes(habitName)) {
+        return count + 1
+      }
+      return count
+    }, 0)
+    
+    return {
+      habitName,
+      totalCompletions: completionCount,
+      weeklyFrequency: 0,
+      daysSinceLastCompletion: 0,
+      completionsThisMonth: 0,
+      currentStreak: 0,
+      longestStreak: 0,
+      completionRate: 0
+    }
+  })
 
   const getHabitMapping = (habitName: string): HabitCategoryMapping => {
     // Find existing mapping or return default
@@ -251,8 +308,6 @@ export function HabitCompletionInterface({
   }
 
   // Ensure habitStats is an array
-  const safeHabitStats = Array.isArray(habitStats) ? habitStats : []
-
   if (!Array.isArray(habitStats)) {
     console.warn("habitStats is not an array, using empty array as fallback")
   }

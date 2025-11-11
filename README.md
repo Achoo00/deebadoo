@@ -51,12 +51,45 @@ A modern, intuitive habit tracking application built with Next.js, TypeScript, a
 - `pnpm build` - Build for production
 - `pnpm start` - Start the production server
 - `pnpm lint` - Run ESLint
+- `pnpm test` - Run all tests
+- `pnpm test:watch` - Run tests in watch mode
+- `pnpm test:coverage` - Run tests with coverage report
+- `pnpm test:update` - Update test snapshots
+
+## Testing
+
+This project uses Jest and React Testing Library for testing. To run the tests:
+
+```bash
+# Run all tests
+pnpm test
+
+# Run tests in watch mode
+pnpm test:watch
+
+# Run tests with coverage report
+pnpm test:coverage
+
+# Update test snapshots
+pnpm test:update
+
+# Run a specific test file
+pnpm test path/to/test/file.test.tsx
+
+# List all test names
+pnpm test --listTests
+
+# List tests with details (JSON format)
+pnpm test --listTests --json
+```
 
 ## Project Structure
 
 - `/app` - Next.js app directory with pages and layouts
 - `/components` - Reusable UI components
+  - `/__tests__` - Test files for components
 - `/lib` - Utility functions and types
+  - `/__tests__` - Test files for utilities
 - `/public` - Static assets
 
 ## Contributing

@@ -53,6 +53,9 @@ export interface ChecklistTabProps extends BaseTabProps {
   addCompletion: (habitId: string, date: string) => void
   removeCompletion: (habitId: string, date: string) => void
   bulkComplete: (habitNames: string[], date: string) => void
+  habitMappings: HabitCategoryMapping[]
+  categories: Category[]
+  tags: Tag[]
 }
 
 export interface AnalyticsTabProps extends BaseTabProps {}
@@ -99,11 +102,23 @@ export interface CategoryManagementTabProps extends BaseTabProps {
 }
 
 export interface ImportExportData {
-  // Define the structure of your import/export data
-  habits: HabitWithCategory[]
+  version: string
+  exportDate: string
+  metadata: {
+    totalHabits: number
+    totalCompletions: number
+    dateRange: {
+      start: string
+      end: string
+    }
+  }
+  habitData: HabitData
   categories: Category[]
   tags: Tag[]
-  // Add other relevant data
+  habitMappings: HabitCategoryMapping[]
+  settings?: Record<string, any>
+  // For backward compatibility
+  habits?: HabitWithCategory[]
 }
 
 export interface ImportExportTabProps extends BaseTabProps {

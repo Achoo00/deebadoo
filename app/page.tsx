@@ -1,15 +1,16 @@
 'use client'
 
 import { useState, useEffect, useCallback } from "react"
-import type { HabitData } from "@/lib/types"
+import type { HabitData, HabitCategoryMapping, Category, Tag } from "@/lib/types"
+import type { ImportExportData, ImportMode } from "@/components/import-export/types"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 
 // Hooks
-import { useHabitData } from "@/hooks/use-habit-data"
+import { useHabitData } from "@/src/features/habits/hooks/useHabitData"
 import { useCategories } from "@/hooks/use-categories"
 import { useXPSystem } from "@/hooks/use-xp-system"
 import { useFileOperations } from "@/hooks/use-file-operations"
-import { useHabitOperations } from "@/hooks/use-habit-operations"
+import { useHabitOperations } from "@/src/features/habits/hooks/useHabitOperations"
 
 // Components
 import { TerminalInterface } from "@/components/terminal-interface"
@@ -28,12 +29,93 @@ import {
   ImportExportTab,
   SettingsTab
 } from "@/components/tabs"
+import ImportExportManager from "@/components/import-export/components/ImportExportManager"
 
 export default function CyberHabitTracker() {
   const [activeTab, setActiveTab] = useState("checklist")
   const [selectedWeekFromChart, setSelectedWeekFromChart] = useState<Date | null>(null)
   const [isFirstVisit, setIsFirstVisit] = useState(true)
   const [hasInitialized, setHasInitialized] = useState(false)
+  const [habitMappings, setHabitMappings] = useState<HabitCategoryMapping[]>([])
+  
+  // Handle file import - properly typed to match ImportExportManager's expectations
+  const handleImport = useCallback(async (data: ImportExportData, mode: ImportMode): Promise<void> => {
+    console.log('[handleImport] Starting import with mode:', mode);
+    
+    try {
+      // If we have any data to import, this is no longer a first visit
+      if (data.habitData || data.habitMappings || data.categories || data.tags) {
+        console.log('[handleImport] Setting isFirstVisit to false - we have data to import');
+        setIsFirstVisit(false);
+      }
+      
+      // Create a new state object to track updates
+      const updates: {
+        habitData?: Record<string, string[]>,
+        habitMappings?: HabitCategoryMapping[],
+        categories?: Category[],
+        tags?: Tag[]
+      } = {};
+
+      if (mode === 'replace') {
+        console.log('[handleImport] Replacing existing data');
+        // Clear existing data if in replace mode
+        updates.habitData = {};
+        updates.habitMappings = [];
+      }
+
+      // Process and update state with the imported data
+      if (data.habitData) {
+        console.log('[handleImport] Updating habit data');
+        updates.habitData = {
+          ...(mode === 'merge' ? habitData : {}), // Only merge if mode is 'merge', otherwise start fresh
+          ...data.habitData
+        };
+      }
+
+      if (data.habitMappings) {
+        console.log('[handleImport] Updating habit mappings');
+        updates.habitMappings = [
+          ...(mode === 'merge' ? habitMappings : []), // Only keep existing mappings if mode is 'merge'
+          ...data.habitMappings
+        ];
+      }
+
+      // Update other states as needed (categories, tags, etc.)
+      if (data.categories && data.categories.length > 0) {
+        console.log('[handleImport] Categories found in import:', data.categories.length);
+        updates.categories = data.categories;
+      }
+
+      if (data.tags && data.tags.length > 0) {
+        console.log('[handleImport] Tags found in import:', data.tags.length);
+        updates.tags = data.tags;
+      }
+
+      // Apply all state updates
+      if (updates.habitData) {
+        setHabitData(updates.habitData);
+      }
+      
+      if (updates.habitMappings) {
+        setHabitMappings(updates.habitMappings);
+      }
+      
+      // Log the updates for debugging
+      console.log('[handleImport] Applied updates:', {
+        habitData: updates.habitData ? Object.keys(updates.habitData).length : 0,
+        habitMappings: updates.habitMappings ? updates.habitMappings.length : 0,
+        categories: updates.categories ? updates.categories.length : 0,
+        tags: updates.tags ? updates.tags.length : 0
+      });
+      
+      // No return value needed as per the type definition
+    } catch (error) {
+      console.error('[handleImport] Error during import:', error);
+      // Re-throw to be handled by the ImportExportManager
+      throw error;
+    }
+  }, []);
 
   const handleConfigurationsLoad = useCallback((config: { categories?: any[], tags?: any[], habitMappings?: any[] }) => {
     console.log('Configurations loaded:', {
@@ -54,20 +136,24 @@ export default function CyberHabitTracker() {
     
     // Update habit mappings if they exist in the config
     if (config.habitMappings) {
-      // Handle habit mappings update if needed
+      setHabitMappings(config.habitMappings);
     }
   }, [])
 
   const {
-    habitData,
-    habitStats,
+    habitData = {},
+    habitStats = [],
+    isLoading,
+    error,
     processFile,
-    resetData,
-    setHabitData,
-    setHabitStats,
+    addHabit,
+    removeHabit,
+    editHabitName,
     addCompletion,
     removeCompletion,
     bulkComplete,
+    resetData,
+    setHabitData,
   } = useHabitData({
     onConfigurationsLoad: handleConfigurationsLoad
   })
@@ -75,7 +161,7 @@ export default function CyberHabitTracker() {
   const {
     categories,
     tags,
-    habitMappings,
+    habitMappings: categoryHabitMappings,
     addCategory,
     updateCategory,
     deleteCategory,
@@ -93,16 +179,39 @@ export default function CyberHabitTracker() {
   const { habitXPStats, categoryXPStats, totalXP, overallLevel, levelUpNotifications, dismissLevelUpNotification } =
     useXPSystem(habitData, habitStats, habitMappings, categories)
 
-  const { fileName, handleFileImport, handleFileUpload, handleExport } = useFileOperations({
+  // Get file operations from the custom hook
+  const { 
+    fileName, 
+    handleFileImport, 
+    handleFileUpload, 
+    handleExport 
+  } = useFileOperations({
     processFile,
-    resetData
-  })
-  const { handleAddHabit, handleRemoveHabit, handleEditHabitName } = useHabitOperations()
+    resetData,
+    success: true,
+    onImport: handleImport,
+    setHabitData,
+    setHabitMappings,
+    habitData,
+    habitMappings
+  });
 
-  const hasHabitData = habitStats && habitStats.length > 0
+  const { handleAddHabit, handleRemoveHabit, handleEditHabitName } = useHabitOperations();
+
+  const hasHabitData = habitStats && habitStats.length > 0;
+  
+  // Debug logs for data flow
+  useEffect(() => {
+    console.group('[page.tsx] Data State');
+    console.log('habitData:', habitData);
+    console.log('habitStats:', habitStats);
+    console.log('habitMappings:', habitMappings);
+    console.log('categories:', categories);
+    console.log('hasHabitData:', hasHabitData);
+    console.groupEnd();
+  }, [habitData, habitStats, habitMappings, categories, hasHabitData]);
 
   const handleReset = () => {
-    // Reset logic here
     resetData()
     setIsFirstVisit(true)
   }
@@ -155,22 +264,43 @@ export default function CyberHabitTracker() {
   })
 
   return (
-    <MainLayout fileName={fileName} onReset={handleReset}>
+    <div>
+      <MainLayout fileName={fileName} onReset={handleReset}>
       {isFirstVisit ? (
-        <TerminalInterface 
+        <TerminalInterface
           onFileProcessed={async (e) => {
-            console.log('File input changed, starting upload...')
-            const result = await handleFileUpload(e)
-            console.log('File upload result:', result)
-            if (result?.success) {
-              handleFileUploadSuccess(result)
-            } else {
-              console.error('File upload failed:', result?.error)
+            console.log('File input changed, starting upload...');
+            try {
+              // Get the file from the input event
+              const file = e.target.files?.[0];
+              if (!file) {
+                throw new Error('No file selected');
+              }
+
+              // Read the file contents
+              const fileContent = await file.text();
+              const importData = JSON.parse(fileContent) as ImportExportData;
+
+              // Add missing properties required by handleFileUpload
+              const uploadData = {
+                ...importData,
+                habitStats: [],
+                totalCompletions: importData.metadata?.totalCompletions || 0,
+                lastUpdated: new Date().toISOString()
+              };
+              
+              // Pass the prepared data to handleFileUpload
+              const result = await handleFileUpload(uploadData, 'replace');
+              return { success: result.success };
+            } catch (error) {
+              console.error('Upload failed:', error);
+              return { 
+                success: false, 
+                error: error instanceof Error ? error.message : 'Unknown error during upload' 
+              };
             }
-            return result
           }}
           onReset={handleReset}
-          fileName={fileName}
         />
       ) : (
         <Tabs
@@ -187,11 +317,14 @@ export default function CyberHabitTracker() {
           />
 
           <TabContentWrapper>
-              {/* Checklist Tab */}
-              <TabsContent value="checklist">
+            {/* Checklist Tab */}
+            <TabsContent value="checklist">
                 <ChecklistTab
                   habitData={habitData}
                   habitStats={habitStats}
+                  habitMappings={habitMappings}
+                  categories={categories}
+                  tags={tags || []}
                   selectedWeekFromChart={selectedWeekFromChart}
                   setSelectedWeekFromChart={setSelectedWeekFromChart}
                   addCompletion={addCompletion}
@@ -199,7 +332,7 @@ export default function CyberHabitTracker() {
                   bulkComplete={bulkComplete}
                   getCategoryById={getCategoryById}
                   getTagById={getTagById}
-                />
+                  />
               </TabsContent>
 
               {/* Analytics Tab */}
@@ -290,18 +423,18 @@ export default function CyberHabitTracker() {
                   habitStats={habitStats}
                   getCategoryById={getCategoryById}
                   getTagById={getTagById}
-                  onImport={handleFileImport}
+                  onImport={handleImport}
                   onExport={handleExport}
                   onReset={handleReset}
                 />
               </TabsContent>
-
               <TabsContent value="system">
                 <SettingsTab activeTab={activeTab} setActiveTab={setActiveTab} onResetData={resetData} />
               </TabsContent>
           </TabContentWrapper>
         </Tabs>
-      )}
-    </MainLayout>
-  )
+        )}
+      </MainLayout>
+    </div>
+  );
 }

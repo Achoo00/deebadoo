@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Upload, Download } from "lucide-react"
-import { ImportExportManager } from "@/components/import-export-manager"
+import ImportExportManager from "@/components/import-export/components/ImportExportManager"
 import { Button } from "@/components/ui/button"
 import type { ImportExportTabProps } from "./types"
 

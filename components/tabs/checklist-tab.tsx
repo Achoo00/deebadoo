@@ -15,10 +15,27 @@ export function ChecklistTab({
   removeCompletion,
   bulkComplete,
   getCategoryById,
+  habitMappings = [],
+  categories = [],
+  tags = []
 }: ChecklistTabProps) {
+  // Debug logs for data flow
+  console.group('[ChecklistTab] Data Received');
+  console.log('Habit Data:', habitData);
+  console.log('Habit Stats:', habitStats);
+  console.log('Habit Mappings:', habitMappings);
+  console.log('Categories:', categories);
+  console.log('Tags:', tags);
+  console.groupEnd();
   // Convert habitStats to an array if it's not already
-  const habitStatsArray = Array.isArray(habitStats) ? habitStats : [habitStats]
+  const habitStatsArray = Array.isArray(habitStats) ? habitStats : [habitStats];
+  
+  // Log the processed habit stats array
+  console.log('[ChecklistTab] Processed Habit Stats Array:', habitStatsArray);
 
+  // Log when the component renders
+  console.log('[ChecklistTab] Rendering component');
+  
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-2">
@@ -38,8 +55,8 @@ export function ChecklistTab({
           <CardContent>
             <HabitCompletionInterface
               habitStats={habitStatsArray}
-              categories={[]}
-              habitMappings={[]}
+              categories={categories}
+              habitMappings={habitMappings}
               habitData={habitData}
               onAddCompletion={addCompletion}
               onRemoveCompletion={removeCompletion}
@@ -61,7 +78,7 @@ export function ChecklistTab({
               <WeeklyNavigation
                 habitStats={habitStatsArray}
                 habitData={habitData}
-                habitMappings={[]}
+                habitMappings={habitMappings}
                 onToggleCompletion={(habitName, date) => {
                   // Check if the habit is already completed on this date
                   const isCompleted = habitData[date]?.includes(habitName)

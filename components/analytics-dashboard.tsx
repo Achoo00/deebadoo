@@ -43,8 +43,7 @@ import {
   generateProductivityInsights,
   calculateExpectedVsActual,
 } from "@/lib/analytics"
-import type { HabitData, HabitStats, Category, HabitCategoryMapping } from "@/lib/types"
-import type { CategoryXP, HabitXPStats } from "@/lib/xp-system"
+import type { HabitData, HabitStats, Category, HabitCategoryMapping, CategoryXP, HabitXPStats } from "@/lib/types"
 
 interface AnalyticsDashboardProps {
   habitData: HabitData

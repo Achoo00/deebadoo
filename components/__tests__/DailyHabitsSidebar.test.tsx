@@ -11,7 +11,10 @@ describe('DailyHabitsSidebar', () => {
       />
     );
 
-    // Check for a key element in the component
-    expect(screen.getByText(/daily neural tasks/i)).toBeInTheDocument();
+    // Check for the card title
+    expect(screen.getByText("Today's Habits")).toBeInTheDocument();
+    
+    // Check for the empty state message
+    expect(screen.getByText("No habits scheduled for today.")).toBeInTheDocument();
   });
 });
