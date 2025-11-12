@@ -37,8 +37,9 @@ export function ChecklistTab({
   console.log('[ChecklistTab] Rendering component');
   
   return (
-    <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Left column - Habit Checklist */}
+      <div className="lg:col-span-2 space-y-6">
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
@@ -65,39 +66,15 @@ export function ChecklistTab({
             />
           </CardContent>
         </Card>
+      </div>
 
-        <div className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5" />
-                <span>Weekly Overview</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <WeeklyNavigation
-                habitStats={habitStatsArray}
-                habitData={habitData}
-                habitMappings={habitMappings}
-                onToggleCompletion={(habitName, date) => {
-                  // Check if the habit is already completed on this date
-                  const isCompleted = habitData[date]?.includes(habitName)
-                  if (isCompleted) {
-                    removeCompletion(habitName, date)
-                  } else {
-                    addCompletion(habitName, date)
-                  }
-                }}
-                selectedWeek={selectedWeekFromChart}
-              />
-              <HeatmapCalendar
-                habitData={habitData}
-                habitStats={habitStatsArray}
-                onDateSelect={(date) => setSelectedWeekFromChart(date)}
-              />
-            </CardContent>
-          </Card>
-        </div>
+      {/* Right column - Heatmap Calendar */}
+      <div className="lg:col-span-1">
+        <HeatmapCalendar
+          habitData={habitData}
+          habitStats={habitStatsArray}
+          onDateSelect={(date) => setSelectedWeekFromChart(date)}
+        />
       </div>
     </div>
   )

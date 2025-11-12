@@ -1,11 +1,23 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { BarChart2 } from "lucide-react"
+import { BarChart2, Calendar } from "lucide-react"
 import { WeeklyTrendChart } from "@/components/temporal-grid/weekly-trend-chart"
+import { WeeklyNavigation } from "@/components/temporal-grid/weekly-navigation"
+import { HeatmapCalendar } from "@/components/heatmap-calendar"
 import type { AnalyticsTabProps } from "./types"
 import { AnalyticsDashboard } from "@/components/analytics-dashboard"
-import type { HabitStats } from "@/lib/types"
+import type { HabitStats, HabitData, HabitCategoryMapping } from "@/lib/types"
+import { useState } from "react"
 
-export function AnalyticsTab({ habitData, habitStats, getCategoryById }: AnalyticsTabProps) {
+export function AnalyticsTab({ 
+  habitData, 
+  habitStats, 
+  getCategoryById, 
+  addCompletion, 
+  removeCompletion,
+  selectedWeekFromChart,
+  setSelectedWeekFromChart,
+  habitMappings = []
+}: AnalyticsTabProps) {
   // Ensure habitStats is always an array for the AnalyticsDashboard
   const habitStatsArray = Array.isArray(habitStats) ? habitStats : [habitStats];
   
@@ -34,13 +46,41 @@ export function AnalyticsTab({ habitData, habitStats, getCategoryById }: Analyti
 
       <Card>
         <CardHeader>
+          <CardTitle>Weekly Overview</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <WeeklyNavigation
+            habitStats={habitStatsArray}
+            habitData={habitData}
+            habitMappings={habitMappings}
+            onToggleCompletion={(habitName, date) => {
+              // Check if the habit is already completed on this date
+              const isCompleted = habitData[date]?.includes(habitName)
+              if (isCompleted) {
+                removeCompletion(habitName, date)
+              } else {
+                addCompletion(habitName, date)
+              }
+            }}
+            selectedWeek={selectedWeekFromChart}
+          />
+          <HeatmapCalendar
+            habitData={habitData}
+            habitStats={habitStatsArray}
+            onDateSelect={(date) => setSelectedWeekFromChart(date)}
+          />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Weekly Trends</CardTitle>
         </CardHeader>
         <CardContent>
           <WeeklyTrendChart
             habitStats={habitStatsArray}
             habitData={habitData}
-            habitMappings={[]}
+            habitMappings={habitMappings}
           />
         </CardContent>
       </Card>

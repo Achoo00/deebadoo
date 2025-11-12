@@ -334,6 +334,13 @@ export default function CyberHabitTracker() {
                   habitStats={habitStats}
                   getCategoryById={getCategoryById}
                   getTagById={getTagById}
+                  addCompletion={addCompletion}
+                  removeCompletion={removeCompletion}
+                  selectedWeekFromChart={selectedWeekFromChart}
+                  setSelectedWeekFromChart={setSelectedWeekFromChart}
+                  habitMappings={habitMappings}
+                  categories={categories}
+                  tags={tags}
                 />
               </TabsContent>
 

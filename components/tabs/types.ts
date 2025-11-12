@@ -58,7 +58,15 @@ export interface ChecklistTabProps extends BaseTabProps {
   tags: Tag[]
 }
 
-export interface AnalyticsTabProps extends BaseTabProps {}
+export interface AnalyticsTabProps extends BaseTabProps {
+  addCompletion: (habitId: string, date: string) => void
+  removeCompletion: (habitId: string, date: string) => void
+  selectedWeekFromChart: Date | null
+  setSelectedWeekFromChart: (date: Date | null) => void
+  habitMappings: HabitCategoryMapping[]
+  categories: Category[]
+  tags: Tag[]
+}
 
 export interface XPTabProps extends BaseTabProps {
   habitXPStats: HabitXPStats[]  // Import or define this type

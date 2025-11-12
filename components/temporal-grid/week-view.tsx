@@ -1,5 +1,5 @@
 "use client"
-import { useState, useEffect } from "react"
+import React, { useState, useMemo, useCallback, memo } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -27,28 +27,71 @@ export function WeekView({
 }: WeekViewProps) {
   const [isExpanded, setIsExpanded] = useState(false)
 
-  // Debug logs
-  useEffect(() => {
-    console.group('[WeekView] Debug Info')
-    console.log('Days:', days)
-    console.log('Habit Stats:', habitStats)
-    console.log('Habit Data:', habitData)
-    console.log('Habit Mappings:', habitMappings)
-    console.groupEnd()
-  }, [days, habitStats, habitData, habitMappings])
-  const getDayHabits = (dateString: string) => {
-    console.log(`[WeekView] Getting habits for ${dateString}:`, {
-      habitStats,
-      dateHabits: habitData[dateString] || []
-    })
-    return habitStats
-  }
+  // Memoize the habit completion check
+  const isHabitCompleted = useCallback((habitName: string, dateString: string) => {
+    return habitData[dateString]?.includes(habitName) || false
+  }, [habitData])
 
-  const isHabitCompleted = (habitName: string, dateString: string) => {
-    const completed = habitData[dateString]?.includes(habitName) || false
-    console.log(`[WeekView] Checking if '${habitName}' is completed on ${dateString}:`, completed)
-    return completed
-  }
+  // Memoize the day habits to prevent recalculation on every render
+  const dayHabitsMap = useMemo(() => {
+    const map = new Map<string, typeof habitStats>()
+    days.forEach(day => {
+      map.set(day.dateString, habitStats)
+    })
+    return map
+  }, [days, habitStats])
+
+  // Memoize the day cards to prevent unnecessary re-renders
+  const dayCards = useMemo(() => {
+    return days.map((day) => {
+      const dayHabits = dayHabitsMap.get(day.dateString) || []
+      const completedCount = dayHabits.filter(habit => 
+        isHabitCompleted(habit.habitName, day.dateString)
+      ).length
+      const totalCount = dayHabits.length
+      const completionRate = totalCount > 0 ? (completedCount / totalCount) * 100 : 0
+
+      return (
+        <Card
+          key={day.dateString}
+          className={`cyberpunk-card cursor-pointer transition-all hover:scale-105 ${
+            day.isToday ? "ring-2 ring-primary" : ""
+          }`}
+          onClick={() => onSelectDate?.(day.date)}
+        >
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm futuristic-font text-center">
+              <div className="text-xs text-muted-foreground">{format(day.date, "EEE")}</div>
+              <div className={`text-lg ${day.isToday ? "text-primary" : ""}`}>
+                {format(day.date, "d")}
+              </div>
+            </CardTitle>
+            {totalCount > 0 && (
+              <Badge
+                variant={completionRate === 100 ? "default" : "secondary"}
+                className="text-xs terminal-font mx-auto"
+              >
+                {completedCount}/{totalCount}
+              </Badge>
+            )}
+          </CardHeader>
+          <CardContent className="pt-0 space-y-1">
+            {(isExpanded ? dayHabits : dayHabits.slice(0, 3)).map((habit) => {
+              const completed = isHabitCompleted(habit.habitName, day.dateString)
+              return (
+                <HabitButton
+                  key={`${habit.habitName}-${day.dateString}`}
+                  habitName={habit.habitName}
+                  completed={completed}
+                  onToggle={() => onToggleCompletion(habit.habitName, day.dateString)}
+                />
+              )
+            })}
+          </CardContent>
+        </Card>
+      )
+    })
+  }, [days, dayHabitsMap, isExpanded, isHabitCompleted, onSelectDate, onToggleCompletion])
 
   return (
     <div>
@@ -58,67 +101,41 @@ export function WeekView({
         </Button>
       </div>
       <div className="grid grid-cols-7 gap-4">
-      {days.map((day) => {
-        const dayHabits = getDayHabits(day.dateString)
-        const completedCount = dayHabits.filter((habit) => isHabitCompleted(habit.habitName, day.dateString)).length
-        const totalCount = dayHabits.length
-        const completionRate = totalCount > 0 ? (completedCount / totalCount) * 100 : 0
-
-        return (
-          <Card
-            key={day.dateString}
-            className={`cyberpunk-card cursor-pointer transition-all hover:scale-105 ${
-              day.isToday ? "ring-2 ring-primary" : ""
-            }`}
-            onClick={() => onSelectDate?.(day.date)}
-          >
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm futuristic-font text-center">
-                <div className="text-xs text-muted-foreground">{format(day.date, "EEE")}</div>
-                <div className={`text-lg ${day.isToday ? "text-primary" : ""}`}>{format(day.date, "d")}</div>
-              </CardTitle>
-              {totalCount > 0 && (
-                <Badge
-                  variant={completionRate === 100 ? "default" : "secondary"}
-                  className="text-xs terminal-font mx-auto"
-                >
-                  {completedCount}/{totalCount}
-                </Badge>
-              )}
-            </CardHeader>
-            <CardContent className="pt-0 space-y-1">
-              {(isExpanded ? dayHabits : dayHabits.slice(0, 3)).map((habit) => {
-                const isCompleted = isHabitCompleted(habit.habitName, day.dateString)
-                return (
-                  <Button
-                    key={habit.habitName}
-                    variant="ghost"
-                    size="sm"
-                    className={`w-full justify-start text-xs p-1 h-auto ${
-                      isCompleted ? "text-primary" : "text-muted-foreground"
-                    }`}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onToggleCompletion(habit.habitName, day.dateString)
-                    }}
-                  >
-                    {isCompleted ? (
-                      <CheckCircle2 className="h-3 w-3 mr-1 text-primary" />
-                    ) : (
-                      <Circle className="h-3 w-3 mr-1" />
-                    )}
-                    <span className="truncate">{habit.habitName}</span>
-                  </Button>
-                )
-              })}
-              {!isExpanded && dayHabits.length > 3 && (
-                <div className="text-xs text-muted-foreground text-center">+{dayHabits.length - 3} more</div>
-              )}
-            </CardContent>
-          </Card>
-        )
-      })}
+        {dayCards}
       </div>
     </div>
   )
 }
+
+// Memoized HabitButton component to prevent unnecessary re-renders
+const HabitButton = React.memo(({ 
+  habitName, 
+  completed, 
+  onToggle 
+}: { 
+  habitName: string; 
+  completed: boolean; 
+  onToggle: () => void 
+}) => {
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className={`w-full justify-start text-xs p-1 h-auto ${
+        completed ? "text-primary" : "text-muted-foreground"
+      }`}
+      onClick={(e) => {
+        e.stopPropagation()
+        onToggle()
+      }}
+    >
+      {completed ? (
+        <CheckCircle2 className="h-4 w-4 mr-2 text-primary" />
+      ) : (
+        <Circle className="h-4 w-4 mr-2 text-muted-foreground" />
+      )}
+      <span className="truncate">{habitName}</span>
+    </Button>
+  )
+})
+HabitButton.displayName = 'HabitButton'
