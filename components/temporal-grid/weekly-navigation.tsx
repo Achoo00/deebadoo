@@ -26,6 +26,17 @@ export function WeeklyNavigation({
   const [currentWeek, setCurrentWeek] = useState(getCurrentWeekStart())
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
 
+  // Debug logs
+  useEffect(() => {
+    console.group('[WeeklyNavigation] Debug Info')
+    console.log('Incoming habitStats:', habitStats)
+    console.log('Incoming habitData:', habitData)
+    console.log('Incoming habitMappings:', habitMappings)
+    console.log('Current week:', currentWeek)
+    console.log('Selected week from props:', selectedWeek)
+    console.groupEnd()
+  }, [habitStats, habitData, habitMappings, currentWeek, selectedWeek])
+
   useEffect(() => {
     if (selectedWeek) {
       setCurrentWeek(selectedWeek)
@@ -34,6 +45,20 @@ export function WeeklyNavigation({
 
   const weekRange = getWeekRange(currentWeek)
   const days = getDaysInWeek(weekRange.start)
+  
+  // Log week range and days
+  console.log('[WeeklyNavigation] Week range:', weekRange)
+  console.log('[WeeklyNavigation] Days in week:', days)
+  
+  // Log habit data for the current week
+  const weekHabitData = days.reduce((acc, day) => {
+    if (habitData[day.dateString]) {
+      acc[day.dateString] = habitData[day.dateString]
+    }
+    return acc
+  }, {} as HabitData)
+  
+  console.log('[WeeklyNavigation] Habit data for current week:', weekHabitData)
 
   return (
     <div className="space-y-6">

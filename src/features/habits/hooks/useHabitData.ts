@@ -1,5 +1,6 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import type { HabitData, HabitStats, HabitConfiguration, Category, Tag } from '@/lib/types';
+import { calculateHabitStats } from '@/lib/habit-analytics';
 
 type UseHabitDataProps = {
   onConfigurationsLoad?: (config: {
@@ -22,6 +23,23 @@ export function useHabitData({ onConfigurationsLoad }: UseHabitDataProps = {}) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
+  
+  // Calculate stats whenever habitData changes
+  useEffect(() => {
+    if (Object.keys(habitData).length > 0) {
+      console.log('[useHabitData] Calculating stats for habit data');
+      try {
+        const stats = calculateHabitStats(habitData);
+        console.log('[useHabitData] Calculated stats:', stats);
+        setHabitStats(stats);
+      } catch (err) {
+        console.error('[useHabitData] Error calculating stats:', err);
+        setHabitStats([]);
+      }
+    } else {
+      setHabitStats([]);
+    }
+  }, [habitData]);
   
   // Debug logs after state initialization
   console.log('[useHabitData] State - habitData:', Object.keys(habitData).length, 'habits');

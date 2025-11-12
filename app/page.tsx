@@ -49,73 +49,65 @@ export default function CyberHabitTracker() {
         setIsFirstVisit(false);
       }
       
-      // Create a new state object to track updates
-      const updates: {
-        habitData?: Record<string, string[]>,
-        habitMappings?: HabitCategoryMapping[],
-        categories?: Category[],
-        tags?: Tag[]
-      } = {};
-
+      // Handle habit data
       if (mode === 'replace') {
         console.log('[handleImport] Replacing existing data');
         // Clear existing data if in replace mode
-        updates.habitData = {};
-        updates.habitMappings = [];
-      }
-
-      // Process and update state with the imported data
-      if (data.habitData) {
-        console.log('[handleImport] Updating habit data');
-        updates.habitData = {
-          ...(mode === 'merge' ? habitData : {}), // Only merge if mode is 'merge', otherwise start fresh
+        if (data.habitData) {
+          setHabitData(data.habitData);
+        } else {
+          setHabitData({});
+        }
+      } else if (data.habitData) {
+        console.log('[handleImport] Merging habit data');
+        // Merge with existing data if in merge mode
+        setHabitData(prev => ({
+          ...prev,
           ...data.habitData
-        };
+        }));
       }
 
+      // Handle habit mappings
       if (data.habitMappings) {
         console.log('[handleImport] Updating habit mappings');
-        updates.habitMappings = [
-          ...(mode === 'merge' ? habitMappings : []), // Only keep existing mappings if mode is 'merge'
-          ...data.habitMappings
-        ];
+        if (mode === 'replace') {
+          setHabitMappings([...data.habitMappings]);
+        } else {
+          setHabitMappings(prev => [
+            ...prev,
+            ...data.habitMappings!.filter(mapping => 
+              !prev.some(p => p.habitName === mapping.habitName && 
+                p.primaryCategoryId === mapping.primaryCategoryId)
+            )
+          ]);
+        }
       }
 
       // Update other states as needed (categories, tags, etc.)
       if (data.categories && data.categories.length > 0) {
         console.log('[handleImport] Categories found in import:', data.categories.length);
-        updates.categories = data.categories;
+        // Update categories if you have a categories state
       }
 
       if (data.tags && data.tags.length > 0) {
         console.log('[handleImport] Tags found in import:', data.tags.length);
-        updates.tags = data.tags;
+        // Update tags if you have a tags state
       }
 
-      // Apply all state updates
-      if (updates.habitData) {
-        setHabitData(updates.habitData);
-      }
-      
-      if (updates.habitMappings) {
-        setHabitMappings(updates.habitMappings);
-      }
-      
       // Log the updates for debugging
-      console.log('[handleImport] Applied updates:', {
-        habitData: updates.habitData ? Object.keys(updates.habitData).length : 0,
-        habitMappings: updates.habitMappings ? updates.habitMappings.length : 0,
-        categories: updates.categories ? updates.categories.length : 0,
-        tags: updates.tags ? updates.tags.length : 0
+      console.log('[handleImport] Import completed successfully', {
+        habitData: data.habitData ? Object.keys(data.habitData).length : 0,
+        habitMappings: data.habitMappings ? data.habitMappings.length : 0,
+        categories: data.categories ? data.categories.length : 0,
+        tags: data.tags ? data.tags.length : 0
       });
       
-      // No return value needed as per the type definition
     } catch (error) {
       console.error('[handleImport] Error during import:', error);
       // Re-throw to be handled by the ImportExportManager
       throw error;
     }
-  }, []);
+  }, [habitMappings]);
 
   const handleConfigurationsLoad = useCallback((config: { categories?: any[], tags?: any[], habitMappings?: any[] }) => {
     console.log('Configurations loaded:', {

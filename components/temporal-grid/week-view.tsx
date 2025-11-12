@@ -1,5 +1,5 @@
 "use client"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -26,12 +26,28 @@ export function WeekView({
   onSelectDate,
 }: WeekViewProps) {
   const [isExpanded, setIsExpanded] = useState(false)
+
+  // Debug logs
+  useEffect(() => {
+    console.group('[WeekView] Debug Info')
+    console.log('Days:', days)
+    console.log('Habit Stats:', habitStats)
+    console.log('Habit Data:', habitData)
+    console.log('Habit Mappings:', habitMappings)
+    console.groupEnd()
+  }, [days, habitStats, habitData, habitMappings])
   const getDayHabits = (dateString: string) => {
+    console.log(`[WeekView] Getting habits for ${dateString}:`, {
+      habitStats,
+      dateHabits: habitData[dateString] || []
+    })
     return habitStats
   }
 
   const isHabitCompleted = (habitName: string, dateString: string) => {
-    return habitData[dateString]?.includes(habitName) || false
+    const completed = habitData[dateString]?.includes(habitName) || false
+    console.log(`[WeekView] Checking if '${habitName}' is completed on ${dateString}:`, completed)
+    return completed
   }
 
   return (
