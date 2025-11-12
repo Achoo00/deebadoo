@@ -27,9 +27,24 @@ interface UseFileOperationsProps {
   setHabitMappings: React.Dispatch<React.SetStateAction<HabitCategoryMapping[]>>;
   habitData: Record<string, string[]>;
   habitMappings: HabitCategoryMapping[];
+  categories?: Category[];
+  tags?: Tag[];
+  habitStats?: HabitStats[];
 }
 
-export function useFileOperations({ processFile, resetData, success, onImport, setHabitData, setHabitMappings, habitData, habitMappings }: UseFileOperationsProps) {
+export function useFileOperations({ 
+  processFile, 
+  resetData, 
+  success, 
+  onImport, 
+  setHabitData, 
+  setHabitMappings, 
+  habitData, 
+  habitMappings, 
+  categories = [], 
+  tags = [], 
+  habitStats = [] 
+}: UseFileOperationsProps) {
   const { loadConfigurations } = useCategories();
   const [fileName, setFileName] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -146,27 +161,28 @@ export function useFileOperations({ processFile, resetData, success, onImport, s
 }, [setIsLoading, setError, processFile, loadConfigurations]);
 
   const handleExport = (): ImportExportData => {
-    // Get data from localStorage
-    const categories = JSON.parse(localStorage.getItem("categories") || "[]");
-    const tags = JSON.parse(localStorage.getItem("tags") || "[]");
-    const habitMappings = JSON.parse(localStorage.getItem("habitMappings") || "[]");
-    const habitData = JSON.parse(localStorage.getItem("habitData") || "{}");
-
-    // Transform habitData into the required format
+    // Use the data passed to the hook
+    const allHabitData = { ...habitData };
+    
+    // Get all unique habit names from habitData
     const habitNames = new Set<string>();
-    Object.values(habitData).forEach((habitsForDay: any) => {
+    Object.values(allHabitData).forEach((habitsForDay: string[]) => {
       if (Array.isArray(habitsForDay)) {
-        habitsForDay.forEach((habitName: string) => habitNames.add(habitName));
+        habitsForDay.forEach((habitName: string) => {
+          if (typeof habitName === 'string') {
+            habitNames.add(habitName);
+          }
+        });
       }
     });
 
     // Calculate total completions
-    const totalCompletions = Array.from(habitNames).reduce((sum, habitName) => {
-      return sum + Object.values(habitData).flat().filter(name => name === habitName).length;
+    const totalCompletions = Object.values(allHabitData).reduce((sum: number, habitsForDay: any) => {
+      return sum + (Array.isArray(habitsForDay) ? habitsForDay.length : 0);
     }, 0);
 
     // Get date range
-    const sortedDates = Object.keys(habitData).sort();
+    const sortedDates = Object.keys(allHabitData).filter(Boolean).sort();
     const startDate = sortedDates[0] || new Date().toISOString().split('T')[0];
     const endDate = sortedDates[sortedDates.length - 1] || new Date().toISOString().split('T')[0];
 
@@ -182,25 +198,25 @@ export function useFileOperations({ processFile, resetData, success, onImport, s
           end: endDate
         }
       },
-      habitData: { ...habitData },
+      habitData: allHabitData,
       categories: Array.isArray(categories) ? categories : [],
       tags: Array.isArray(tags) ? tags : [],
-      habitMappings: Array.isArray(habitMappings) ? habitMappings : [],
+      habitMappings: Array.isArray(habitMappings) ? [...habitMappings] : [],
       settings: {}
     };
 
     // Create a blob and download link
-    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `habit-tracker-export-${new Date().toISOString().split('T')[0]}.json`
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `habit-tracker-export-${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
     
-    return exportData
+    return exportData;
   }
 
   return {
