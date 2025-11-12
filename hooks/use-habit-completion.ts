@@ -1,3 +1,4 @@
+// hooks/use-habit-completion.ts
 "use client"
 
 import { useState, useCallback } from "react"
@@ -6,73 +7,81 @@ import type { HabitData } from "@/lib/types"
 
 export function useHabitCompletion(initialData: HabitData = {}) {
   const [habitData, setHabitData] = useState<HabitData>(initialData)
+  const [isUpdating, setIsUpdating] = useState<Record<string, boolean>>({})
 
-  const addCompletion = useCallback((habitName: string, date: string) => {
-    setHabitData((prev) => {
+  const toggleCompletion = useCallback(async (habitName: string, date: Date) => {
+    const dateStr = format(date, "yyyy-MM-dd")
+    const isCompleted = habitData[dateStr]?.includes(habitName)
+    const updateKey = `${habitName}-${dateStr}`
+    
+    // Optimistic update
+    setHabitData(prev => {
       const newData = { ...prev }
-      if (!newData[date]) {
-        newData[date] = []
+      if (!newData[dateStr]) {
+        newData[dateStr] = []
       }
-      if (!newData[date].includes(habitName)) {
-        newData[date] = [...newData[date], habitName]
+      
+      if (isCompleted) {
+        newData[dateStr] = newData[dateStr].filter(name => name !== habitName)
+        if (newData[dateStr].length === 0) {
+          delete newData[dateStr]
+        }
+      } else {
+        newData[dateStr] = [...newData[dateStr], habitName]
       }
       return newData
     })
-  }, [])
 
-  const removeCompletion = useCallback((habitName: string, date: string) => {
-    setHabitData((prev) => {
-      const newData = { ...prev }
-      if (newData[date]) {
-        newData[date] = newData[date].filter((name) => name !== habitName)
-        if (newData[date].length === 0) {
-          delete newData[date]
-        }
-      }
-      return newData
-    })
-  }, [])
+    setIsUpdating(prev => ({ ...prev, [updateKey]: true }))
 
-  const bulkComplete = useCallback((habitNames: string[], date: string) => {
-    setHabitData((prev) => {
-      const newData = { ...prev }
-      if (!newData[date]) {
-        newData[date] = []
-      }
-
-      habitNames.forEach((habitName) => {
-        if (!newData[date].includes(habitName)) {
-          newData[date] = [...newData[date], habitName]
-        }
+    try {
+      const response = await fetch('/api/habits/complete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ habitName, date: dateStr, completed: !isCompleted }),
       })
 
-      return newData
-    })
-  }, [])
+      if (!response.ok) throw new Error('Failed to update habit')
+      
+    } catch (error) {
+      // Revert on error
+      setHabitData(prev => {
+        const newData = { ...prev }
+        if (isCompleted) {
+          newData[dateStr] = [...(newData[dateStr] || []), habitName]
+        } else {
+          newData[dateStr] = (newData[dateStr] || []).filter(name => name !== habitName)
+          if (newData[dateStr].length === 0) {
+            delete newData[dateStr]
+          }
+        }
+        return newData
+      })
+      throw error
+    } finally {
+      setIsUpdating(prev => {
+        const newState = { ...prev }
+        delete newState[updateKey]
+        return newState
+      })
+    }
+  }, [habitData])
 
-  const getCompletionsForDate = useCallback(
-    (date: Date): string[] => {
-      const dateStr = format(date, "yyyy-MM-dd")
-      return habitData[dateStr] || []
-    },
-    [habitData],
-  )
+  const isHabitCompletedOnDate = useCallback((habitName: string, date: Date): boolean => {
+    const dateStr = format(date, "yyyy-MM-dd")
+    return habitData[dateStr]?.includes(habitName) || false
+  }, [habitData])
 
-  const isHabitCompletedOnDate = useCallback(
-    (habitName: string, date: Date): boolean => {
-      const dateStr = format(date, "yyyy-MM-dd")
-      return habitData[dateStr]?.includes(habitName) || false
-    },
-    [habitData],
-  )
+  const isUpdatingHabit = useCallback((habitName: string, date: Date): boolean => {
+    const dateStr = format(date, "yyyy-MM-dd")
+    return !!isUpdating[`${habitName}-${dateStr}`]
+  }, [isUpdating])
 
   return {
     habitData,
-    addCompletion,
-    removeCompletion,
-    bulkComplete,
-    getCompletionsForDate,
+    toggleCompletion,
     isHabitCompletedOnDate,
-    setHabitData,
+    isUpdatingHabit,
+    setHabitData
   }
 }
