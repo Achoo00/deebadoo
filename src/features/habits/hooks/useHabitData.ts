@@ -1,6 +1,7 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import type { HabitData, HabitStats, HabitConfiguration, Category, Tag } from '@/lib/types';
 import { calculateHabitStats } from '@/lib/habit-analytics';
+import { habitRepository } from '@/src/data/habitRepository';
 
 type UseHabitDataProps = {
   onConfigurationsLoad?: (config: {
@@ -23,7 +24,44 @@ export function useHabitData({ onConfigurationsLoad }: UseHabitDataProps = {}) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
-  
+  const [isInitialized, setIsInitialized] = useState(false);
+
+  // Initial load from repository
+  useEffect(() => {
+    if (!isInitialized) {
+      console.log('[useHabitData] Initializing data from repository');
+      try {
+        const savedData = habitRepository.getAll();
+        const savedFileName = habitRepository.getFileName();
+
+        if (Object.keys(savedData).length > 0) {
+          setHabitData(savedData);
+          if (savedFileName) {
+            setFileName(savedFileName);
+          }
+        }
+      } catch (err) {
+        console.error('[useHabitData] Failed to load initial data:', err);
+      } finally {
+        setIsInitialized(true);
+      }
+    }
+  }, [isInitialized]);
+
+  // Save to repository whenever habitData changes
+  useEffect(() => {
+    if (isInitialized) {
+      try {
+        habitRepository.save(habitData);
+        if (fileName) {
+          habitRepository.saveFileName(fileName);
+        }
+      } catch (err) {
+        console.error('[useHabitData] Failed to save data:', err);
+      }
+    }
+  }, [habitData, fileName, isInitialized]);
+
   // Calculate stats whenever habitData changes
   useEffect(() => {
     if (Object.keys(habitData).length > 0) {
@@ -40,7 +78,7 @@ export function useHabitData({ onConfigurationsLoad }: UseHabitDataProps = {}) {
       setHabitStats([]);
     }
   }, [habitData]);
-  
+
   // Debug logs after state initialization
   console.log('[useHabitData] State - habitData:', Object.keys(habitData).length, 'habits');
   console.log('[useHabitData] State - habitStats:', habitStats.length, 'stats');
@@ -49,10 +87,10 @@ export function useHabitData({ onConfigurationsLoad }: UseHabitDataProps = {}) {
     try {
       setIsLoading(true);
       setError(null);
-      
+
       const content = await file.text();
       const data = JSON.parse(content);
-      
+
       // Process habits data
       const habitsData: HabitData = {};
       if (data.habits) {
@@ -60,15 +98,15 @@ export function useHabitData({ onConfigurationsLoad }: UseHabitDataProps = {}) {
           habitsData[habit.name] = habit.completions || [];
         });
       }
-      
+
       // Process stats
       const statsData = data.stats || [];
-      
+
       // Update state in a single batch
       setHabitData(habitsData);
       setHabitStats(statsData);
       setFileName(file.name);
-      
+
       // Call the callback if provided with the expected format
       if (onConfigurationsLoad) {
         onConfigurationsLoad({
@@ -77,7 +115,7 @@ export function useHabitData({ onConfigurationsLoad }: UseHabitDataProps = {}) {
           tags: data.tags || []
         });
       }
-      
+
       // Log the processed data for debugging
       console.log('[useHabitData] Processed data:', {
         habits: Object.keys(habitsData),
@@ -85,7 +123,7 @@ export function useHabitData({ onConfigurationsLoad }: UseHabitDataProps = {}) {
         categories: data.categories?.length || 0,
         tags: data.tags?.length || 0
       });
-      
+
       return {
         success: true,
         data: {
@@ -109,6 +147,7 @@ export function useHabitData({ onConfigurationsLoad }: UseHabitDataProps = {}) {
     setHabitStats([]);
     setFileName(null);
     setError(null);
+    habitRepository.clear();
     return { success: true };
   }, []);
 
@@ -165,7 +204,7 @@ export function useHabitData({ onConfigurationsLoad }: UseHabitDataProps = {}) {
     setHabitData(prev => {
       const newData: HabitData = {};
       for (const date in prev) {
-        newData[date] = prev[date].map(habitName => 
+        newData[date] = prev[date].map(habitName =>
           habitName === oldName ? newName : habitName
         );
       }
