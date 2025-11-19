@@ -5,6 +5,7 @@ import { HabitCompletionInterface } from "@/components/habit-completion-interfac
 import { WeeklyNavigation } from "@/components/temporal-grid/weekly-navigation"
 import { HeatmapCalendar } from "@/components/heatmap-calendar"
 import type { ChecklistTabProps } from "./types"
+import { DailyHabitsSidebar } from "@/components/habits/daily-habits-sidebar"
 
 export function ChecklistTab({
   habitData,
@@ -29,13 +30,13 @@ export function ChecklistTab({
   console.groupEnd();
   // Convert habitStats to an array if it's not already
   const habitStatsArray = Array.isArray(habitStats) ? habitStats : [habitStats];
-  
+
   // Log the processed habit stats array
   console.log('[ChecklistTab] Processed Habit Stats Array:', habitStatsArray);
 
   // Log when the component renders
   console.log('[ChecklistTab] Rendering component');
-  
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* Left column - Habit Checklist */}
@@ -68,8 +69,12 @@ export function ChecklistTab({
         </Card>
       </div>
 
-      {/* Right column - Heatmap Calendar */}
-      <div className="lg:col-span-1">
+      {/* Right column - Sidebar & Heatmap */}
+      <div className="lg:col-span-1 space-y-6">
+        <DailyHabitsSidebar
+          habitData={habitData}
+          habitMappings={habitMappings}
+        />
         <HeatmapCalendar
           habitData={habitData}
           habitStats={habitStatsArray}

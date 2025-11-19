@@ -4,30 +4,7 @@ import { useState, useCallback, useEffect } from "react"
 import { DEFAULT_CATEGORIES, DEFAULT_TAGS } from "@/lib/default-categories"
 import { PREDEFINED_TAGS } from "@/lib/types"
 import type { Category, Tag, HabitCategoryMapping, FilterOptions } from "@/lib/types"
-
-const STORAGE_KEYS = {
-  CATEGORIES: "habit-tracker-categories",
-  TAGS: "habit-tracker-tags",
-  HABIT_MAPPINGS: "habit-tracker-habit-mappings",
-}
-
-const saveToLocalStorage = (key: string, data: any) => {
-  try {
-    localStorage.setItem(key, JSON.stringify(data))
-  } catch (error) {
-    console.error("Failed to save to localStorage:", error)
-  }
-}
-
-const loadFromLocalStorage = (key: string) => {
-  try {
-    const item = localStorage.getItem(key)
-    return item ? JSON.parse(item) : null
-  } catch (error) {
-    console.error("Failed to load from localStorage:", error)
-    return null
-  }
-}
+import { habitRepository } from "@/src/data/habitRepository"
 
 export function useCategories() {
   const [categories, setCategories] = useState<Category[]>(DEFAULT_CATEGORIES)
@@ -41,24 +18,28 @@ export function useCategories() {
   })
 
   useEffect(() => {
-    const savedCategories = loadFromLocalStorage(STORAGE_KEYS.CATEGORIES)
-    const savedTags = loadFromLocalStorage(STORAGE_KEYS.TAGS)
-    const savedHabitMappings = loadFromLocalStorage(STORAGE_KEYS.HABIT_MAPPINGS)
+    try {
+      const savedCategories = habitRepository.getCategories()
+      const savedTags = habitRepository.getTags()
+      const savedHabitMappings = habitRepository.getMappings()
 
-    if (savedCategories) {
-      setCategories(savedCategories)
-    }
+      if (savedCategories && savedCategories.length > 0) {
+        setCategories(savedCategories)
+      }
 
-    if (savedTags) {
-      setTags(savedTags)
-    } else {
-      // Initialize with default tags if none saved
-      setTags(DEFAULT_TAGS)
-    }
+      if (savedTags && savedTags.length > 0) {
+        setTags(savedTags)
+      } else {
+        // Initialize with default tags if none saved
+        setTags(DEFAULT_TAGS)
+      }
 
-    if (savedHabitMappings) {
-      setHabitMappings(savedHabitMappings)
-      console.log("[v0] Loaded habit mappings from localStorage:", savedHabitMappings)
+      if (savedHabitMappings && savedHabitMappings.length > 0) {
+        setHabitMappings(savedHabitMappings)
+        console.log("[v0] Loaded habit mappings from localStorage:", savedHabitMappings)
+      }
+    } catch (error) {
+      console.error("Failed to load categories/tags/mappings:", error)
     }
   }, [])
 
@@ -71,10 +52,14 @@ export function useCategories() {
           id: `predefined-${predefinedTag.name.toLowerCase().replace(/[^a-z0-9]/g, "-")}`,
         }),
       )
-      const updatedTags = [...prevTags, ...newTags]
 
-      saveToLocalStorage(STORAGE_KEYS.TAGS, updatedTags)
-      return updatedTags
+      if (newTags.length > 0) {
+        const updatedTags = [...prevTags, ...newTags]
+        habitRepository.saveTags(updatedTags)
+        return updatedTags
+      }
+
+      return prevTags
     })
   }, [])
 
@@ -85,7 +70,7 @@ export function useCategories() {
     }
     setCategories((prev) => {
       const updated = [...prev, newCategory]
-      saveToLocalStorage(STORAGE_KEYS.CATEGORIES, updated)
+      habitRepository.saveCategories(updated)
       return updated
     })
     return newCategory.id
@@ -94,7 +79,7 @@ export function useCategories() {
   const updateCategory = useCallback((id: string, updates: Partial<Category>) => {
     setCategories((prev) => {
       const updated = prev.map((cat) => (cat.id === id ? { ...cat, ...updates } : cat))
-      saveToLocalStorage(STORAGE_KEYS.CATEGORIES, updated)
+      habitRepository.saveCategories(updated)
       return updated
     })
   }, [])
@@ -102,7 +87,7 @@ export function useCategories() {
   const deleteCategory = useCallback((id: string) => {
     setCategories((prev) => {
       const updated = prev.filter((cat) => cat.id !== id)
-      saveToLocalStorage(STORAGE_KEYS.CATEGORIES, updated)
+      habitRepository.saveCategories(updated)
       return updated
     })
     // Remove category from habit mappings
@@ -112,7 +97,7 @@ export function useCategories() {
         categoryIds: mapping.categoryIds.filter((catId) => catId !== id),
         primaryCategoryId: mapping.primaryCategoryId === id ? undefined : mapping.primaryCategoryId,
       }))
-      saveToLocalStorage(STORAGE_KEYS.HABIT_MAPPINGS, updated)
+      habitRepository.saveMappings(updated)
       return updated
     })
   }, [])
@@ -124,7 +109,7 @@ export function useCategories() {
     }
     setTags((prev) => {
       const updated = [...prev, newTag]
-      saveToLocalStorage(STORAGE_KEYS.TAGS, updated)
+      habitRepository.saveTags(updated)
       return updated
     })
     return newTag.id
@@ -133,7 +118,7 @@ export function useCategories() {
   const updateTag = useCallback((id: string, updates: Partial<Tag>) => {
     setTags((prev) => {
       const updated = prev.map((tag) => (tag.id === id ? { ...tag, ...updates } : tag))
-      saveToLocalStorage(STORAGE_KEYS.TAGS, updated)
+      habitRepository.saveTags(updated)
       return updated
     })
   }, [])
@@ -141,7 +126,7 @@ export function useCategories() {
   const deleteTag = useCallback((id: string) => {
     setTags((prev) => {
       const updated = prev.filter((tag) => tag.id !== id)
-      saveToLocalStorage(STORAGE_KEYS.TAGS, updated)
+      habitRepository.saveTags(updated)
       return updated
     })
     // Remove tag from habit mappings
@@ -150,7 +135,7 @@ export function useCategories() {
         ...mapping,
         tags: mapping.tags.filter((tagId) => tagId !== id),
       }))
-      saveToLocalStorage(STORAGE_KEYS.HABIT_MAPPINGS, updated)
+      habitRepository.saveMappings(updated)
       return updated
     })
   }, [])
@@ -174,7 +159,7 @@ export function useCategories() {
         updated = [...prev, newMapping]
       }
 
-      saveToLocalStorage(STORAGE_KEYS.HABIT_MAPPINGS, updated)
+      habitRepository.saveMappings(updated)
       console.log("[v0] Saved habit mapping for", habitName, ":", mapping)
       return updated
     })
@@ -224,7 +209,7 @@ export function useCategories() {
     }
     setHabitMappings((prev) => {
       const updated = [...prev, newMapping]
-      saveToLocalStorage(STORAGE_KEYS.HABIT_MAPPINGS, updated)
+      habitRepository.saveMappings(updated)
       return updated
     })
   }, [])
@@ -232,7 +217,7 @@ export function useCategories() {
   const removeHabitMapping = useCallback((habitName: string) => {
     setHabitMappings((prev) => {
       const updated = prev.filter((mapping) => mapping.habitName !== habitName)
-      saveToLocalStorage(STORAGE_KEYS.HABIT_MAPPINGS, updated)
+      habitRepository.saveMappings(updated)
       return updated
     })
   }, [])
@@ -244,14 +229,14 @@ export function useCategories() {
         const updated = prev.map((mapping) =>
           mapping.habitName === oldName ? { ...mapping, habitName: newNameOrMapping } : mapping,
         )
-        saveToLocalStorage(STORAGE_KEYS.HABIT_MAPPINGS, updated)
+        habitRepository.saveMappings(updated)
         return updated
       } else {
         // Handle mapping update case
         const updated = prev.map((mapping) =>
           mapping.habitName === oldName ? { ...mapping, ...newNameOrMapping } : mapping,
         )
-        saveToLocalStorage(STORAGE_KEYS.HABIT_MAPPINGS, updated)
+        habitRepository.saveMappings(updated)
         return updated
       }
     })
@@ -261,17 +246,17 @@ export function useCategories() {
     (data: { categories?: Category[]; tags?: Tag[]; habitMappings?: HabitCategoryMapping[] }) => {
       if (data.categories) {
         setCategories(data.categories)
-        saveToLocalStorage(STORAGE_KEYS.CATEGORIES, data.categories)
+        habitRepository.saveCategories(data.categories)
       }
 
       if (data.tags) {
         setTags(data.tags)
-        saveToLocalStorage(STORAGE_KEYS.TAGS, data.tags)
+        habitRepository.saveTags(data.tags)
       }
 
       if (data.habitMappings) {
         setHabitMappings(data.habitMappings)
-        saveToLocalStorage(STORAGE_KEYS.HABIT_MAPPINGS, data.habitMappings)
+        habitRepository.saveMappings(data.habitMappings)
         console.log("[v0] Loaded habit mappings from import:", data.habitMappings)
       }
     },

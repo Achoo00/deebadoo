@@ -6,7 +6,7 @@ const STORAGE_KEYS = {
   HABIT_DATA: "habit-tracker-data",
   CATEGORIES: "categories",
   TAGS: "tags",
-  MAPPINGS: "mappings",
+  MAPPINGS: "habit-mappings",
   FILE_NAME: "habit-tracker-filename",
 } as const
 
@@ -73,13 +73,20 @@ export const habitRepository = {
     if (!categories) return []
 
     const result = CategorySchema.array().safeParse(categories)
-    return result.success ? result.data : []
+    if (!result.success) {
+      console.error("[habitRepository] Validation failed for categories:", result.error)
+      return categories.filter(c => CategorySchema.safeParse(c).success)
+    }
+    return result.data
   },
 
   saveCategories(categories: Category[]): void {
     const result = CategorySchema.array().safeParse(categories)
     if (!result.success) {
-      throw new Error(`Invalid categories: ${result.error.message}`)
+      console.error("[habitRepository] Validation failed during save categories:", result.error)
+      const validCategories = categories.filter(c => CategorySchema.safeParse(c).success)
+      storage.set(STORAGE_KEYS.CATEGORIES, validCategories)
+      return
     }
     storage.set(STORAGE_KEYS.CATEGORIES, categories)
   },
@@ -89,13 +96,20 @@ export const habitRepository = {
     if (!tags) return []
 
     const result = TagSchema.array().safeParse(tags)
-    return result.success ? result.data : []
+    if (!result.success) {
+      console.error("[habitRepository] Validation failed for tags:", result.error)
+      return tags.filter(t => TagSchema.safeParse(t).success)
+    }
+    return result.data
   },
 
   saveTags(tags: Tag[]): void {
     const result = TagSchema.array().safeParse(tags)
     if (!result.success) {
-      throw new Error(`Invalid tags: ${result.error.message}`)
+      console.error("[habitRepository] Validation failed during save tags:", result.error)
+      const validTags = tags.filter(t => TagSchema.safeParse(t).success)
+      storage.set(STORAGE_KEYS.TAGS, validTags)
+      return
     }
     storage.set(STORAGE_KEYS.TAGS, tags)
   },
@@ -105,13 +119,32 @@ export const habitRepository = {
     if (!mappings) return []
 
     const result = HabitCategoryMappingSchema.array().safeParse(mappings)
-    return result.success ? result.data : []
+    if (!result.success) {
+      console.error("[habitRepository] Validation failed for mappings:", result.error)
+      // Try to salvage valid mappings
+      const validMappings = mappings.filter(m => {
+        const singleResult = HabitCategoryMappingSchema.safeParse(m)
+        if (!singleResult.success) {
+          console.warn("[habitRepository] Invalid mapping found and skipped:", m, singleResult.error)
+        }
+        return singleResult.success
+      })
+      return validMappings
+    }
+    return result.data
   },
 
   saveMappings(mappings: HabitCategoryMapping[]): void {
     const result = HabitCategoryMappingSchema.array().safeParse(mappings)
     if (!result.success) {
-      throw new Error(`Invalid mappings: ${result.error.message}`)
+      console.error("[habitRepository] Validation failed during save:", result.error)
+      // Filter and save only valid mappings
+      const validMappings = mappings.filter(m => {
+        const singleResult = HabitCategoryMappingSchema.safeParse(m)
+        return singleResult.success
+      })
+      storage.set(STORAGE_KEYS.MAPPINGS, validMappings)
+      return
     }
     storage.set(STORAGE_KEYS.MAPPINGS, mappings)
   },
