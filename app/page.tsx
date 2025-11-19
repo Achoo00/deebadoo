@@ -4,13 +4,13 @@ import { useState, useEffect, useCallback } from "react"
 import type { HabitData, HabitCategoryMapping, Category, Tag } from "@/lib/types"
 import type { ImportExportData, ImportMode } from "@/components/import-export/types"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
+import { format } from "date-fns"
 
 // Hooks
 import { useHabitData } from "@/src/features/habits/hooks/useHabitData"
 import { useCategories } from "@/hooks/use-categories"
 import { useXPSystem } from "@/hooks/use-xp-system"
 import { useFileOperations } from "@/hooks/use-file-operations"
-import { useHabitOperations } from "@/src/features/habits/hooks/useHabitOperations"
 
 // Components
 import { TerminalInterface } from "@/components/terminal-interface"
@@ -186,7 +186,7 @@ export default function CyberHabitTracker() {
     habitMappings
   });
 
-  const { handleAddHabit, handleRemoveHabit, handleEditHabitName } = useHabitOperations();
+
 
   const hasHabitData = habitStats && habitStats.length > 0;
 
@@ -204,6 +204,30 @@ export default function CyberHabitTracker() {
   const handleReset = () => {
     resetData()
   }
+
+  const handleRenameHabit = useCallback((oldName: string, newName: string) => {
+    // Update data
+    editHabitName(oldName, newName)
+    // Update mapping
+    editHabitMapping(oldName, newName)
+  }, [editHabitName, editHabitMapping])
+
+  const handleAddHabit = useCallback((habitName: string, configuration: Partial<HabitCategoryMapping>) => {
+    // Add completion for today to initialize the habit in data
+    const today = format(new Date(), 'yyyy-MM-dd')
+    addCompletion(habitName, today)
+
+    // Add mapping
+    addHabitMapping(habitName, configuration)
+  }, [addCompletion, addHabitMapping])
+
+  const handleRemoveHabit = useCallback((habitName: string) => {
+    // Remove from data
+    removeHabit(habitName)
+
+    // Remove mapping
+    removeHabitMapping(habitName)
+  }, [removeHabit, removeHabitMapping])
 
   // Update isFirstVisit when habit data is loaded
   useEffect(() => {
@@ -320,7 +344,7 @@ export default function CyberHabitTracker() {
                 getTagById={getTagById}
                 addHabit={handleAddHabit}
                 removeHabit={handleRemoveHabit}
-                editHabitName={handleEditHabitName}
+                editHabitName={handleRenameHabit}
               />
             </TabsContent>
 
@@ -359,7 +383,7 @@ export default function CyberHabitTracker() {
                 getTagById={getTagById}
                 addHabit={handleAddHabit}
                 removeHabit={handleRemoveHabit}
-                editHabitName={handleEditHabitName}
+                editHabitName={handleRenameHabit}
               />
             </TabsContent>
 
