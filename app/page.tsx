@@ -35,7 +35,66 @@ export default function CyberHabitTracker() {
   const [activeTab, setActiveTab] = useState("checklist")
   const [selectedWeekFromChart, setSelectedWeekFromChart] = useState<Date | null>(null)
   const [hasInitialized, setHasInitialized] = useState(false)
-  const [habitMappings, setHabitMappings] = useState<HabitCategoryMapping[]>([])
+
+  const handleConfigurationsLoad = useCallback((config: { categories?: any[], tags?: any[], habitMappings?: any[] }) => {
+    console.log('Configurations loaded:', {
+      categories: config.categories?.length,
+      tags: config.tags?.length,
+      habitMappings: config.habitMappings?.length
+    })
+
+    // Update categories if they exist in the config
+    if (config.categories) {
+      // Handle categories update if needed
+    }
+
+    // Update tags if they exist in the config
+    if (config.tags) {
+      // Handle tags update if needed
+    }
+
+    // Update habit mappings if they exist in the config
+    if (config.habitMappings) {
+      loadConfigurations({ habitMappings: config.habitMappings });
+    }
+  }, [])
+
+  const {
+    habitData = {},
+    habitStats = [],
+    isLoading,
+    error,
+    processFile,
+    addHabit,
+    removeHabit,
+    editHabitName,
+    addCompletion,
+    removeCompletion,
+    bulkComplete,
+    resetData,
+    setHabitData,
+  } = useHabitData({
+    onConfigurationsLoad: handleConfigurationsLoad
+  })
+
+  const {
+    categories,
+    tags,
+    habitMappings,
+    addCategory,
+    updateCategory,
+    deleteCategory,
+    addTag,
+    updateTag,
+    deleteTag,
+    updateHabitMapping,
+    addHabitMapping,
+    removeHabitMapping,
+    editHabitMapping,
+    loadConfigurations,
+    getCategoryById,
+    getTagById,
+  } = useCategories()
 
   // Handle file import - properly typed to match ImportExportManager's expectations
   const handleImport = useCallback(async (data: ImportExportData, mode: ImportMode): Promise<void> => {
@@ -65,20 +124,11 @@ export default function CyberHabitTracker() {
         }));
       }
 
-      // Handle habit mappings
+      // Handle habit mappings - delegate to useCategories hook
       if (data.habitMappings) {
         console.log('[handleImport] Updating habit mappings');
-        if (mode === 'replace') {
-          setHabitMappings([...data.habitMappings]);
-        } else {
-          setHabitMappings(prev => [
-            ...prev,
-            ...data.habitMappings!.filter(mapping =>
-              !prev.some(p => p.habitName === mapping.habitName &&
-                p.primaryCategoryId === mapping.primaryCategoryId)
-            )
-          ]);
-        }
+        // Use loadConfigurations from useCategories to properly save mappings
+        loadConfigurations({ habitMappings: data.habitMappings });
       }
 
       // Update other states as needed (categories, tags, etc.)
@@ -105,66 +155,7 @@ export default function CyberHabitTracker() {
       // Re-throw to be handled by the ImportExportManager
       throw error;
     }
-  }, [habitMappings]);
-
-  const handleConfigurationsLoad = useCallback((config: { categories?: any[], tags?: any[], habitMappings?: any[] }) => {
-    console.log('Configurations loaded:', {
-      categories: config.categories?.length,
-      tags: config.tags?.length,
-      habitMappings: config.habitMappings?.length
-    })
-
-    // Update categories if they exist in the config
-    if (config.categories) {
-      // Handle categories update if needed
-    }
-
-    // Update tags if they exist in the config
-    if (config.tags) {
-      // Handle tags update if needed
-    }
-
-    // Update habit mappings if they exist in the config
-    if (config.habitMappings) {
-      setHabitMappings(config.habitMappings);
-    }
-  }, [])
-
-  const {
-    habitData = {},
-    habitStats = [],
-    isLoading,
-    error,
-    processFile,
-    addHabit,
-    removeHabit,
-    editHabitName,
-    addCompletion,
-    removeCompletion,
-    bulkComplete,
-    resetData,
-    setHabitData,
-  } = useHabitData({
-    onConfigurationsLoad: handleConfigurationsLoad
-  })
-
-  const {
-    categories,
-    tags,
-    habitMappings: categoryHabitMappings,
-    addCategory,
-    updateCategory,
-    deleteCategory,
-    addTag,
-    updateTag,
-    deleteTag,
-    updateHabitMapping,
-    addHabitMapping,
-    removeHabitMapping,
-    editHabitMapping,
-    getCategoryById,
-    getTagById,
-  } = useCategories()
+  }, [loadConfigurations])
 
   const { habitXPStats, categoryXPStats, totalXP, overallLevel, levelUpNotifications, dismissLevelUpNotification } =
     useXPSystem(habitData, habitStats, habitMappings, categories)
@@ -181,7 +172,15 @@ export default function CyberHabitTracker() {
     success: true,
     onImport: handleImport,
     setHabitData,
-    setHabitMappings,
+    setHabitMappings: (value) => {
+      // Handle both direct value and updater function
+      if (typeof value === 'function') {
+        const updatedMappings = value(habitMappings);
+        loadConfigurations({ habitMappings: updatedMappings });
+      } else {
+        loadConfigurations({ habitMappings: value });
+      }
+    },
     habitData,
     habitMappings
   });
