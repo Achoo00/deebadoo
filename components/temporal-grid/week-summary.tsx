@@ -1,6 +1,8 @@
 "use client"
 
 import React from "react"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { TrendingUp, TrendingDown, Minus, Target, Zap } from "lucide-react"
@@ -60,23 +62,52 @@ export function WeekSummary({ days, habitStats, habitData, habitMappings }: Week
     return streak
   }, [days, weekStats])
 
+  const getWeeklyStatus = (totalCompleted: number) => {
+    if (totalCompleted >= 35) return { label: "Excellent", color: "text-green-500" }
+    if (totalCompleted >= 26) return { label: "Good", color: "text-cyan-500" }
+    if (totalCompleted >= 21) return { label: "Average", color: "text-yellow-500" }
+    return { label: "Poor", color: "text-red-500" }
+  }
+
+  const status = getWeeklyStatus(weekStats.totalCompleted)
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-      <Card className="cyberpunk-card">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm futuristic-font text-primary flex items-center">
-            <Target className="h-4 w-4 mr-2" />
-            Completion Rate
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold mb-2">{weekStats.completionRate.toFixed(1)}%</div>
-          <Progress value={weekStats.completionRate} className="h-2" />
-          <div className="text-xs text-muted-foreground mt-1 terminal-font">
-            {weekStats.totalCompleted}/{weekStats.totalExpected} tasks
-          </div>
-        </CardContent>
-      </Card>
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Card className="cyberpunk-card cursor-help">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm futuristic-font text-primary flex items-center">
+                  <Target className="h-4 w-4 mr-2" />
+                  Completion Rate
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold mb-2">{weekStats.completionRate.toFixed(1)}%</div>
+                <Progress value={weekStats.completionRate} className="h-2" />
+                <div className="flex justify-between items-center mt-1">
+                  <div className="text-xs text-muted-foreground terminal-font">
+                    {weekStats.totalCompleted}/{weekStats.totalExpected} tasks
+                  </div>
+                  <div className={`text-xs font-bold ${status.color}`}>
+                    {status.label}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TooltipTrigger>
+          <TooltipContent>
+            <div className="text-xs space-y-1">
+              <p className="font-bold mb-1">Weekly Status:</p>
+              <p className="text-green-500">Excellent: 35+</p>
+              <p className="text-cyan-500">Good: 26 - 34</p>
+              <p className="text-yellow-500">Average: 21 - 25</p>
+              <p className="text-red-500">Poor: &lt; 20</p>
+            </div>
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
 
       <Card className="cyberpunk-card">
         <CardHeader className="pb-2">
