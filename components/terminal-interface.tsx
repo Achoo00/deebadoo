@@ -38,7 +38,7 @@ export function TerminalInterface({ onFileProcessed, onReset, fileName }: Termin
 
     const typeCommand = () => {
       const currentCommand = terminalCommands[currentCommandIndex];
-      
+
       if (isDeleting) {
         setTerminalText(currentCommand.substring(0, currentCharIndex - 1));
         currentCharIndex--;
@@ -75,13 +75,13 @@ export function TerminalInterface({ onFileProcessed, onReset, fileName }: Termin
 
     try {
       const result = await onFileProcessed(event);
-      
+
       if (result.success) {
-        setUploadStatus({ 
-          type: 'success', 
-          message: `Successfully uploaded ${file.name}` 
+        setUploadStatus({
+          type: 'success',
+          message: `Successfully uploaded ${file.name}`
         });
-        
+
         // Clear success message after 3 seconds
         setTimeout(() => {
           setUploadStatus(prev => prev.type === 'success' ? { type: 'idle', message: '' } : prev);
@@ -92,9 +92,9 @@ export function TerminalInterface({ onFileProcessed, onReset, fileName }: Termin
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred';
       console.error('File upload error:', error);
-      setUploadStatus({ 
-        type: 'error', 
-        message: `Error: ${errorMessage}` 
+      setUploadStatus({
+        type: 'error',
+        message: `Error: ${errorMessage}`
       });
     } finally {
       // Reset the input value to allow selecting the same file again
@@ -107,12 +107,12 @@ export function TerminalInterface({ onFileProcessed, onReset, fileName }: Termin
       <div className="w-full max-w-2xl rounded-lg border border-gray-800 bg-gray-900/50 p-8 text-center">
         <div className="mb-6">
           <Zap className="mx-auto h-12 w-12 text-cyan-400" />
-          <h2 className="mt-4 text-2xl font-bold">v0 Habit Tracker</h2>
+          <h2 className="mt-4 text-2xl font-bold">deebadoo</h2>
           <p className="mt-2 text-gray-400">
             A privacy-first, local habit tracker with analytics and gamification
           </p>
         </div>
-        
+
         <div className="mb-6 min-h-12 rounded bg-black p-4 font-mono text-sm text-green-400">
           {isLoaded ? (
             <div className="flex items-center">
@@ -145,14 +145,13 @@ export function TerminalInterface({ onFileProcessed, onReset, fileName }: Termin
             >
               <span>Choose a file</span>
             </label>
-            
+
             {/* Upload status message */}
             {uploadStatus.type !== 'idle' && (
-              <div className={`mt-2 text-sm ${
-                uploadStatus.type === 'error' ? 'text-red-400' : 
-                uploadStatus.type === 'success' ? 'text-green-400' : 
-                'text-cyan-400'
-              }`}>
+              <div className={`mt-2 text-sm ${uploadStatus.type === 'error' ? 'text-red-400' :
+                  uploadStatus.type === 'success' ? 'text-green-400' :
+                    'text-cyan-400'
+                }`}>
                 {uploadStatus.message}
                 {uploadStatus.type === 'loading' && (
                   <span className="ml-2 inline-block h-2 w-2 animate-pulse rounded-full bg-cyan-400"></span>
@@ -160,7 +159,7 @@ export function TerminalInterface({ onFileProcessed, onReset, fileName }: Termin
               </div>
             )}
           </div>
-          
+
           {fileName && (
             <div className="mt-2 text-sm text-gray-400">
               {fileName}

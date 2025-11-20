@@ -12,7 +12,7 @@ export function Header({ fileName, onReset }: HeaderProps) {
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
         <div className="flex items-center gap-2">
           <Zap className="h-6 w-6 text-cyan-400" />
-          <h1 className="text-xl font-bold">v0 Habit Tracker</h1>
+          <h1 className="text-xl font-bold">deebadoo</h1>
           {fileName && (
             <span className="ml-4 text-sm text-gray-400">
               {fileName}
