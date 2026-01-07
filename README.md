@@ -6,6 +6,8 @@ A modern, intuitive habit tracking application built with Next.js, TypeScript, a
 [![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Radix UI](https://img.shields.io/badge/Radix_UI-191A1B?style=for-the-badge&logo=radix-ui&logoColor=white)](https://www.radix-ui.com/)
 
+Backups folder: D:\Users\Andrew\Documents\Personal\Projects\Habit Tracker Export Backups
+
 ## Features
 
 - Track daily, weekly, and monthly habits

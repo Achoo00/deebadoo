@@ -1,5 +1,6 @@
 import { HabitCompletionCard } from "./habit-completion-card"
 import type { HabitStats, Category } from "@/lib/types"
+import { calculateXPForCompletion, calculateStreakForHabit, calculateConsistencyScore } from "@/lib/xp-system"
 
 interface HabitCompletionGridProps {
     habitStats: HabitStats[]
@@ -37,6 +38,38 @@ export function HabitCompletionGrid({
                 const lastCompletedTime = getLastCompletedTime(habit.habitName)
                 const difficultyColor = getDifficultyColor(mapping.difficulty)
 
+                // Calculate Potential XP
+                // We use mock values for streak/consistency if actual data isn't easily available here without full habitData
+                // But wait, we don't have habitData passed here, only habitStats. 
+                // We can use habit.currentStreak and calculateConsistencyScore if we had habitData.
+                // However, the `habitStats` object has `currentStreak`. 
+                // We need consistency score. `habitStats` doesn't have it explicitly in the interface shown in `types.ts` earlier, 
+                // but checking `calculateHabitXPStats` in `xp-system.ts`, it returns `consistencyScore`.
+                // Let's assume we can get it or approximate it. 
+                // Wait, `habitStats` in `types.ts` DOES NOT have `consistencyScore`. `HabitXPStats` does.
+                // But `HabitCompletionGrid` receives `HabitStats[]`.
+                // Checking `types.ts`: `HabitStats` has `currentStreak`.
+                // We might need to approximate consistency or update `HabitCompletionGrid` to receive more data.
+                // For now, let's look at `calculateXPForCompletion`. It needs: baseDifficulty, daysSinceLastCompletion, streak, consistencyScore.
+                // We have `mapping.difficulty`, `habit.daysSinceLastCompletion`, `habit.currentStreak`.
+                // We lack `consistencyScore`. Let's assume a default or see if we can get it.
+                // Actually, `useHabitCompletion` doesn't seem to pass `habitData` to `HabitCompletionGrid`. 
+                // Wait, `HabitCompletionGrid` props definition: `habitStats`. 
+                // Let's use `habit.completionRate` as a proxy for consistency if needed, or 1.0. 
+                // The prompt asks to show "how much xp they will give". 
+                // I will use `habit.completionRate` which is 0-1, as a proxy for consistency score if needed, or just 1.
+                // Actually, `calculateXPForCompletion` uses `consistencyScore` in `xp-system.ts`.
+
+                // Let's try to calculate it using the available data.
+                // `habit.completionRate` is available.
+
+                const potentialXP = calculateXPForCompletion(
+                    mapping.difficulty,
+                    habit.daysSinceLastCompletion,
+                    habit.currentStreak,
+                    habit.completionRate || 0 // Use completion rate as proxy for consistency
+                ).totalXP
+
                 return (
                     <HabitCompletionCard
                         key={habit.habitName}
@@ -49,6 +82,7 @@ export function HabitCompletionGrid({
                         lastCompletedTime={lastCompletedTime}
                         difficultyColor={difficultyColor}
                         difficulty={mapping.difficulty}
+                        potentialXP={potentialXP}
                         onToggle={() => handleToggleCompletion(habit.habitName, selectedDate)}
                     />
                 )

@@ -1,10 +1,12 @@
-import { CheckSquare, BarChart3, Zap, Plus, Cpu, Database, Settings, Download } from "lucide-react"
+import { CheckSquare, BarChart3, Zap, Plus, Cpu, Database, Settings, Download, Trophy } from "lucide-react"
 import { TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 
 interface TabNavigationProps {
   activeTab: string
   levelUpNotifications: Array<{ categoryId: string; newLevel: number }>
+  totalXP: number
   onTabChange: (value: string) => void
   onExport: () => void
 }
@@ -12,6 +14,7 @@ interface TabNavigationProps {
 export function TabNavigation({
   activeTab,
   levelUpNotifications,
+  totalXP,
   onTabChange,
   onExport
 }: TabNavigationProps) {
@@ -53,6 +56,10 @@ export function TabNavigation({
         </TabsTrigger>
       </TabsList>
       <div className="flex items-center gap-2">
+        <Badge variant="secondary" className="px-3 py-1 bg-yellow-500/10 text-yellow-500 border-yellow-500/20 hover:bg-yellow-500/20">
+          <Trophy className="mr-2 h-3.5 w-3.5" />
+          {totalXP.toLocaleString()} XP
+        </Badge>
         <Button variant="outline" size="sm" onClick={onExport}>
           <Download className="mr-2 h-4 w-4" />
           Export Data
