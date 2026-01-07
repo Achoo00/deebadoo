@@ -1,18 +1,22 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { CheckCircle2, Circle, ListTodo } from "lucide-react"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { CheckCircle2, Circle, ListTodo, Zap, ArrowUp, ArrowDown, Minus } from "lucide-react"
 import { cn } from "@/lib/utils"
-import type { HabitData, HabitCategoryMapping } from "@/lib/types"
-import { getTodayDateKey } from "@/lib/date-utils"
+import type { HabitData, HabitCategoryMapping, HabitStats } from "@/lib/types"
+import { getTodayDateKey, formatDateKey } from "@/lib/date-utils"
+import { subDays, differenceInDays, parseISO, isValid } from "date-fns"
+import { calculateXPForCompletion, calculateStreakForHabit } from "@/lib/xp-system"
 
 interface DailyHabitsSidebarProps {
     habitData: HabitData
     habitMappings: HabitCategoryMapping[]
+    habitStats?: HabitStats[]
     date?: string // YYYY-MM-DD
 }
 
 export function DailyHabitsSidebar({
     habitData,
     habitMappings,
+    habitStats = [],
     date
 }: DailyHabitsSidebarProps) {
     // Use the provided date or default to today's date key
@@ -46,17 +50,99 @@ export function DailyHabitsSidebar({
     const completedCount = habitsStatus.filter(h => h.isCompleted).length
     const totalCount = habitsStatus.length
 
+    // Calculate XP for today
+    const todayKey = getTodayDateKey()
+    const yesterdayKey = formatDateKey(subDays(new Date(), 1))
+
+    const getXPForDate = (dateKey: string) => {
+        const completions = habitData[dateKey] || []
+        let totalXP = 0
+
+        completions.forEach(habitName => {
+            const mapping = habitMappings.find(m => m.habitName === habitName)
+            if (!mapping) return
+
+            const stats = habitStats.find(s => s.habitName === habitName)
+
+            // 1. Streak Calculation
+            const fullStreak = calculateStreakForHabit(habitName, habitData).current
+            let streakForCalc = fullStreak
+
+            // Adjust streak for yesterday if needed
+            const isCompletedToday = (habitData[todayKey] || []).includes(habitName)
+            if (dateKey === yesterdayKey && isCompletedToday && fullStreak > 0) {
+                streakForCalc = Math.max(1, fullStreak - 1)
+            }
+
+            // 2. Consistency Calculation (Sync with Grid)
+            const consistency = stats?.completionRate || 1.0
+
+            // 3. Days Since Last Completion
+            let daysSinceLast = 1
+
+            const completionDates = Object.keys(habitData)
+                .filter(d => habitData[d].includes(habitName))
+                .sort((a, b) => b.localeCompare(a))
+
+            // Find the first completion date strictly BEFORE dateKey
+            const previousDateStr = completionDates.find(d => d < dateKey)
+
+            if (previousDateStr) {
+                const targetDateObj = parseISO(dateKey)
+                const previousDateObj = parseISO(previousDateStr)
+                if (isValid(targetDateObj) && isValid(previousDateObj)) {
+                    daysSinceLast = differenceInDays(targetDateObj, previousDateObj)
+                }
+            }
+
+            daysSinceLast = Math.max(1, daysSinceLast)
+
+            const xp = calculateXPForCompletion(
+                mapping.difficulty,
+                daysSinceLast,
+                streakForCalc,
+                consistency
+            ).totalXP
+
+            totalXP += xp
+        })
+        return totalXP
+    }
+
+    const xpToday = getXPForDate(todayKey)
+    const xpYesterday = getXPForDate(yesterdayKey)
+    const habitsYesterdayCount = (habitData[yesterdayKey] || []).length
+
     if (totalCount === 0) return null
 
     return (
         <Card>
             <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
-                    <CardTitle className="flex items-center gap-2 text-base font-medium">
-                        <ListTodo className="h-4 w-4" />
-                        <span>Daily Focus</span>
-                    </CardTitle>
-                    <span className="text-xs text-muted-foreground">
+                    <div className="space-y-1">
+                        <CardTitle className="flex items-center gap-2 text-base font-medium">
+                            <ListTodo className="h-4 w-4" />
+                            <span>Daily Focus</span>
+                        </CardTitle>
+                        <div className="flex items-center gap-2 text-xs">
+                            <div className="flex items-center gap-1 font-medium text-foreground">
+                                <Zap className="h-3 w-3 text-yellow-500" />
+                                {xpToday} XP
+                                {xpToday > xpYesterday ? (
+                                    <ArrowUp className="h-3 w-3 text-green-500" />
+                                ) : xpToday < xpYesterday ? (
+                                    <ArrowDown className="h-3 w-3 text-red-500" />
+                                ) : (
+                                    <Minus className="h-3 w-3 text-muted-foreground" />
+                                )}
+                            </div>
+                            <span className="text-muted-foreground/50">|</span>
+                            <span className="text-muted-foreground/70">
+                                Yest: {habitsYesterdayCount}
+                            </span>
+                        </div>
+                    </div>
+                    <span className="text-xs text-muted-foreground self-start mt-1">
                         {completedCount}/{totalCount} Done
                     </span>
                 </div>

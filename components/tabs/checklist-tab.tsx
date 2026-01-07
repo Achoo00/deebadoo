@@ -74,6 +74,7 @@ export function ChecklistTab({
         <DailyHabitsSidebar
           habitData={habitData}
           habitMappings={habitMappings}
+          habitStats={habitStatsArray}
         />
         <HeatmapCalendar
           habitData={habitData}

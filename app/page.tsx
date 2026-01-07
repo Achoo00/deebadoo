@@ -274,6 +274,7 @@ export default function CyberHabitTracker() {
           <TabNavigation
             activeTab={activeTab}
             levelUpNotifications={levelUpNotifications}
+            totalXP={totalXP}
             onTabChange={setActiveTab}
             onExport={handleExport}
           />

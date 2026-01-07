@@ -16,6 +16,7 @@ interface HabitCompletionCardProps {
     lastCompletedTime: string
     difficultyColor: string
     difficulty: number
+    potentialXP: number
     onToggle: () => void
 }
 
@@ -29,6 +30,7 @@ export function HabitCompletionCard({
     lastCompletedTime,
     difficultyColor,
     difficulty,
+    potentialXP,
     onToggle,
 }: HabitCompletionCardProps) {
     return (
@@ -44,7 +46,7 @@ export function HabitCompletionCard({
                                 </Badge>
                             )}
                         </CardTitle>
-                        <CardDescription className="terminal-font text-xs mt-1">
+                        <CardDescription className="terminal-font text-xs mt-1 space-y-1">
                             <div className="flex items-center gap-3">
                                 <span className="flex items-center gap-1">
                                     <Clock className="h-3 w-3" />
@@ -52,6 +54,12 @@ export function HabitCompletionCard({
                                 </span>
                                 <span className={difficultyColor}>Difficulty: {difficulty}/10</span>
                             </div>
+                            {!isCompleted && (
+                                <div className="flex items-center gap-1 text-yellow-500/80">
+                                    <Zap className="h-3 w-3" />
+                                    <span>Reward: +{potentialXP} XP</span>
+                                </div>
+                            )}
                         </CardDescription>
                     </div>
                     <Button
