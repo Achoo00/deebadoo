@@ -1,5 +1,5 @@
 import { parseISO, differenceInDays, differenceInWeeks, startOfMonth, endOfMonth, isWithinInterval, format, isValid } from "date-fns"
-import type { HabitData, HabitStats } from "./types"
+import type { HabitData, HabitStats, HabitFrequency } from "./types"
 
 export function calculateHabitStats(habitData: HabitData): HabitStats[] {
   console.group('[calculateHabitStats] Starting calculation')
@@ -171,4 +171,20 @@ export function calculateHabitStats(habitData: HabitData): HabitStats[] {
     })
     return []
   }
+}
+
+export function calculateExpectedCompletions(frequency: HabitFrequency | undefined, daysInPeriod: number): number {
+  if (!frequency) return 0;
+  
+  const { period, target } = frequency;
+  
+  if (period === 'daily') {
+    return daysInPeriod * target;
+  } else if (period === 'weekly') {
+    return Math.round((daysInPeriod / 7) * target);
+  } else if (period === 'monthly') {
+    return target;
+  }
+  
+  return 0;
 }

@@ -28,6 +28,11 @@ export const HabitStatsSchema = z.object({
   completionRate: z.number(),
 })
 
+export const HabitFrequencySchema = z.object({
+  period: z.enum(["daily", "weekly", "monthly"]),
+  target: z.number().min(1),
+})
+
 export const HabitCategoryMappingSchema = z.object({
   habitName: z.string(),
   categoryIds: z.array(z.string()),
@@ -35,6 +40,8 @@ export const HabitCategoryMappingSchema = z.object({
   tags: z.array(z.string()),
   difficulty: z.number().min(1).max(10),
   baseXP: z.number().optional(),
+  estimatedTime: z.number().min(1).optional(),
+  frequency: HabitFrequencySchema.optional(),
 })
 
 export const HabitConfigurationSchema = z.object({
@@ -43,6 +50,8 @@ export const HabitConfigurationSchema = z.object({
   primaryCategoryId: z.string().optional(),
   tags: z.array(z.string()),
   difficulty: z.number().min(1).max(10),
+  estimatedTime: z.number().min(1).optional(),
+  frequency: HabitFrequencySchema.optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 })
@@ -76,5 +85,15 @@ export const PREDEFINED_TAGS: Omit<Tag, "id">[] = [
   { name: "Monthly", color: "#8b5cf6" },
   { name: "2x/Week", color: "#f59e0b" },
   { name: "3x/Week", color: "#ef4444" },
-  { name: "4x/Week", color: "#ec4899" },
 ]
+
+export const habitSchema = z.object({
+  habitName: z.string().min(1, "Habit name is required"),
+  category: z.string(),
+  tags: z.array(z.string()),
+  xpValue: z.number().min(1, "XP value must be at least 1"),
+  estimatedTime: z.number().min(1, "Must be at least 1 minute").optional(),
+  frequency: HabitFrequencySchema.optional(),
+})
+
+export type Habit = z.infer<typeof habitSchema>

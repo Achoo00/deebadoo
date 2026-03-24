@@ -79,6 +79,7 @@ export function ChecklistTab({
         <HeatmapCalendar
           habitData={habitData}
           habitStats={habitStatsArray}
+          habitMappings={habitMappings}
           onDateSelect={(date) => setSelectedWeekFromChart(date)}
         />
       </div>

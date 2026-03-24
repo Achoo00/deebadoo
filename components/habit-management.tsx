@@ -72,6 +72,7 @@ export function HabitManagement({
     categoryIds: [],
     tags: [],
     difficulty: 5,
+    frequency: { period: "daily", target: 1 },
   })
 
   const getHabitMapping = (habitName: string): HabitCategoryMapping => {
@@ -81,6 +82,7 @@ export function HabitManagement({
         categoryIds: [],
         tags: [],
         difficulty: 5,
+        frequency: { period: "daily", target: 1 },
       }
     )
   }
@@ -93,6 +95,7 @@ export function HabitManagement({
         categoryIds: [],
         tags: [],
         difficulty: 5,
+        frequency: { period: "daily", target: 1 },
       })
       setShowAddDialog(false)
     }
@@ -122,6 +125,8 @@ export function HabitManagement({
         primaryCategoryId: mapping.primaryCategoryId,
         tags: mapping.tags,
         difficulty: mapping.difficulty,
+        estimatedTime: mapping.estimatedTime,
+        frequency: mapping.frequency,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }
@@ -178,106 +183,165 @@ export function HabitManagement({
                 Add Habit
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl cyberpunk-card">
+            <DialogContent className="max-w-4xl cyberpunk-card">
               <DialogHeader>
                 <DialogTitle className="futuristic-font text-primary">Add New Habit</DialogTitle>
                 <DialogDescription>Create a new habit with categories, tags, and difficulty.</DialogDescription>
               </DialogHeader>
 
-              <div className="space-y-6">
-                <div>
-                  <Label htmlFor="habit-name">Habit Name</Label>
-                  <Input
-                    id="habit-name"
-                    value={newHabitName}
-                    onChange={(e) => setNewHabitName(e.target.value)}
-                    placeholder="Enter habit name"
-                    className="cyberpunk-button"
-                  />
-                </div>
-
-                <div>
-                  <Label className="text-base font-medium">Categories</Label>
-                  <p className="text-sm text-muted-foreground mb-3">Select applicable categories</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {categories.map((category) => (
-                      <Button
-                        key={category.id}
-                        variant={newHabitConfig.categoryIds?.includes(category.id) ? "default" : "outline"}
-                        size="sm"
-                        onClick={() => toggleCategory(category.id)}
-                        className="justify-start cyberpunk-button"
-                      >
-                        <span className="mr-2">{category.icon}</span>
-                        {category.name}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-
-                {newHabitConfig.categoryIds && newHabitConfig.categoryIds.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-2">
+                {/* Left Column */}
+                <div className="space-y-6">
                   <div>
-                    <Label className="text-base font-medium">Primary Category</Label>
-                    <Select
-                      value={newHabitConfig.primaryCategoryId || ""}
-                      onValueChange={(value) => setNewHabitConfig((prev) => ({ ...prev, primaryCategoryId: value }))}
-                    >
-                      <SelectTrigger className="cyberpunk-button">
-                        <SelectValue placeholder="Select primary category" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {newHabitConfig.categoryIds.map((categoryId) => {
-                          const category = getCategoryById(categoryId)
-                          return category ? (
-                            <SelectItem key={categoryId} value={categoryId}>
-                              <div className="flex items-center gap-2">
-                                <span>{category.icon}</span>
-                                {category.name}
-                              </div>
-                            </SelectItem>
-                          ) : null
-                        })}
-                      </SelectContent>
-                    </Select>
+                    <Label htmlFor="habit-name">Habit Name</Label>
+                    <Input
+                      id="habit-name"
+                      value={newHabitName}
+                      onChange={(e) => setNewHabitName(e.target.value)}
+                      placeholder="Enter habit name"
+                      className="cyberpunk-button"
+                    />
                   </div>
-                )}
 
-                <div>
-                  <Label className="text-base font-medium">Frequency Tags</Label>
-                  <p className="text-sm text-muted-foreground mb-3">Select frequency and other tags</p>
-                  <div className="flex flex-wrap gap-2">
-                    {tags.map((tag) => (
-                      <Button
-                        key={tag.id}
-                        variant={newHabitConfig.tags?.includes(tag.id) ? "default" : "outline"}
-                        size="sm"
-                        onClick={() => toggleTag(tag.id)}
-                        className="cyberpunk-button"
-                        style={newHabitConfig.tags?.includes(tag.id) ? { backgroundColor: tag.color } : {}}
+                  <div>
+                    <Label className="text-base font-medium">Categories</Label>
+                    <p className="text-sm text-muted-foreground mb-3">Select applicable categories</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {categories.map((category) => (
+                        <Button
+                          key={category.id}
+                          variant={newHabitConfig.categoryIds?.includes(category.id) ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => toggleCategory(category.id)}
+                          className="justify-start cyberpunk-button"
+                        >
+                          <span className="mr-2">{category.icon}</span>
+                          {category.name}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {newHabitConfig.categoryIds && newHabitConfig.categoryIds.length > 0 && (
+                    <div>
+                      <Label className="text-base font-medium">Primary Category</Label>
+                      <Select
+                        value={newHabitConfig.primaryCategoryId || ""}
+                        onValueChange={(value) => setNewHabitConfig((prev) => ({ ...prev, primaryCategoryId: value }))}
                       >
-                        <Tag className="h-3 w-3 mr-1" />
-                        {tag.name}
-                      </Button>
-                    ))}
+                        <SelectTrigger className="cyberpunk-button">
+                          <SelectValue placeholder="Select primary category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {newHabitConfig.categoryIds.map((categoryId) => {
+                            const category = getCategoryById(categoryId)
+                            return category ? (
+                              <SelectItem key={categoryId} value={categoryId}>
+                                <div className="flex items-center gap-2">
+                                  <span>{category.icon}</span>
+                                  {category.name}
+                                </div>
+                              </SelectItem>
+                            ) : null
+                          })}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
+                  <div>
+                    <Label className="text-base font-medium">Frequency Tags</Label>
+                    <p className="text-sm text-muted-foreground mb-3">Select frequency and other tags</p>
+                    <div className="flex flex-wrap gap-2">
+                      {tags.map((tag) => (
+                        <Button
+                          key={tag.id}
+                          variant={newHabitConfig.tags?.includes(tag.id) ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => toggleTag(tag.id)}
+                          className="cyberpunk-button"
+                          style={newHabitConfig.tags?.includes(tag.id) ? { backgroundColor: tag.color } : {}}
+                        >
+                          <Tag className="h-3 w-3 mr-1" />
+                          {tag.name}
+                        </Button>
+                      ))}
+                    </div>
                   </div>
                 </div>
 
-                <div>
-                  <Label className="text-base font-medium">Difficulty Level</Label>
-                  <p className="text-sm text-muted-foreground mb-3">Affects XP multiplier (1 = Easy, 10 = Very Hard)</p>
-                  <div className="space-y-2">
-                    <Slider
-                      value={[newHabitConfig.difficulty || 5]}
-                      onValueChange={([value]) => setNewHabitConfig((prev) => ({ ...prev, difficulty: value }))}
-                      max={10}
+                {/* Right Column */}
+                <div className="space-y-6">
+                  <div>
+                    <Label className="text-base font-medium">Difficulty Level</Label>
+                    <p className="text-sm text-muted-foreground mb-3">Affects XP multiplier (1 = Easy, 10 = Very Hard)</p>
+                    <div className="space-y-2">
+                      <Slider
+                        value={[newHabitConfig.difficulty || 5]}
+                        onValueChange={([value]) => setNewHabitConfig((prev) => ({ ...prev, difficulty: value }))}
+                        max={10}
+                        min={1}
+                        step={1}
+                        className="w-full"
+                      />
+                      <div className="flex justify-between text-sm text-muted-foreground">
+                        <span>Easy (1)</span>
+                        <span className="font-medium text-primary">Level {newHabitConfig.difficulty || 5}</span>
+                        <span>Very Hard (10)</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label className="text-base font-medium">Estimated Time (minutes)</Label>
+                    <p className="text-sm text-muted-foreground mb-3">How long this habit takes to complete</p>
+                    <Input
+                      type="number"
                       min={1}
-                      step={1}
-                      className="w-full"
+                      value={newHabitConfig.estimatedTime || ""}
+                      onChange={(e) => setNewHabitConfig((prev) => ({ ...prev, estimatedTime: parseInt(e.target.value) || undefined }))}
+                      placeholder="e.g. 15"
+                      className="cyberpunk-button max-w-[200px]"
                     />
-                    <div className="flex justify-between text-sm text-muted-foreground">
-                      <span>Easy (1)</span>
-                      <span className="font-medium text-primary">Level {newHabitConfig.difficulty || 5}</span>
-                      <span>Very Hard (10)</span>
+                  </div>
+
+                  <div>
+                    <Label className="text-base font-medium">Frequency Target</Label>
+                    <p className="text-sm text-muted-foreground mb-3">How often you expect to complete this</p>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        min={1}
+                        value={newHabitConfig.frequency?.target || 1}
+                        onChange={(e) => setNewHabitConfig((prev) => ({ 
+                          ...prev, 
+                          frequency: { 
+                            period: prev.frequency?.period || "daily", 
+                            target: parseInt(e.target.value) || 1 
+                          } 
+                        }))}
+                        className="cyberpunk-button w-[80px]"
+                      />
+                      <span className="text-muted-foreground">times per</span>
+                      <Select
+                        value={newHabitConfig.frequency?.period || "daily"}
+                        onValueChange={(value: "daily" | "weekly" | "monthly") => setNewHabitConfig((prev) => ({ 
+                          ...prev, 
+                          frequency: { 
+                            target: prev.frequency?.target || 1, 
+                            period: value 
+                          } 
+                        }))}
+                      >
+                        <SelectTrigger className="cyberpunk-button w-[120px]">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="daily">Day</SelectItem>
+                          <SelectItem value="weekly">Week</SelectItem>
+                          <SelectItem value="monthly">Month</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
                 </div>
@@ -397,6 +461,16 @@ export function HabitManagement({
                     <span>
                       Difficulty: <span className="font-medium text-primary">{mapping.difficulty}/10</span>
                     </span>
+                    {mapping.estimatedTime && (
+                      <span>
+                        Est. Time: <span className="font-medium text-primary">{mapping.estimatedTime} min</span>
+                      </span>
+                    )}
+                    {mapping.frequency && (
+                      <span>
+                        Target: <span className="font-medium text-primary">{mapping.frequency.target}x / {mapping.frequency.period}</span>
+                      </span>
+                    )}
                     <span>
                       Total Completions: <span className="font-medium text-primary">{habit.totalCompletions}</span>
                     </span>

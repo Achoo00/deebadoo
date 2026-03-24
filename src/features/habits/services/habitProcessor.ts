@@ -14,9 +14,28 @@ export const habitProcessor = {
   /**
    * Calculate statistics for habits
    */
-  calculateStats(habitData: HabitData): HabitStats[] {
+  calculateStats(habitData: HabitData, habitMappings?: { habitName: string }[]): HabitStats[] {
     const statsMap = new Map<string, InternalHabitStats>()
     const today = startOfDay(new Date())
+    
+    // Initialize stats for all habits from mappings first
+    if (habitMappings) {
+      habitMappings.forEach(mapping => {
+        statsMap.set(mapping.habitName, {
+          habitName: mapping.habitName,
+          totalCompletions: 0,
+          weeklyFrequency: 0,
+          daysSinceLastCompletion: 0,
+          completionsThisMonth: 0,
+          currentStreak: 0,
+          longestStreak: 0,
+          completionRate: 0,
+          lastCompleted: null,
+          firstCompleted: null,
+          completionDates: new Set()
+        })
+      })
+    }
     
     // Process each date's habits
     Object.entries(habitData).forEach(([dateStr, habits]) => {

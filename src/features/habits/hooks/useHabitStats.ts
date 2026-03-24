@@ -4,6 +4,7 @@ import type { HabitData, HabitStats } from "@/src/types"
 
 interface UseHabitStatsProps {
   habitData: HabitData
+  habitMappings?: { habitName: string }[]
   dateRange?: {
     start: Date
     end: Date
@@ -13,11 +14,11 @@ interface UseHabitStatsProps {
 /**
  * Hook for managing and calculating habit statistics
  */
-export function useHabitStats({ habitData, dateRange }: UseHabitStatsProps) {
+export function useHabitStats({ habitData, habitMappings, dateRange }: UseHabitStatsProps) {
   // Calculate all stats
   const allStats = useMemo(() => {
-    return habitProcessor.calculateStats(habitData)
-  }, [habitData])
+    return habitProcessor.calculateStats(habitData, habitMappings)
+  }, [habitData, habitMappings])
 
   // Filter stats by date range if provided
   const filteredStats = useMemo(() => {
@@ -29,8 +30,8 @@ export function useHabitStats({ habitData, dateRange }: UseHabitStatsProps) {
       dateRange.end
     )
     
-    return habitProcessor.calculateStats(filteredData)
-  }, [allStats, dateRange, habitData])
+    return habitProcessor.calculateStats(filteredData, habitMappings)
+  }, [allStats, dateRange, habitData, habitMappings])
 
   // Get stats for a specific habit
   const getHabitStats = useMemo(() => {

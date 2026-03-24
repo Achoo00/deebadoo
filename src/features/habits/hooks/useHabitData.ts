@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import type { HabitData, HabitStats, HabitConfiguration, Category, Tag } from '@/lib/types';
-import { calculateHabitStats } from '@/lib/habit-analytics';
+import type { HabitData, HabitStats, HabitConfiguration, Category, Tag, HabitCategoryMapping } from '@/lib/types';
+import { useHabitStats } from '@/src/features/habits/hooks';
 import { habitRepository } from '@/src/data/habitRepository';
 
 type UseHabitDataProps = {
@@ -9,6 +9,7 @@ type UseHabitDataProps = {
     categories: Category[];
     tags: Tag[];
   }) => void;
+  habitMappings?: HabitCategoryMapping[];
 };
 
 type FileOperationResult = {
@@ -17,14 +18,19 @@ type FileOperationResult = {
   data?: any;
 };
 
-export function useHabitData({ onConfigurationsLoad }: UseHabitDataProps = {}) {
+export function useHabitData({ onConfigurationsLoad, habitMappings }: UseHabitDataProps = {}) {
   console.log('[useHabitData] Hook is being used');
   const [habitData, setHabitData] = useState<HabitData>({});
-  const [habitStats, setHabitStats] = useState<HabitStats[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
+
+  // Use the new useHabitStats hook
+  const { allStats: habitStats } = useHabitStats({ 
+    habitData, 
+    habitMappings 
+  });
 
   // Initial load from repository
   useEffect(() => {
@@ -62,23 +68,6 @@ export function useHabitData({ onConfigurationsLoad }: UseHabitDataProps = {}) {
     }
   }, [habitData, fileName, isInitialized]);
 
-  // Calculate stats whenever habitData changes
-  useEffect(() => {
-    if (Object.keys(habitData).length > 0) {
-      console.log('[useHabitData] Calculating stats for habit data');
-      try {
-        const stats = calculateHabitStats(habitData);
-        console.log('[useHabitData] Calculated stats:', stats);
-        setHabitStats(stats);
-      } catch (err) {
-        console.error('[useHabitData] Error calculating stats:', err);
-        setHabitStats([]);
-      }
-    } else {
-      setHabitStats([]);
-    }
-  }, [habitData]);
-
   // Debug logs after state initialization
   console.log('[useHabitData] State - habitData:', Object.keys(habitData).length, 'habits');
   console.log('[useHabitData] State - habitStats:', habitStats.length, 'stats');
@@ -104,7 +93,6 @@ export function useHabitData({ onConfigurationsLoad }: UseHabitDataProps = {}) {
 
       // Update state in a single batch
       setHabitData(habitsData);
-      setHabitStats(statsData);
       setFileName(file.name);
 
       // Call the callback if provided with the expected format
@@ -144,7 +132,6 @@ export function useHabitData({ onConfigurationsLoad }: UseHabitDataProps = {}) {
 
   const resetData = useCallback((): FileOperationResult => {
     setHabitData({});
-    setHabitStats([]);
     setFileName(null);
     setError(null);
     habitRepository.clear();
@@ -227,7 +214,6 @@ export function useHabitData({ onConfigurationsLoad }: UseHabitDataProps = {}) {
     addHabit,
     removeHabit,
     editHabitName,
-    setHabitData,
-    setHabitStats
+    setHabitData
   };
 }

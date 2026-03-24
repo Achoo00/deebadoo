@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { CheckCircle2, Circle, ListTodo, Zap, ArrowUp, ArrowDown, Minus } from "lucide-react"
+import { CheckCircle2, Circle, ListTodo, Zap, ArrowUp, ArrowDown, Minus, Clock } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { HabitData, HabitCategoryMapping, HabitStats } from "@/lib/types"
 import { getTodayDateKey, formatDateKey } from "@/lib/date-utils"
@@ -44,11 +44,15 @@ export function DailyHabitsSidebar({
 
     const habitsStatus = dailyHabits.map(habit => ({
         name: habit.habitName,
-        isCompleted: completedHabits.includes(habit.habitName)
+        isCompleted: completedHabits.includes(habit.habitName),
+        estimatedTime: habit.estimatedTime
     }))
 
     const completedCount = habitsStatus.filter(h => h.isCompleted).length
     const totalCount = habitsStatus.length
+    
+    const totalEstimatedTime = habitsStatus.reduce((total, h) => total + (h.estimatedTime || 0), 0)
+    const completedEstimatedTime = habitsStatus.filter(h => h.isCompleted).reduce((total, h) => total + (h.estimatedTime || 0), 0)
 
     // Calculate XP for today
     const todayKey = getTodayDateKey()
@@ -137,6 +141,15 @@ export function DailyHabitsSidebar({
                                 )}
                             </div>
                             <span className="text-muted-foreground/50">|</span>
+                            {totalEstimatedTime > 0 && (
+                                <>
+                                    <div className="flex items-center gap-1 font-medium text-cyan-500/80">
+                                        <Clock className="h-3 w-3" />
+                                        {completedEstimatedTime}/{totalEstimatedTime}m
+                                    </div>
+                                    <span className="text-muted-foreground/50">|</span>
+                                </>
+                            )}
                             <span className="text-muted-foreground/70">
                                 Yest: {habitsYesterdayCount}
                             </span>
@@ -158,13 +171,18 @@ export function DailyHabitsSidebar({
                             )}
                         >
                             {habit.isCompleted ? (
-                                <CheckCircle2 className="h-4 w-4 text-green-500" />
+                                <CheckCircle2 className="h-4 w-4 text-green-500 flex-shrink-0" />
                             ) : (
-                                <Circle className="h-4 w-4 text-muted-foreground" />
+                                <Circle className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                             )}
-                            <span className={cn(habit.isCompleted && "line-through")}>
+                            <span className={cn("flex-1", habit.isCompleted && "line-through")}>
                                 {habit.name}
                             </span>
+                            {habit.estimatedTime && (
+                                <span className="text-xs text-muted-foreground/80 flex-shrink-0">
+                                    {habit.estimatedTime}m
+                                </span>
+                            )}
                         </div>
                     ))}
                 </div>

@@ -16,6 +16,7 @@ interface HabitCompletionCardProps {
     lastCompletedTime: string
     difficultyColor: string
     difficulty: number
+    estimatedTime?: number
     potentialXP: number
     onToggle: () => void
 }
@@ -30,6 +31,7 @@ export function HabitCompletionCard({
     lastCompletedTime,
     difficultyColor,
     difficulty,
+    estimatedTime,
     potentialXP,
     onToggle,
 }: HabitCompletionCardProps) {
@@ -53,6 +55,12 @@ export function HabitCompletionCard({
                                     {lastCompletedTime}
                                 </span>
                                 <span className={difficultyColor}>Difficulty: {difficulty}/10</span>
+                                {estimatedTime && (
+                                    <span className="flex items-center gap-1 text-cyan-500/80">
+                                        <Clock className="h-3 w-3" />
+                                        {estimatedTime}m
+                                    </span>
+                                )}
                             </div>
                             {!isCompleted && (
                                 <div className="flex items-center gap-1 text-yellow-500/80">

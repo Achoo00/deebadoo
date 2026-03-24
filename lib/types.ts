@@ -71,6 +71,11 @@ export interface XPLevelInfo {
   progress: number
 }
 
+export interface HabitFrequency {
+  period: "daily" | "weekly" | "monthly"
+  target: number
+}
+
 export interface HabitWithCategory extends HabitStats {
   categoryId?: string
   primaryCategoryId?: string
@@ -78,6 +83,8 @@ export interface HabitWithCategory extends HabitStats {
   difficulty?: number
   xp?: number
   level?: number
+  estimatedTime?: number
+  frequency?: HabitFrequency
 }
 
 export interface HabitCategoryMapping {
@@ -86,6 +93,8 @@ export interface HabitCategoryMapping {
   primaryCategoryId?: string
   tags: string[]
   difficulty: number
+  estimatedTime?: number
+  frequency?: HabitFrequency
 }
 
 export interface AppState {
@@ -126,6 +135,8 @@ export interface HabitConfiguration {
   primaryCategoryId?: string
   tags: string[]
   difficulty: number
+  estimatedTime?: number
+  frequency?: HabitFrequency
   createdAt: string
   updatedAt: string
 }

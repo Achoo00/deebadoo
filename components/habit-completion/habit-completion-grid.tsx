@@ -82,6 +82,7 @@ export function HabitCompletionGrid({
                         lastCompletedTime={lastCompletedTime}
                         difficultyColor={difficultyColor}
                         difficulty={mapping.difficulty}
+                        estimatedTime={mapping.estimatedTime}
                         potentialXP={potentialXP}
                         onToggle={() => handleToggleCompletion(habit.habitName, selectedDate)}
                     />

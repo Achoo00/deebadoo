@@ -16,13 +16,16 @@ import {
   isToday,
   startOfWeek,
   endOfWeek,
+  differenceInDays,
 } from "date-fns"
 import { ChevronLeft, ChevronRight, Calendar, Info } from "lucide-react"
-import type { HabitData, HabitStats } from "@/lib/types"
+import type { HabitData, HabitStats, HabitCategoryMapping } from "@/lib/types"
+import { calculateExpectedCompletions } from "@/lib/habit-analytics"
 
 interface HeatmapCalendarProps {
   habitData: HabitData
   habitStats: HabitStats[]
+  habitMappings?: HabitCategoryMapping[]
   selectedHabit?: string
   onDateSelect?: (date: Date, completions: string[]) => void
   onHabitSelect?: (habitName: string) => void
@@ -38,6 +41,7 @@ interface DayData {
 export function HeatmapCalendar({
   habitData,
   habitStats,
+  habitMappings,
   selectedHabit,
   onDateSelect,
   onHabitSelect,
@@ -86,6 +90,29 @@ export function HeatmapCalendar({
       }
     })
   }, [habitData, currentMonth, viewMode, selectedHabit])
+
+  const expectedCompletions = useMemo(() => {
+    if (!habitMappings) return 0;
+    const monthStart = startOfMonth(currentMonth);
+    const monthEnd = endOfMonth(currentMonth);
+    const daysInMonth = differenceInDays(monthEnd, monthStart) + 1;
+    
+    let expected = 0;
+    if (viewMode === "habit" && selectedHabit) {
+      const mapping = habitMappings.find(m => m.habitName === selectedHabit);
+      if (mapping?.frequency) {
+        expected = calculateExpectedCompletions(mapping.frequency, daysInMonth);
+      }
+    } else {
+      habitStats.forEach(stat => {
+        const mapping = habitMappings.find(m => m.habitName === stat.habitName);
+        if (mapping?.frequency) {
+          expected += calculateExpectedCompletions(mapping.frequency, daysInMonth);
+        }
+      });
+    }
+    return expected;
+  }, [habitMappings, currentMonth, viewMode, selectedHabit, habitStats]);
 
   // Get intensity color class
   const getIntensityColor = (intensity: number, isCurrentMonth: boolean) => {
@@ -281,10 +308,13 @@ export function HeatmapCalendar({
               <p className="text-sm text-muted-foreground">Active Days</p>
             </div>
             <div className="text-center">
-              <p className="text-2xl font-bold">
+              <p className="text-2xl font-bold flex items-baseline justify-center gap-1">
                 {calendarData.filter((day) => day.isCurrentMonth).reduce((sum, day) => sum + day.completions.length, 0)}
+                {expectedCompletions > 0 && <span className="text-lg text-muted-foreground">/ {expectedCompletions}</span>}
               </p>
-              <p className="text-sm text-muted-foreground">Total Completions</p>
+              <p className="text-sm text-muted-foreground">
+                {expectedCompletions > 0 ? "Actual / Expected" : "Total Completions"}
+              </p>
             </div>
             <div className="text-center">
               <p className="text-2xl font-bold">

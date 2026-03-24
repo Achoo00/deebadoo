@@ -60,24 +60,6 @@ export default function CyberHabitTracker() {
   }, [])
 
   const {
-    habitData = {},
-    habitStats = [],
-    isLoading,
-    error,
-    processFile,
-    addHabit,
-    removeHabit,
-    editHabitName,
-    addCompletion,
-    removeCompletion,
-    bulkComplete,
-    resetData,
-    setHabitData,
-  } = useHabitData({
-    onConfigurationsLoad: handleConfigurationsLoad
-  })
-
-  const {
     categories,
     tags,
     habitMappings,
@@ -95,6 +77,25 @@ export default function CyberHabitTracker() {
     getCategoryById,
     getTagById,
   } = useCategories()
+
+  const {
+    habitData = {},
+    habitStats = [],
+    isLoading,
+    error,
+    processFile,
+    addHabit,
+    removeHabit,
+    editHabitName,
+    addCompletion,
+    removeCompletion,
+    bulkComplete,
+    resetData,
+    setHabitData,
+  } = useHabitData({
+    onConfigurationsLoad: handleConfigurationsLoad,
+    habitMappings
+  })
 
   // Handle file import - properly typed to match ImportExportManager's expectations
   const handleImport = useCallback(async (data: ImportExportData, mode: ImportMode): Promise<void> => {
