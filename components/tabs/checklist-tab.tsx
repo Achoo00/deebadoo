@@ -6,6 +6,7 @@ import { WeeklyNavigation } from "@/components/temporal-grid/weekly-navigation"
 import { HeatmapCalendar } from "@/components/heatmap-calendar"
 import type { ChecklistTabProps } from "./types"
 import { DailyHabitsSidebar } from "@/components/habits/daily-habits-sidebar"
+import { NotesSection } from "@/components/notes-section"
 
 export function ChecklistTab({
   habitData,
@@ -18,7 +19,10 @@ export function ChecklistTab({
   getCategoryById,
   habitMappings = [],
   categories = [],
-  tags = []
+  tags = [],
+  notes = [],
+  onAddNote,
+  onDeleteNote
 }: ChecklistTabProps) {
   // Debug logs for data flow
   console.group('[ChecklistTab] Data Received');
@@ -80,7 +84,13 @@ export function ChecklistTab({
           habitData={habitData}
           habitStats={habitStatsArray}
           habitMappings={habitMappings}
+          notes={notes}
           onDateSelect={(date) => setSelectedWeekFromChart(date)}
+        />
+        <NotesSection
+          notes={notes}
+          onAddNote={onAddNote || (() => {})}
+          onDeleteNote={onDeleteNote || (() => {})}
         />
       </div>
     </div>

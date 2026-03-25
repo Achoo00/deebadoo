@@ -97,3 +97,12 @@ export const habitSchema = z.object({
 })
 
 export type Habit = z.infer<typeof habitSchema>
+export const HabitNoteSchema = z.object({
+  id: z.string(),
+  description: z.string().min(1),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  createdAt: z.string(),
+})
+
+export type HabitNote = z.infer<typeof HabitNoteSchema>

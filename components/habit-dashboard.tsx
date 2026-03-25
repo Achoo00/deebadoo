@@ -10,8 +10,9 @@ import { Input } from "@/components/ui/input"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { ChevronDown, ChevronUp, Search, SortAsc, SortDesc, Target, Zap, GripVertical } from "lucide-react"
 import { XPProgressBar } from "@/components/xp-progress-bar"
-import type { HabitStats, Category, Tag, HabitCategoryMapping } from "@/lib/types"
-import type { CategoryXP, HabitXPStats } from "@/lib/xp-system"
+import { startOfMonth, endOfMonth, differenceInDays } from "date-fns"
+import { calculateExpectedCompletions } from "@/lib/habit-analytics"
+import type { HabitStats, Category, Tag, HabitCategoryMapping, CategoryXP, HabitXPStats } from "@/lib/types"
 
 interface HabitDashboardProps {
   habitStats: HabitStats[]
@@ -171,6 +172,16 @@ export function HabitDashboard({
     const xpStats = getHabitXPStats(habit.habitName)
     const primaryCategory = mapping.categoryIds[0] ? getCategoryById(mapping.categoryIds[0]) : null
 
+    const currentDate = new Date()
+    const monthStart = startOfMonth(currentDate)
+    const monthEnd = endOfMonth(currentDate)
+    const daysInMonth = differenceInDays(monthEnd, monthStart) + 1
+    const expectedMonthly = mapping.frequency 
+      ? calculateExpectedCompletions(mapping.frequency, daysInMonth) 
+      : daysInMonth
+    const targetDisplay = expectedMonthly > 0 ? expectedMonthly : "-"
+    const progressValue = expectedMonthly > 0 ? Math.min((habit.completionsThisMonth / expectedMonthly) * 100, 100) : 0
+
     return (
       <Card key={habit.habitName} className="relative">
         <CardContent className="p-4">
@@ -231,9 +242,9 @@ export function HabitDashboard({
             <div className="space-y-2">
               <div className="flex justify-between text-xs text-muted-foreground">
                 <span>Monthly Progress</span>
-                <span>{habit.completionsThisMonth}/30 target</span>
+                <span>{habit.completionsThisMonth} / {targetDisplay} target</span>
               </div>
-              <Progress value={(habit.completionsThisMonth / 30) * 100} className="h-2" />
+              <Progress value={progressValue} className="h-2" />
             </div>
 
             {/* Tags */}

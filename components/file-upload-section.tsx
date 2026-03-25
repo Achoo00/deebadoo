@@ -5,7 +5,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Upload, FileText } from "lucide-react"
+import { Upload, FileText, Loader2 } from "lucide-react"
+import { Progress } from "@/components/ui/progress"
+import { useState, useEffect } from "react"
 
 interface FileUploadSectionProps {
   onFileUpload: (event: React.ChangeEvent<HTMLInputElement>) => void
@@ -24,6 +26,37 @@ export function FileUploadSection({
   hasData,
   onReset,
 }: FileUploadSectionProps) {
+  const [uploadProgress, setUploadProgress] = useState(0)
+  const [uploadStep, setUploadStep] = useState("")
+
+  useEffect(() => {
+    if (!isLoading) {
+      setUploadProgress(0)
+      setUploadStep("")
+      return
+    }
+    // Simulate staged progress for visual feedback
+    const steps = [
+      { pct: 15, label: "Reading file..." },
+      { pct: 35, label: "Parsing habit data..." },
+      { pct: 60, label: "Calculating statistics..." },
+      { pct: 80, label: "Applying configurations..." },
+      { pct: 95, label: "Finalizing..." },
+    ]
+    let i = 0
+    setUploadProgress(5)
+    setUploadStep("Starting upload...")
+    const timer = setInterval(() => {
+      if (i < steps.length) {
+        setUploadProgress(steps[i].pct)
+        setUploadStep(steps[i].label)
+        i++
+      } else {
+        clearInterval(timer)
+      }
+    }, 400)
+    return () => clearInterval(timer)
+  }, [isLoading])
   return (
     <Card>
       <CardHeader>
@@ -68,11 +101,13 @@ export function FileUploadSection({
         )}
 
         {isLoading && (
-          <div className="text-center py-4">
-            <div className="inline-flex items-center gap-2 text-muted-foreground">
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-              Processing your habit data...
+          <div className="space-y-3 py-2">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin text-primary" />
+              <span>{uploadStep}</span>
             </div>
+            <Progress value={uploadProgress} className="h-2" />
+            <p className="text-xs text-muted-foreground">{uploadProgress}% complete</p>
           </div>
         )}
       </CardContent>

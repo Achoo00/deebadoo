@@ -5,7 +5,8 @@ import type {
   Tag,
   HabitWithCategory,
   HabitCategoryMapping,
-  HabitConfiguration
+  HabitConfiguration,
+  HabitNote
 } from "@/lib/types"
 
 // Define types that aren't directly exported from lib/types
@@ -56,6 +57,9 @@ export interface ChecklistTabProps extends BaseTabProps {
   habitMappings: HabitCategoryMapping[]
   categories: Category[]
   tags: Tag[]
+  notes?: HabitNote[]
+  onAddNote?: (note: Omit<HabitNote, "id" | "createdAt">) => void
+  onDeleteNote?: (id: string) => void
 }
 
 export interface AnalyticsTabProps extends BaseTabProps {

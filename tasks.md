@@ -1,53 +1,39 @@
 # Habit Tracker Web App - Task List
 
 ## 🟡 Not Completed / In Progress
-- [ ] Be able to export configurations for each habit to JSON (categories, tags, difficulty)
-- [ ] Update tags to:
-  - [ ] Daily
-  - [ ] Weekly
-  - [ ] Monthly
-  - [ ] 2x/Week
-  - [ ] 3x/Week
-  - [ ] 4x/Week
+- [x] Overhaul frequency tags and use a value instead of a string for calculations
 - [ ] Habit management features pending:
   - [ ] Edit habit names (partially working)
   - [ ] Fix habit configuration (habitMappings) persistence after page refresh
-- [ ] Heatmap calendar improvements:
-  - [ ] Add visual indicators for single habit selection
-  - [ ] Improve habit completion visualization (better visual feedback)
 - [ ] Testing & Documentation improvements:
   - [ ] Create/update documentation
   - [ ] Update PRD file
-  - [ ] Keep tasks file updated
-- [ ] UI/UX improvements pending:
-  - [ ] Remove slide-up animation on hover
-  - [ ] Create a horizontal colored progress bar in the Daily Focus sidebar (Checklist tab) that fills up and transitions from red to green as tasks are completed
-- [ ] Cyberpunk theme completion:
-  - [ ] Research cyberpunk design inspiration (Pinterest)
-  - [ ] Generate AI descriptions for design elements
-  - [ ] Refine visual design
-  - [ ] Add animations
-- [ ] Better name for the app
-
-- [x] Estimated Completion Time feature:
-  - [x] Update `habit.schema.ts` to include an `estimatedTime` property (e.g., duration in minutes or string)
-  - [x] Modify the habit creation and edit forms to allow users to set the estimated time
-  - [x] Update the UI (habit cards/list items) to display the estimated completion time
-  - [ ] Update the categories tab to include being able to edit completion time
-- [x] Heatmap Completion Ratio feature:
-  - [x] Add a structured frequency field to `habitSchema` (e.g., `{ period: 'week', target: 3 }`) to easily calculate expected completions instead of parsing string tags
-  - [x] Develop logic to calculate "expected completions" based on this new structured frequency mechanism
-  - [x] Modify the total completions label below the heatmap calendar in the main todo tab to format as "Actual / Expected"
-- [ ] Expanded Habit Statistics feature (Analytics Tab):
-  - [ ] Create data processing functions to calculate total completions for each habit broken down per week, per month, and per year
+- [x] Expanded Habit Statistics feature (Analytics Tab):
+  - [x] Create data processing functions to calculate total completions for each habit broken down per week, per month, and per year
   - [ ] Implement UI inside the Analytics tab to display these detailed total completion metrics for each habit
 - [ ] New "Notes" Tab feature:
   - [ ] Create a new "Notes" tab in the application
   - [ ] Implement a data schema to save and persist note entries
   - [ ] Build a UI to create and display notes that contain a text block, a date range, and a description
   - [ ] Modify the heatmap calendar to display a visual indicator/flag on months that have an associated note
+- [ ] Fix editing categories and tags of habits not persisting and modifying
+
 
 ## ✅ Completed
+- [x] UI/UX improvements pending:
+  - [x] Remove slide-up animation on hover
+  - [x] Create a horizontal colored progress bar in the Daily Focus sidebar (Checklist tab) that fills up and transitions from red to green as tasks are completed
+  - [x] Add UI feedback (progress bars) for individual habit completion, bulk completion, and data uploads
+- [x] Better name for the app
+- [x] Estimated Completion Time feature:
+  - [x] Update `habit.schema.ts` to include an `estimatedTime` property (e.g., duration in minutes or string)
+  - [x] Modify the habit creation and edit forms to allow users to set the estimated time
+  - [x] Update the UI (habit cards/list items) to display the estimated completion time
+  - [x] Update the categories tab to include being able to edit completion time
+- [x] Heatmap Completion Ratio feature:
+  - [x] Add a structured frequency field to `habitSchema` (e.g., `{ period: 'week', target: 3 }`) to easily calculate expected completions instead of parsing string tags
+  - [x] Develop logic to calculate "expected completions" based on this new structured frequency mechanism
+  - [x] Modify the total completions label below the heatmap calendar in the main todo tab to format as "Actual / Expected"
 
 ### Core Features & Navigation
 - [x] The checklist tab should be the home page
@@ -117,3 +103,12 @@
 - [ ] Implement habit scheduling and recurring patterns
 - [ ] Add habit dependency tracking (habit chains)
 - [ ] Be able to click any point on the Weekly completion Rate Trend graph and navigate to that week which will be shown in the weekly temporal grid
+- [ ] Heatmap calendar improvements:
+- [ ] Add visual indicators for single habit selection
+- [ ] Improve habit completion visualization (better visual feedback)
+- [ ] Cyberpunk theme completion:
+- [ ] Research cyberpunk design inspiration (Pinterest)
+- [ ] Generate AI descriptions for design elements
+- [ ] Refine visual design
+- [ ] Add animations
+- [ ] Be able to export configurations for each habit to JSON (categories, tags, difficulty)

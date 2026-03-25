@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress"
 import { TrendingUp, TrendingDown, Minus, Target, Zap } from "lucide-react"
 import type { DayInfo } from "@/lib/date-utils"
 import type { HabitStats, HabitData, HabitCategoryMapping } from "@/lib/types"
+import { calculateExpectedCompletions } from "@/lib/habit-analytics"
 
 interface WeekSummaryProps {
   days: DayInfo[]
@@ -23,18 +24,37 @@ export function WeekSummary({ days, habitStats, habitData, habitMappings }: Week
     let totalCompleted = 0
     const dailyStats: { [key: string]: { expected: number; completed: number } } = {}
 
-    days.forEach((day) => {
-      const dayHabits = habitStats
+    // Calculate total expected for the week
+    habitStats.forEach(stat => {
+      const mapping = habitMappings?.find(m => m.habitName === stat.habitName)
+      if (mapping?.frequency) {
+        totalExpected += calculateExpectedCompletions(mapping.frequency, days.length)
+      } else {
+        totalExpected += days.length
+      }
+    })
 
-      const completedHabits = dayHabits.filter((habit) => habitData[day.dateString]?.includes(habit.habitName))
+    days.forEach((day) => {
+      const completedHabits = habitStats.filter((habit) => habitData[day.dateString]?.includes(habit.habitName))
+      totalCompleted += completedHabits.length
+
+      // Calculate unrounded daily expected for internal rates (Best Day, Trends)
+      let dailyExpected = 0
+      habitStats.forEach(stat => {
+        const mapping = habitMappings?.find(m => m.habitName === stat.habitName)
+        if (mapping?.frequency) {
+          if (mapping.frequency.period === 'daily') dailyExpected += mapping.frequency.target
+          else if (mapping.frequency.period === 'weekly') dailyExpected += mapping.frequency.target / 7
+          else if (mapping.frequency.period === 'monthly') dailyExpected += mapping.frequency.target / 30
+        } else {
+          dailyExpected += 1
+        }
+      })
 
       dailyStats[day.dateString] = {
-        expected: dayHabits.length,
+        expected: dailyExpected,
         completed: completedHabits.length,
       }
-
-      totalExpected += dayHabits.length
-      totalCompleted += completedHabits.length
     })
 
     const completionRate = totalExpected > 0 ? (totalCompleted / totalExpected) * 100 : 0
@@ -62,14 +82,14 @@ export function WeekSummary({ days, habitStats, habitData, habitMappings }: Week
     return streak
   }, [days, weekStats])
 
-  const getWeeklyStatus = (totalCompleted: number) => {
-    if (totalCompleted >= 35) return { label: "Excellent", color: "text-green-500" }
-    if (totalCompleted >= 26) return { label: "Good", color: "text-cyan-500" }
-    if (totalCompleted >= 21) return { label: "Average", color: "text-yellow-500" }
+  const getWeeklyStatus = (rate: number) => {
+    if (rate >= 65) return { label: "Excellent", color: "text-green-500" }
+    if (rate >= 55) return { label: "Good", color: "text-cyan-500" }
+    if (rate >= 45) return { label: "Average", color: "text-yellow-500" }
     return { label: "Poor", color: "text-red-500" }
   }
 
-  const status = getWeeklyStatus(weekStats.totalCompleted)
+  const status = getWeeklyStatus(weekStats.completionRate)
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
@@ -88,7 +108,7 @@ export function WeekSummary({ days, habitStats, habitData, habitMappings }: Week
                 <Progress value={weekStats.completionRate} className="h-2" />
                 <div className="flex justify-between items-center mt-1">
                   <div className="text-xs text-muted-foreground terminal-font">
-                    {weekStats.totalCompleted}/{weekStats.totalExpected} tasks
+                    {weekStats.totalCompleted} / {weekStats.totalExpected} completed
                   </div>
                   <div className={`text-xs font-bold ${status.color}`}>
                     {status.label}
@@ -100,10 +120,10 @@ export function WeekSummary({ days, habitStats, habitData, habitMappings }: Week
           <TooltipContent>
             <div className="text-xs space-y-1">
               <p className="font-bold mb-1">Weekly Status:</p>
-              <p className="text-green-500">Excellent: 35+</p>
-              <p className="text-cyan-500">Good: 26 - 34</p>
-              <p className="text-yellow-500">Average: 21 - 25</p>
-              <p className="text-red-500">Poor: &lt; 20</p>
+              <p className="text-green-500">Excellent: 65%+</p>
+              <p className="text-cyan-500">Good: 55% - 64%</p>
+              <p className="text-yellow-500">Average: 45% - 54%</p>
+              <p className="text-red-500">Poor: &lt; 45%</p>
             </div>
           </TooltipContent>
         </Tooltip>
@@ -158,41 +178,49 @@ export function WeekSummary({ days, habitStats, habitData, habitMappings }: Week
         </CardHeader>
         <CardContent>
           {(() => {
-            const firstHalf = days.slice(0, 3)
-            const secondHalf = days.slice(4, 7)
+            let lastWeekCompleted = 0
+            const lastWeekDates = days.map(day => {
+              const d = new Date(day.date)
+              d.setDate(d.getDate() - 7)
+              const year = d.getFullYear()
+              const month = String(d.getMonth() + 1).padStart(2, "0")
+              const dateStr = String(d.getDate()).padStart(2, "0")
+              return `${year}-${month}-${dateStr}`
+            })
 
-            const firstHalfRate =
-              firstHalf.reduce((sum, day) => {
-                const stats = weekStats.dailyStats[day.dateString]
-                return sum + (stats.expected > 0 ? stats.completed / stats.expected : 0)
-              }, 0) / firstHalf.length
+            lastWeekDates.forEach(dateStr => {
+              const completedHabits = habitStats.filter(habit => habitData[dateStr]?.includes(habit.habitName))
+              lastWeekCompleted += completedHabits.length
+            })
 
-            const secondHalfRate =
-              secondHalf.reduce((sum, day) => {
-                const stats = weekStats.dailyStats[day.dateString]
-                return sum + (stats.expected > 0 ? stats.completed / stats.expected : 0)
-              }, 0) / secondHalf.length
+            const lastWeekRate = weekStats.totalExpected > 0 ? (lastWeekCompleted / weekStats.totalExpected) * 100 : 0
+            const currentWeekRate = weekStats.completionRate
 
-            const trend = secondHalfRate - firstHalfRate
+            const trend = currentWeekRate - lastWeekRate
 
             return (
-              <div className="flex items-center">
-                {trend > 0.05 ? (
-                  <>
-                    <TrendingUp className="h-5 w-5 text-primary mr-2" />
-                    <span className="text-primary">Improving</span>
-                  </>
-                ) : trend < -0.05 ? (
-                  <>
-                    <TrendingDown className="h-5 w-5 text-destructive mr-2" />
-                    <span className="text-destructive">Declining</span>
-                  </>
-                ) : (
-                  <>
-                    <Minus className="h-5 w-5 text-muted-foreground mr-2" />
-                    <span className="text-muted-foreground">Stable</span>
-                  </>
-                )}
+              <div className="flex flex-col">
+                <div className="flex items-center mb-1">
+                  {trend > 0.5 ? (
+                    <>
+                      <TrendingUp className="h-5 w-5 text-primary mr-2" />
+                      <span className="text-primary font-bold">Improving</span>
+                    </>
+                  ) : trend < -0.5 ? (
+                    <>
+                      <TrendingDown className="h-5 w-5 text-destructive mr-2" />
+                      <span className="text-destructive font-bold">Declining</span>
+                    </>
+                  ) : (
+                    <>
+                      <Minus className="h-5 w-5 text-muted-foreground mr-2" />
+                      <span className="text-muted-foreground font-bold">Stable</span>
+                    </>
+                  )}
+                </div>
+                <div className="text-xs text-muted-foreground terminal-font">
+                  vs prev {lastWeekRate.toFixed(1)}%
+                </div>
               </div>
             )
           })()}

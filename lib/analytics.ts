@@ -1,5 +1,6 @@
-import { parseISO, format, startOfWeek, endOfWeek, eachDayOfInterval, getDay } from "date-fns"
-import type { HabitData, HabitStats } from "./types"
+import { parseISO, format, startOfWeek, endOfWeek, eachDayOfInterval, getDay, startOfMonth, endOfMonth, startOfYear, endOfYear, eachDayOfInterval as eachDay } from "date-fns"
+import type { HabitData, HabitStats, HabitCategoryMapping } from "./types"
+import { calculateExpectedCompletions } from "./habit-analytics"
 
 export interface DayOfWeekStats {
   dayName: string
@@ -245,29 +246,77 @@ export function generateProductivityInsights(
   }
 }
 
-export function calculateExpectedVsActual(habitStats: HabitStats[]): Array<{
+export type PerformancePeriod = "week" | "month" | "year"
+
+export function calculateExpectedVsActual(
+  habitStats: HabitStats[],
+  period: PerformancePeriod = "month",
+  habitData?: HabitData,
+  habitMappings?: HabitCategoryMapping[]
+): Array<{
   habitName: string
   expected: number
   actual: number
   rate: number
   status: "ahead" | "behind" | "on-track"
 }> {
-  return habitStats.map((habit) => {
-    // Simplified calculation - in reality would need time period context
-    const expected = Math.round(habit.weeklyFrequency * 4) // Monthly expectation
-    const actual = habit.completionsThisMonth
-    const rate = expected > 0 ? (actual / expected) * 100 : 0
+  const now = new Date()
+  let rangeStart: Date
+  let rangeEnd: Date
+  let daysInPeriod: number
 
+  if (period === "week") {
+    rangeStart = startOfWeek(now)
+    rangeEnd = endOfWeek(now)
+    daysInPeriod = 7
+  } else if (period === "month") {
+    rangeStart = startOfMonth(now)
+    rangeEnd = endOfMonth(now)
+    daysInPeriod = rangeEnd.getDate()
+  } else {
+    rangeStart = startOfYear(now)
+    rangeEnd = endOfYear(now)
+    daysInPeriod = 365
+  }
+
+  return habitStats.map((habit) => {
+    // Calculate actual completions in the date range
+    let actual = 0
+    if (habitData) {
+      Object.entries(habitData).forEach(([dateStr, habits]) => {
+        const date = parseISO(dateStr)
+        if (date >= rangeStart && date <= rangeEnd && habits.includes(habit.habitName)) {
+          actual++
+        }
+      })
+    } else {
+      // Fallback
+      actual = period === "week"
+        ? Math.round(habit.weeklyFrequency)
+        : period === "month"
+          ? habit.completionsThisMonth
+          : habit.totalCompletions
+    }
+
+    // Calculate expected from mapping frequency, or fallback
+    const mapping = habitMappings?.find((m) => m.habitName === habit.habitName)
+    let expected: number
+    if (mapping?.frequency) {
+      expected = calculateExpectedCompletions(mapping.frequency, daysInPeriod)
+    } else {
+      // Fallback: use weeklyFrequency scaled to period
+      expected = period === "week"
+        ? Math.round(habit.weeklyFrequency)
+        : period === "month"
+          ? Math.round(habit.weeklyFrequency * 4.33)
+          : Math.round(habit.weeklyFrequency * 52)
+    }
+
+    const rate = expected > 0 ? (actual / expected) * 100 : 0
     let status: "ahead" | "behind" | "on-track" = "on-track"
     if (rate > 110) status = "ahead"
     else if (rate < 90) status = "behind"
 
-    return {
-      habitName: habit.habitName,
-      expected,
-      actual,
-      rate,
-      status,
-    }
+    return { habitName: habit.habitName, expected, actual, rate, status }
   })
 }

@@ -54,6 +54,8 @@ export function useHabitCompletion({
     habitName: string
     date: string
   } | null>(null)
+  const [isBulkProcessing, setIsBulkProcessing] = useState(false)
+  const [bulkProgress, setBulkProgress] = useState(0)
 
   // Ensure habitMappings is always an array
   const safeHabitMappings = Array.isArray(habitMappings) ? habitMappings : []
@@ -169,47 +171,50 @@ export function useHabitCompletion({
     }
   }
 
-  const getHabitProgress = (habitName: string): { current: number; target: number; percentage: number } => {
+  const getHabitProgress = (habitName: string): { current: number; target: number; percentage: number; onTrackPct: number } => {
     const mapping = getHabitMapping(habitName)
     const now = new Date()
-    let startDate: Date
-    let target: number
+    const startDate = startOfMonth(now)
+    let target = 0
 
-    const hasDaily = mapping.tags.includes("daily")
-    const hasWeekly = mapping.tags.includes("weekly")
-    const hasMonthly = mapping.tags.includes("monthly")
-    const has2xWeek = mapping.tags.includes("2x/week")
-    const has3xWeek = mapping.tags.includes("3x/week")
-    const has4xWeek = mapping.tags.includes("4x/week")
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
 
-    if (hasDaily) {
-      startDate = startOfMonth(now)
-      target = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
-    } else if (hasWeekly) {
-      startDate = startOfWeek(now, { weekStartsOn: 1 })
-      target = 1
-    } else if (hasMonthly) {
-      startDate = startOfMonth(now)
-      target = 1
-    } else if (has2xWeek) {
-      startDate = startOfWeek(now, { weekStartsOn: 1 })
-      target = 2
-    } else if (has3xWeek) {
-      startDate = startOfWeek(now, { weekStartsOn: 1 })
-      target = 3
-    } else if (has4xWeek) {
-      startDate = startOfWeek(now, { weekStartsOn: 1 })
-      target = 4
+    if (mapping.frequency) {
+      if (mapping.frequency.period === 'daily') {
+        target = daysInMonth * mapping.frequency.target
+      } else if (mapping.frequency.period === 'weekly') {
+        target = Math.round((daysInMonth / 7) * mapping.frequency.target)
+      } else if (mapping.frequency.period === 'monthly') {
+        target = mapping.frequency.target
+      }
     } else {
-      startDate = startOfWeek(now, { weekStartsOn: 1 })
-      target = 1
+      // Fallback for legacy tags to monthly targets
+      const hasDaily = mapping.tags.includes("daily")
+      const hasWeekly = mapping.tags.includes("weekly")
+      const hasMonthly = mapping.tags.includes("monthly")
+      const has2xWeek = mapping.tags.includes("2x/week")
+      const has3xWeek = mapping.tags.includes("3x/week")
+      const has4xWeek = mapping.tags.includes("4x/week")
+
+      if (hasDaily) target = daysInMonth
+      else if (hasWeekly) target = Math.round((daysInMonth / 7) * 1)
+      else if (hasMonthly) target = 1
+      else if (has2xWeek) target = Math.round((daysInMonth / 7) * 2)
+      else if (has3xWeek) target = Math.round((daysInMonth / 7) * 3)
+      else if (has4xWeek) target = Math.round((daysInMonth / 7) * 4)
+      else target = daysInMonth // default
     }
 
     const completionDates = getCompletionDatesForHabit(habitName)
     const current = completionDates.filter((date) => date >= startDate && date <= now).length
     const percentage = target > 0 ? Math.min((current / target) * 100, 100) : 0
 
-    return { current, target, percentage }
+    // Prorate target to today: how many completions were expected so far this month
+    const dayOfMonth = now.getDate()
+    const proratedExpected = target > 0 ? target * (dayOfMonth / daysInMonth) : 0
+    const onTrackPct = proratedExpected > 0 ? (current / proratedExpected) * 100 : 100
+
+    return { current, target, percentage, onTrackPct }
   }
 
   const handleToggleCompletion = (habitName: string, date: Date) => {
@@ -235,13 +240,29 @@ export function useHabitCompletion({
     setConfirmAction(null)
   }
 
-  const handleBulkComplete = () => {
+  const handleBulkComplete = async () => {
     if (selectedHabits.length === 0) return
 
+    setIsBulkProcessing(true)
+    setBulkProgress(0)
+
     const dateStr = formatDateKey(selectedDate)
+    
+    // Simulate background processing steps for each habit
+    for (let i = 0; i <= selectedHabits.length; i++) {
+      setBulkProgress(Math.round((i / selectedHabits.length) * 100))
+      await new Promise(resolve => setTimeout(resolve, 200)) // Artificial delay for "processing" feel
+    }
+
     onBulkComplete(selectedHabits, dateStr)
-    setSelectedHabits([])
-    setShowBulkComplete(false)
+    
+    // Finalize
+    setTimeout(() => {
+        setSelectedHabits([])
+        setIsBulkProcessing(false)
+        setBulkProgress(0)
+        setShowBulkComplete(false)
+    }, 500)
   }
 
   const formatDateLabel = (date: Date): string => {
@@ -292,5 +313,7 @@ export function useHabitCompletion({
     handleBulkComplete,
     formatDateLabel,
     getDifficultyColor,
+    isBulkProcessing,
+    bulkProgress,
   }
 }

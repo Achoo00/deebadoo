@@ -1,9 +1,11 @@
 "use client"
 
+import { useState } from "react"
 import { useAnalyticsData } from "@/hooks/use-analytics-data"
 import { KeyInsights } from "@/components/analytics/key-insights"
 import { ChartsSection } from "@/components/analytics/charts-section"
 import type { HabitData, HabitStats, Category, HabitCategoryMapping, CategoryXP, HabitXPStats } from "@/lib/types"
+import type { PerformancePeriod } from "@/lib/analytics"
 
 interface AnalyticsDashboardProps {
   habitData: HabitData
@@ -24,6 +26,8 @@ export function AnalyticsDashboard({
   habitMappings = [],
   getCategoryById,
 }: AnalyticsDashboardProps) {
+  const [performancePeriod, setPerformancePeriod] = useState<PerformancePeriod>("month")
+
   const {
     dayOfWeekStats,
     weeklyTrends,
@@ -37,6 +41,8 @@ export function AnalyticsDashboard({
     habitStats,
     categories,
     categoryXPStats,
+    habitMappings,
+    performancePeriod,
   })
 
   return (
@@ -55,6 +61,8 @@ export function AnalyticsDashboard({
         insights={insights}
         categories={categories}
         getCategoryById={getCategoryById}
+        performancePeriod={performancePeriod}
+        onPerformancePeriodChange={setPerformancePeriod}
       />
     </div>
   )

@@ -11,6 +11,7 @@ import { useHabitData } from "@/src/features/habits/hooks/useHabitData"
 import { useCategories } from "@/hooks/use-categories"
 import { useXPSystem } from "@/hooks/use-xp-system"
 import { useFileOperations } from "@/hooks/use-file-operations"
+import { useNotes } from "@/src/features/habits/hooks/useNotes"
 
 // Components
 import { TerminalInterface } from "@/components/terminal-interface"
@@ -96,6 +97,12 @@ export default function CyberHabitTracker() {
     onConfigurationsLoad: handleConfigurationsLoad,
     habitMappings
   })
+
+  const {
+    notes,
+    addNote,
+    deleteNote
+  } = useNotes()
 
   // Handle file import - properly typed to match ImportExportManager's expectations
   const handleImport = useCallback(async (data: ImportExportData, mode: ImportMode): Promise<void> => {
@@ -296,6 +303,9 @@ export default function CyberHabitTracker() {
                 bulkComplete={bulkComplete}
                 getCategoryById={getCategoryById}
                 getTagById={getTagById}
+                notes={notes}
+                onAddNote={addNote}
+                onDeleteNote={deleteNote}
               />
             </TabsContent>
 

@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
+import { Input } from "@/components/ui/input"
 import {
   Dialog,
   DialogContent,
@@ -150,7 +151,7 @@ export function HabitCategoryAssignment({
                         Configure
                       </Button>
                     </DialogTrigger>
-                    <DialogContent className="max-w-2xl cyberpunk-card">
+                    <DialogContent className="max-w-4xl w-[95vw] cyberpunk-card max-h-[90vh] overflow-y-auto">
                       <DialogHeader>
                         <DialogTitle className="futuristic-font text-primary">Configure {habit.habitName}</DialogTitle>
                         <DialogDescription>Set categories, tags, and difficulty for this habit.</DialogDescription>
@@ -228,6 +229,67 @@ export function HabitCategoryAssignment({
                                 {tag.name}
                               </Button>
                             ))}
+                          </div>
+                        </div>
+
+                        {/* Estimated Time */}
+                        <div>
+                          <Label className="text-base font-medium">Estimated Time (minutes)</Label>
+                          <p className="text-sm text-muted-foreground mb-3">
+                            How long this habit takes to complete
+                          </p>
+                          <Input
+                            type="number"
+                            min={1}
+                            value={tempMapping.estimatedTime || ""}
+                            onChange={(e) => setTempMapping(prev => ({ ...prev, estimatedTime: parseInt(e.target.value) || undefined }))}
+                            className="cyberpunk-input"
+                            placeholder="e.g. 15"
+                          />
+                        </div>
+
+                        {/* Frequency */}
+                        <div>
+                          <Label className="text-base font-medium">Frequency</Label>
+                          <p className="text-sm text-muted-foreground mb-3">
+                            Target completions per period
+                          </p>
+                          <div className="flex gap-4 items-center">
+                            <div className="flex-1">
+                              <Select
+                                value={tempMapping.frequency?.period || "daily"}
+                                onValueChange={(value: "daily" | "weekly" | "monthly") => 
+                                  setTempMapping(prev => ({ 
+                                    ...prev, 
+                                    frequency: { period: value, target: prev.frequency?.target || 1 } 
+                                  }))
+                                }
+                              >
+                                <SelectTrigger className="cyberpunk-button">
+                                  <SelectValue placeholder="Period" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="daily">Daily</SelectItem>
+                                  <SelectItem value="weekly">Weekly</SelectItem>
+                                  <SelectItem value="monthly">Monthly</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="w-24">
+                              <Input
+                                type="number"
+                                min={1}
+                                value={tempMapping.frequency?.target || 1}
+                                onChange={(e) => 
+                                  setTempMapping(prev => ({ 
+                                    ...prev, 
+                                    frequency: { period: prev.frequency?.period || "daily", target: parseInt(e.target.value) || 1 } 
+                                  }))
+                                }
+                                className="cyberpunk-input"
+                              />
+                            </div>
+                            <span className="text-sm text-muted-foreground">times</span>
                           </div>
                         </div>
 
@@ -311,6 +373,16 @@ export function HabitCategoryAssignment({
                       XP Multiplier:{" "}
                       <span className="font-medium text-primary">{(mapping.difficulty * 0.1 + 0.5).toFixed(1)}x</span>
                     </span>
+                    {mapping.estimatedTime && (
+                      <span>
+                        Time: <span className="font-medium text-primary">{mapping.estimatedTime}m</span>
+                      </span>
+                    )}
+                    {mapping.frequency && (
+                      <span>
+                        Frequency: <span className="font-medium text-primary">{mapping.frequency.target}x {mapping.frequency.period}</span>
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>

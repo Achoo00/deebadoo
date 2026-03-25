@@ -5,14 +5,17 @@ import {
     analyzeHabitTrends,
     generateProductivityInsights,
     calculateExpectedVsActual,
+    type PerformancePeriod,
 } from "@/lib/analytics"
-import type { HabitData, HabitStats, Category, CategoryXP } from "@/lib/types"
+import type { HabitData, HabitStats, Category, CategoryXP, HabitCategoryMapping } from "@/lib/types"
 
 interface UseAnalyticsDataProps {
     habitData: HabitData
     habitStats: HabitStats[]
     categories?: Category[]
     categoryXPStats?: CategoryXP[]
+    habitMappings?: HabitCategoryMapping[]
+    performancePeriod?: PerformancePeriod
 }
 
 export function useAnalyticsData({
@@ -20,6 +23,8 @@ export function useAnalyticsData({
     habitStats,
     categories = [],
     categoryXPStats = [],
+    habitMappings = [],
+    performancePeriod = "month",
 }: UseAnalyticsDataProps) {
     const dayOfWeekStats = useMemo(() => analyzeDayOfWeekProductivity(habitData), [habitData])
     const weeklyTrends = useMemo(() => calculateWeeklyTrends(habitData), [habitData])
@@ -28,7 +33,10 @@ export function useAnalyticsData({
         () => generateProductivityInsights(habitData, habitStats, dayOfWeekStats),
         [habitData, habitStats, dayOfWeekStats],
     )
-    const expectedVsActual = useMemo(() => calculateExpectedVsActual(habitStats), [habitStats])
+    const expectedVsActual = useMemo(
+        () => calculateExpectedVsActual(habitStats, performancePeriod, habitData, habitMappings),
+        [habitStats, performancePeriod, habitData, habitMappings]
+    )
 
     const radarChartData = useMemo(() => {
         if (categories.length === 0 || categoryXPStats.length === 0) return []

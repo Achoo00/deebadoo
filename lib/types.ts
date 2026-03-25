@@ -148,3 +148,28 @@ export interface HabitConfigurationExport {
   exportedAt: string
   version: string
 }
+export interface HabitNote {
+  id: string
+  description: string
+  startDate: string // YYYY-MM-DD
+  endDate: string   // YYYY-MM-DD
+  createdAt: string
+}
+
+export interface ChecklistTabProps {
+  habitData: HabitData
+  habitStats: HabitStats[]
+  habitMappings: HabitCategoryMapping[]
+  categories: Category[]
+  tags: Tag[]
+  selectedWeekFromChart: Date | null
+  setSelectedWeekFromChart: (date: Date | null) => void
+  addCompletion: (habitName: string, date: string) => void
+  removeCompletion: (habitName: string, date: string) => void
+  bulkComplete: (habitNames: string[], date: string) => void
+  getCategoryById: (id: string) => Category | undefined
+  getTagById: (id: string) => Tag | undefined
+  notes?: HabitNote[]
+  onAddNote?: (note: Omit<HabitNote, "id" | "createdAt">) => void
+  onDeleteNote?: (id: string) => void
+}

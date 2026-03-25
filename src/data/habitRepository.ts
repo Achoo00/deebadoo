@@ -1,6 +1,6 @@
 import { storage } from "./localStorage"
 import { HabitDataSchema, CategorySchema, TagSchema, HabitCategoryMappingSchema } from "../types/habit.schema"
-import type { HabitData, Category, Tag, HabitCategoryMapping } from "../types"
+import type { HabitData, Category, Tag, HabitCategoryMapping, HabitNote } from "../types"
 
 const STORAGE_KEYS = {
   HABIT_DATA: "habit-tracker-data",
@@ -8,6 +8,7 @@ const STORAGE_KEYS = {
   TAGS: "tags",
   MAPPINGS: "habit-mappings",
   FILE_NAME: "habit-tracker-filename",
+  NOTES: "habit-tracker-notes",
 } as const
 
 export const habitRepository = {
@@ -160,6 +161,16 @@ export const habitRepository = {
   clear(): void {
     storage.remove(STORAGE_KEYS.HABIT_DATA)
     storage.remove(STORAGE_KEYS.FILE_NAME)
+  },
+
+  getNotes(): HabitNote[] {
+    const notes = storage.get<HabitNote[]>(STORAGE_KEYS.NOTES)
+    if (!notes) return []
+    return notes
+  },
+
+  saveNotes(notes: HabitNote[]): void {
+    storage.set(STORAGE_KEYS.NOTES, notes)
   },
 
   clearAll(): void {

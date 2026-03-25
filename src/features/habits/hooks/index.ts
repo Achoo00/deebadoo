@@ -7,3 +7,4 @@ export * from "./useHabitValidation"
 // Additional utility hooks
 export * from "./useHabitAnalytics"
 export * from "./useHabitsQuery"
+export * from "./useNotes"

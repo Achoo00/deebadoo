@@ -83,6 +83,23 @@ export function DailyHabitsSidebar({ habitMappings }: DailyHabitsSidebarProps) {
           </Badge>
         </div>
       </CardHeader>
+      {/* Color-transitioning progress bar: red → green */}
+      {(() => {
+        const total = todaysHabits.length
+        const done = todaysHabits.filter(h => h.isCompleted).length
+        const pct = total > 0 ? (done / total) * 100 : 0
+        // Interpolate hue from 0 (red) to 120 (green) based on pct
+        const hue = Math.round((pct / 100) * 120)
+        const barColor = `hsl(${hue}, 85%, 45%)`
+        return (
+          <div className="w-full h-2 bg-muted" title={`${Math.round(pct)}% complete`}>
+            <div
+              className="h-2 transition-all duration-500 ease-in-out rounded-r"
+              style={{ width: `${pct}%`, backgroundColor: barColor }}
+            />
+          </div>
+        )
+      })()}
       <CardContent className="p-0">
         <div className="divide-y">
           {todaysHabits.map((habit) => (

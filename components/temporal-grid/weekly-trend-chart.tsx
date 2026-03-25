@@ -6,6 +6,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { TrendingUp, TrendingDown, Minus } from "lucide-react"
 import { getWeekRange, getWeekNumber } from "@/lib/date-utils"
 import type { HabitStats, HabitData, HabitCategoryMapping } from "@/lib/types"
+import { calculateExpectedCompletions } from "@/lib/habit-analytics"
 
 interface WeeklyTrendChartProps {
   habitStats: HabitStats[]
@@ -51,16 +52,26 @@ export function WeeklyTrendChart({ habitStats, habitData, habitMappings, onWeekC
         days.push(day.toISOString().split("T")[0])
       }
 
-      // Calculate completion rate for this week
+      // Calculate expected completions for the week based on frequency
       let totalExpected = 0
+      habitStats.forEach((stat) => {
+        const mapping = habitMappings?.find((m) => m.habitName === stat.habitName)
+        if (mapping?.frequency) {
+          totalExpected += calculateExpectedCompletions(mapping.frequency, days.length)
+        } else {
+          totalExpected += days.length // Default to every day
+        }
+      })
+
+      // Calculate total actual completions
       let totalCompleted = 0
-
       days.forEach((dayString) => {
-        const dayHabits = habitStats
-        const completedHabits = habitData[dayString] || []
-
-        totalExpected += dayHabits.length
-        totalCompleted += completedHabits.length
+        const completedHabitsForDay = habitData[dayString] || []
+        // Only count habits that are currently tracked (in habitStats)
+        const relevantCompletions = completedHabitsForDay.filter((habitName) => 
+          habitStats.some((stat) => stat.habitName === habitName)
+        )
+        totalCompleted += relevantCompletions.length
       })
 
       const completionRate = totalExpected > 0 ? (totalCompleted / totalExpected) * 100 : 0

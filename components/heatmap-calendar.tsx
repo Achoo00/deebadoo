@@ -18,8 +18,8 @@ import {
   endOfWeek,
   differenceInDays,
 } from "date-fns"
-import { ChevronLeft, ChevronRight, Calendar, Info } from "lucide-react"
-import type { HabitData, HabitStats, HabitCategoryMapping } from "@/lib/types"
+import { ChevronLeft, ChevronRight, Calendar, Info, Flag } from "lucide-react"
+import type { HabitData, HabitStats, HabitCategoryMapping, HabitNote } from "@/lib/types"
 import { calculateExpectedCompletions } from "@/lib/habit-analytics"
 
 interface HeatmapCalendarProps {
@@ -29,6 +29,7 @@ interface HeatmapCalendarProps {
   selectedHabit?: string
   onDateSelect?: (date: Date, completions: string[]) => void
   onHabitSelect?: (habitName: string) => void
+  notes?: HabitNote[]
 }
 
 interface DayData {
@@ -45,6 +46,7 @@ export function HeatmapCalendar({
   selectedHabit,
   onDateSelect,
   onHabitSelect,
+  notes = []
 }: HeatmapCalendarProps) {
   const [currentMonth, setCurrentMonth] = useState(new Date())
   const [viewMode, setViewMode] = useState<"all" | "habit">("all")
@@ -143,6 +145,18 @@ export function HeatmapCalendar({
     setCurrentMonth((prev) => (direction === "prev" ? subMonths(prev, 1) : addMonths(prev, 1)))
   }
 
+  const hasNoteInMonth = (date: Date) => {
+    const monthStart = startOfMonth(date)
+    const monthEnd = endOfMonth(date)
+    
+    return notes.some(note => {
+      const noteStart = new Date(note.startDate)
+      const noteEnd = new Date(note.endDate)
+      // Check if the note interval overlaps with the month interval
+      return (noteStart <= monthEnd && noteEnd >= monthStart)
+    })
+  }
+
   const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
   return (
@@ -195,7 +209,14 @@ export function HeatmapCalendar({
               <ChevronLeft className="h-4 w-4" />
             </Button>
 
-            <h3 className="text-lg font-semibold">{format(currentMonth, "MMMM yyyy")}</h3>
+            <div className="flex items-center gap-3">
+              <h3 className="text-lg font-semibold">{format(currentMonth, "MMMM yyyy")}</h3>
+              {hasNoteInMonth(currentMonth) && (
+                <div className="flex items-center text-red-500 animate-pulse" title="This month has notes">
+                  <Flag className="h-4 w-4 fill-current" />
+                </div>
+              )}
+            </div>
 
             <Button variant="outline" size="sm" onClick={() => navigateMonth("next")}>
               <ChevronRight className="h-4 w-4" />

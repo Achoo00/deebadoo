@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { HabitCompletionCard } from "./habit-completion-card"
 import type { HabitStats, Category } from "@/lib/types"
 import { calculateXPForCompletion, calculateStreakForHabit, calculateConsistencyScore } from "@/lib/xp-system"
@@ -6,7 +7,7 @@ interface HabitCompletionGridProps {
     habitStats: HabitStats[]
     selectedDate: Date
     isHabitCompletedOnDate: (habitName: string, date: Date) => boolean
-    getHabitProgress: (habitName: string) => { current: number; target: number; percentage: number }
+    getHabitProgress: (habitName: string) => { current: number; target: number; percentage: number; onTrackPct: number }
     getRecencyStyles: (habitName: string) => string
     getCategoryById: (id: string) => Category | undefined
     getLastCompletedTime: (habitName: string) => string
@@ -27,6 +28,17 @@ export function HabitCompletionGrid({
     getHabitMapping,
     handleToggleCompletion,
 }: HabitCompletionGridProps) {
+    const [processingHabit, setProcessingHabit] = useState<string | null>(null)
+
+    const handleToggle = async (habitName: string, date: Date) => {
+        setProcessingHabit(habitName)
+        try {
+            await Promise.resolve(handleToggleCompletion(habitName, date))
+        } finally {
+            // Brief delay so the spinner is visually noticeable
+            setTimeout(() => setProcessingHabit(null), 300)
+        }
+    }
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {habitStats.map((habit) => {
@@ -84,7 +96,8 @@ export function HabitCompletionGrid({
                         difficulty={mapping.difficulty}
                         estimatedTime={mapping.estimatedTime}
                         potentialXP={potentialXP}
-                        onToggle={() => handleToggleCompletion(habit.habitName, selectedDate)}
+                        isProcessing={processingHabit === habit.habitName}
+                        onToggle={() => handleToggle(habit.habitName, selectedDate)}
                     />
                 )
             })}

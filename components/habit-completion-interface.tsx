@@ -83,6 +83,8 @@ export function HabitCompletionInterface({
     handleBulkComplete,
     formatDateLabel,
     getDifficultyColor,
+    isBulkProcessing,
+    bulkProgress,
   } = useHabitCompletion({
     habitStats,
     habitMappings,
@@ -140,6 +142,8 @@ export function HabitCompletionInterface({
                   selectedHabits={selectedHabits}
                   setSelectedHabits={setSelectedHabits}
                   handleBulkComplete={handleBulkComplete}
+                  isProcessing={isBulkProcessing}
+                  progress={bulkProgress}
                 />
               </Dialog>
 

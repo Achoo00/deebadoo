@@ -160,6 +160,19 @@ export function DailyHabitsSidebar({
                     </span>
                 </div>
             </CardHeader>
+            {/* Red-to-green progress bar */}
+            {(() => {
+                const pct = totalCount > 0 ? (completedCount / totalCount) * 100 : 0
+                const hue = Math.round((pct / 100) * 120) // 0 = red, 120 = green
+                return (
+                    <div className="w-full h-1.5 bg-muted/60" title={`${Math.round(pct)}% complete`}>
+                        <div
+                            className="h-1.5 transition-all duration-500 ease-in-out"
+                            style={{ width: `${pct}%`, backgroundColor: `hsl(${hue}, 80%, 45%)` }}
+                        />
+                    </div>
+                )
+            })()}
             <CardContent>
                 <div className="space-y-3">
                     {habitsStatus.map((habit) => (

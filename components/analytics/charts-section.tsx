@@ -2,6 +2,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import type { PerformancePeriod } from "@/lib/analytics"
 import {
     BarChart,
     Bar,
@@ -44,6 +46,8 @@ interface ChartsSectionProps {
     insights: any
     categories: Category[]
     getCategoryById?: (id: string) => Category | undefined
+    performancePeriod?: PerformancePeriod
+    onPerformancePeriodChange?: (period: PerformancePeriod) => void
 }
 
 export function ChartsSection({
@@ -56,6 +60,8 @@ export function ChartsSection({
     insights,
     categories,
     getCategoryById,
+    performancePeriod = "month",
+    onPerformancePeriodChange,
 }: ChartsSectionProps) {
     const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8", "#82CA9D", "#FFC658"]
 
@@ -269,44 +275,6 @@ export function ChartsSection({
                         </ResponsiveContainer>
                     </CardContent>
                 </Card>
-
-                {/* Habit Trends */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Individual Habit Trends</CardTitle>
-                        <CardDescription>See how each habit is performing over time</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="space-y-4">
-                            {[...habitTrends].slice(0, 5).map((trend) => (
-                                <div key={trend.habitName} className="flex items-center justify-between p-4 border rounded-lg">
-                                    <div className="flex items-center gap-3">
-                                        {getTrendIcon(trend.overallTrend)}
-                                        <div>
-                                            <h3 className="font-medium">{trend.habitName}</h3>
-                                            <p className="text-sm text-muted-foreground">
-                                                {trend.overallTrend === "stable"
-                                                    ? "Stable performance"
-                                                    : `${Math.abs(trend.trendPercentage).toFixed(1)}% ${trend.overallTrend}`}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <Badge
-                                        variant={
-                                            trend.overallTrend === "improving"
-                                                ? "default"
-                                                : trend.overallTrend === "declining"
-                                                    ? "destructive"
-                                                    : "secondary"
-                                        }
-                                    >
-                                        {trend.overallTrend}
-                                    </Badge>
-                                </div>
-                            ))}
-                        </div>
-                    </CardContent>
-                </Card>
             </TabsContent>
 
             <TabsContent value="productivity" className="space-y-6">
@@ -361,11 +329,28 @@ export function ChartsSection({
                 {/* Expected vs Actual */}
                 <Card>
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <Target className="h-5 w-5" />
-                            Expected vs Actual Performance
-                        </CardTitle>
-                        <CardDescription>See how you're tracking against your goals</CardDescription>
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <CardTitle className="flex items-center gap-2">
+                                    <Target className="h-5 w-5" />
+                                    Expected vs Actual Performance
+                                </CardTitle>
+                                <CardDescription>See how you're tracking against your goals</CardDescription>
+                            </div>
+                            <Select
+                                value={performancePeriod}
+                                onValueChange={(v) => onPerformancePeriodChange?.(v as PerformancePeriod)}
+                            >
+                                <SelectTrigger className="w-32">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="week">This Week</SelectItem>
+                                    <SelectItem value="month">This Month</SelectItem>
+                                    <SelectItem value="year">This Year</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
                     </CardHeader>
                     <CardContent>
                         <div className="space-y-4">
