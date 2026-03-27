@@ -11,7 +11,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Check, History, Plus, Trash2 } from "lucide-react"
+import { Check, History, Plus, Trash2, Filter } from "lucide-react"
 import { isValid } from "date-fns"
 import type { HabitStats, Category, HabitData, HabitCategoryMapping } from "@/lib/types"
 import { useHabitCompletion } from "@/hooks/use-habit-completion"
@@ -85,6 +85,9 @@ export function HabitCompletionInterface({
     getDifficultyColor,
     isBulkProcessing,
     bulkProgress,
+    showUncompletedOnly,
+    setShowUncompletedOnly,
+    displayedHabitStats,
   } = useHabitCompletion({
     habitStats,
     habitMappings,
@@ -128,6 +131,16 @@ export function HabitCompletionInterface({
 
             {/* Action Buttons */}
             <div className="flex gap-2 ml-auto">
+              <Button
+                variant={showUncompletedOnly ? "default" : "outline"}
+                size="default"
+                className="rounded-xl bg-transparent"
+                onClick={() => setShowUncompletedOnly(!showUncompletedOnly)}
+              >
+                <Filter className="h-4 w-4 mr-2" />
+                {showUncompletedOnly ? "Show All" : "Uncompleted Only"}
+              </Button>
+
               <Dialog open={showBulkComplete} onOpenChange={setShowBulkComplete}>
                 <DialogTrigger asChild>
                   <Button variant="outline" size="default" className="rounded-xl bg-transparent">
@@ -208,7 +221,7 @@ export function HabitCompletionInterface({
 
       {/* Habit Completion Grid */}
       <HabitCompletionGrid
-        habitStats={safeHabitStats}
+        habitStats={displayedHabitStats}
         selectedDate={selectedDate}
         isHabitCompletedOnDate={isHabitCompletedOnDate}
         getHabitProgress={getHabitProgress}

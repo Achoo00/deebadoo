@@ -56,6 +56,7 @@ export function useHabitCompletion({
   } | null>(null)
   const [isBulkProcessing, setIsBulkProcessing] = useState(false)
   const [bulkProgress, setBulkProgress] = useState(0)
+  const [showUncompletedOnly, setShowUncompletedOnly] = useState(false)
 
   // Ensure habitMappings is always an array
   const safeHabitMappings = Array.isArray(habitMappings) ? habitMappings : []
@@ -130,6 +131,11 @@ export function useHabitCompletion({
       return false
     }
   }
+
+  // Filter habit stats based on showUncompletedOnly
+  const displayedHabitStats = showUncompletedOnly
+    ? safeHabitStats.filter((habit) => !isHabitCompletedOnDate(habit.habitName, selectedDate))
+    : safeHabitStats
 
   const getCompletionDatesForHabit = (habitName: string): Date[] => {
     return Object.keys(habitData)
@@ -299,8 +305,11 @@ export function useHabitCompletion({
     setShowHistory,
     confirmAction,
     setConfirmAction,
+    showUncompletedOnly,
+    setShowUncompletedOnly,
     // Data
     safeHabitStats,
+    displayedHabitStats,
     // Helper functions
     getHabitMapping,
     isHabitCompletedOnDate,

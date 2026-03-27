@@ -17,6 +17,7 @@
   - [ ] Build a UI to create and display notes that contain a text block, a date range, and a description
   - [ ] Modify the heatmap calendar to display a visual indicator/flag on months that have an associated note
 - [ ] Fix editing categories and tags of habits not persisting and modifying
+- [x] Add a button in the checklist tab that lets you view only uncompleted habits
 
 
 ## ✅ Completed
