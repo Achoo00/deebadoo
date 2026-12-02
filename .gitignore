@@ -1,27 +1,30 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
+# Dependencies
 /node_modules
 
-# next.js
-/.next/
-/out/
+# Build output
+/dist
+/.vite
+/coverage
 
-# production
-/build
+# Environment files
+.env*
 
-# debug
+# Vercel
+.vercel
+
+# Logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files
-.env*
-
-# vercel
-.vercel
-
-# typescript
+# TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# Downloaded third-party card data and artwork
+/data/ygoprodeck/
+
+# Third-party card artwork and reference screenshots
+/public/cards/sample/
+/reference/*.png

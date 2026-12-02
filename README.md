@@ -1,103 +1,90 @@
-# Habit Tracker
+# Deebadoo
 
-A modern, intuitive habit tracking application built with Next.js, TypeScript, and Radix UI. Track your daily habits, monitor your progress, and build better routines.
+Summon and collection RPG fueled by habit progress — built to **Deebadoo Spec v2.2** (`docs/SPEC.md`).
+Client-side only: no backend, no account, all data in the browser's localStorage, per device.
 
-[![Built with Next.js](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Radix UI](https://img.shields.io/badge/Radix_UI-191A1B?style=for-the-badge&logo=radix-ui&logoColor=white)](https://www.radix-ui.com/)
-
-Backups folder: D:\Users\Andrew\Documents\Personal\Projects\Habit Tracker Export Backups
-
-## Features
-
-- Track daily, weekly, and monthly habits
-- Visual progress tracking with analytics
-- Customizable categories and tags
-- Responsive design for all devices
-- Dark/light mode support
-- Keyboard shortcuts for power users
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 18.0.0 or later
-- npm or pnpm
-
-### Installation
-
-1. Clone the repository:
-   \`\`\`bash
-   git clone https://github.com/your-username/habit-tracker.git
-   cd habit-tracker
-   \`\`\`
-
-2. Install dependencies:
-   \`\`\`bash
-   pnpm install
-   # or
-   npm install
-   \`\`\`
-
-3. Start the development server:
-   \`\`\`bash
-   pnpm dev
-   # or
-   npm run dev
-   \`\`\`
-   Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-## Available Scripts
-
-- `pnpm dev` - Start the development server
-- `pnpm build` - Build for production
-- `pnpm start` - Start the production server
-- `pnpm lint` - Run ESLint
-- `pnpm test` - Run all tests
-- `pnpm test:watch` - Run tests in watch mode
-- `pnpm test:coverage` - Run tests with coverage report
-- `pnpm test:update` - Update test snapshots
-
-## Testing
-
-This project uses Jest and React Testing Library for testing. To run the tests:
+## Run locally
 
 ```bash
-# Run all tests
-pnpm test
-
-# Run tests in watch mode
-pnpm test:watch
-
-# Run tests with coverage report
-pnpm test:coverage
-
-# Update test snapshots
-pnpm test:update
-
-# Run a specific test file
-pnpm test path/to/test/file.test.tsx
-
-# List all test names
-pnpm test --listTests
-
-# List tests with details (JSON format)
-pnpm test --listTests --json
+npm install
+npm run dev        # http://localhost:5173
+npm test           # unit tests — includes the Spec §7.4 XP worked examples
+npm run build      # production build into dist/
+npm run preview    # serve the production build
 ```
 
-## Project Structure
+Requires Node 20+.
 
-- `/app` - Next.js app directory with pages and layouts
-- `/components` - Reusable UI components
-  - `/__tests__` - Test files for components
-- `/lib` - Utility functions and types
-  - `/__tests__` - Test files for utilities
-- `/public` - Static assets
+## Download YGOPRODeck card data
 
-## Contributing
+Run `npm run download-cards` to save the complete card catalog to
+`data/ygoprodeck/cards.json` and each card's primary artwork to
+`data/ygoprodeck/images/`. The script uses YGOPRODeck's documented API and stores
+the results locally; existing image files are skipped on later runs.
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+Requests are made sequentially with at least 250 ms between starts (at most four
+requests per second, below the API's published limit of 20 per second). Transient
+rate-limit and server errors are retried, honoring `Retry-After` when provided.
 
-## License
+## Deploy to Vercel
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This repo includes `vercel.json` (framework: Vite, build: `npm run build`, output: `dist`).
+
+**Option A — Git (recommended):**
+1. Push this project to a GitHub/GitLab/Bitbucket repo.
+2. In Vercel: *Add New → Project*, import the repo. Settings are picked up from `vercel.json`.
+3. Deploy. Pick your final domain **before** real use: localStorage is scoped to the
+   origin, so switching domains later means an Export → Import move of your data.
+
+**Option B — CLI:**
+```bash
+npm i -g vercel
+vercel        # first deploy (preview)
+vercel --prod # production
+```
+
+## Important: data is local-only (Spec D-26)
+
+Deploying makes the **app** reachable from your PC and phone anywhere. It does **not**
+sync your **data**: each device/browser keeps its own habits, XP, wallet, collection, and
+banner guarantee progress in localStorage.
+Move data between devices with **Export** on one device and **Import → Merge** on the
+other (Import / Export tab). A free, secure Supabase sync design is parked in Spec §14.3
+for a future version.
+
+## What's implemented
+
+- Home dashboard with daily progress, habit/XP overview, and quick links to the most-used sections.
+- Home remains the default destination. Summons is the primary collection experience: browse the active banner, see exact base rarity weights and per-banner pity, open a cinematic five-card pack, and manage the collection. Habits remain the free in-game currency/progression loop.
+- All nine tabs: Summons; Home dashboard; Checklist (date navigation, bulk completion, heatmap, weekly summary),
+  Analytics (per-habit metrics, category radar), XP (category/overall levels, how-XP-works),
+  Habits (CRUD, archive with inactive ranges, delete with cost confirmation),
+  Categories & Tags, Import / Export (preview, conflicts, merge/replace, legacy v1 migration),
+  Settings (home timezone,
+  reduce motion, reset, data disclosure).
+- XP engine exactly per Spec §7: replay-derived, comeback capped at 20 days, streak and
+  consistency bonuses, ×0.5 offset-day factor for scheduled habits, incremental level curve.
+- Scheduled days (§3.3), per-period target caps (day 1 / week 7 / month 28), fixed home
+  timezone for all date logic (D-31), unlimited backfill (D-32), dark-only cyberpunk theme.
+- Header shows overall XP/level; category levels live behind the XP popover (D-23).
+- Duel Points are separate from replay-derived XP and are earned once per newly recorded habit/date completion. Packs cost 100 points and contain five distinct printings; the active banner displays its base rarity weights and guarantees a Secret Rare within 10 packs. The local-only economy has no real-money purchases.
+- New collections start with five LOB sample cards and locally stored YGOPRODeck artwork; the sample does not count as a paid/opened pack. The practice banner uses original placeholders and can switch to LOB metadata from YGOPRODeck, which does not identify First Edition vs Unlimited. A full-screen reveal gives higher rarities stronger visual treatment while preserving skip and reduced-motion support.
+- Card-game state is included in v3 exports; existing v2 browser data migrates with habits and history preserved.
+- Full keyboard shortcuts (§11): `t` today, `←`/`→` day navigation in Checklist, `n` new habit, `?` help.
+- Animations: completion pop with a particle burst and card glow, XP chip pop on gains,
+  a level-up toast, tab/page transitions, and hover/active micro-interactions throughout —
+  all disabled when Reduce Motion is on (Settings) or the OS requests reduced motion.
+- UI theme: original dark astral palette — abyss navy + championship gold, angular
+  clipped frames, trading-card habit frames with a holographic foil sweep on hover,
+  an LP-counter-style XP plaque, diamond heatmap cells, Cinzel/Rajdhani type.
+- Resilience: an error boundary catches render crashes and offers a one-click backup
+  export from storage (data survives; no white screen). XP replay is memoized on the
+  data reference (`replayFor` in the store) so the four consumers share one computation.
+
+## Layout
+
+```
+src/lib/      types, dates (home-timezone), engine (XP/stats), storage, io (import/export), store (Zustand)
+src/components/  one component per tab + Home dashboard + HabitForm
+docs/SPEC.md  the governing specification (v2.2, decisions D-1…D-33)
+```
