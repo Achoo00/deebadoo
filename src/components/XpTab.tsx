@@ -47,19 +47,21 @@ export default function XpTab() {
       <section className="panel">
         <h2>XP by habit</h2>
         {habitRows.length === 0 ? <p className="muted">No habits yet.</p> : (
-          <table className="data">
-            <thead><tr><th>Habit</th><th>Completions</th><th>Total XP</th><th>Primary category</th></tr></thead>
-            <tbody>
-              {habitRows.map(({ habit, xp, entries }) => (
-                <tr key={habit.id}>
-                  <td>{habit.name}</td>
-                  <td>{entries.length}</td>
-                  <td>{xp}</td>
-                  <td>{data.categories.find((c) => c.id === habit.primaryCategoryId)?.name ?? '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-scroll">
+            <table className="data">
+              <thead><tr><th>Habit</th><th>Completions</th><th>Total XP</th><th>Primary category</th></tr></thead>
+              <tbody>
+                {habitRows.map(({ habit, xp, entries }) => (
+                  <tr key={habit.id}>
+                    <td>{habit.name}</td>
+                    <td>{entries.length}</td>
+                    <td>{xp}</td>
+                    <td>{data.categories.find((c) => c.id === habit.primaryCategoryId)?.name ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 

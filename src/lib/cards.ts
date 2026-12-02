@@ -14,6 +14,13 @@ export interface CollectibleCard {
   source: CardSource
   sourceUrl?: string
   imageUrl?: string
+  artworkUrl?: string
+  description?: string
+  atk?: number
+  def?: number
+  level?: number
+  attribute?: string
+  race?: string
   edition: EditionStatus
 }
 
@@ -21,7 +28,7 @@ export const LOB_SET_NAME = 'Legend of Blue Eyes White Dragon'
 export const LOB_SET_CODE = 'LOB'
 export const LOB_BANNER_ID = 'lob-starter'
 export const DEMO_BANNER_ID = 'demo-starter'
-export const CARD_CATALOG_CACHE_KEY = 'habit-tracker:cards:lob:v1'
+export const CARD_CATALOG_CACHE_KEY = 'habit-tracker:cards:lob:v3'
 export const PACK_SIZE = 5
 export const PACK_COST = 100
 export const COMPLETION_REWARD = 25
@@ -45,6 +52,13 @@ const cardSchema = z.object({
   source: z.enum(['demo', 'ygoprodeck']),
   sourceUrl: z.string().url().optional(),
   imageUrl: z.string().min(1).optional(),
+  artworkUrl: z.string().min(1).optional(),
+  description: z.string().optional(),
+  atk: z.number().int().optional(),
+  def: z.number().int().optional(),
+  level: z.number().int().optional(),
+  attribute: z.string().optional(),
+  race: z.string().optional(),
   edition: z.enum(['first-edition', 'unlimited', 'unknown']),
 })
 
@@ -59,6 +73,16 @@ const apiSchema = z.object({
       set_code: z.string(),
       set_rarity: z.string(),
     }).passthrough()).optional(),
+    card_images: z.array(z.object({
+      image_url: z.string().url(),
+      image_url_cropped: z.string().url().nullish(),
+    })).optional(),
+    desc: z.string().optional(),
+    atk: z.number().int().optional(),
+    def: z.number().int().optional(),
+    level: z.number().int().optional(),
+    attribute: z.string().optional(),
+    race: z.string().optional(),
   }).passthrough()),
 }).passthrough()
 
@@ -104,6 +128,7 @@ export function parseLobCatalog(raw: unknown): CollectibleCard[] {
       if (printing.set_name !== LOB_SET_NAME) continue
       rarityBand(printing.set_rarity)
       const id = `${card.id}:${printing.set_code}:${printing.set_rarity}`
+      const image = card.card_images?.[0]
       cards.set(id, {
         id,
         name: card.name,
@@ -113,6 +138,14 @@ export function parseLobCatalog(raw: unknown): CollectibleCard[] {
         type: card.type ?? 'Card',
         source: 'ygoprodeck',
         sourceUrl: card.ygoprodeck_url,
+        imageUrl: image?.image_url,
+        artworkUrl: image?.image_url_cropped ?? undefined,
+        description: card.desc,
+        atk: card.atk,
+        def: card.def,
+        level: card.level,
+        attribute: card.attribute,
+        race: card.race,
         edition: 'unknown',
       })
     }

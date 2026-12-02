@@ -1,8 +1,25 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../lib/store'
-import { todayKey } from '../lib/dates'
+import { parseKey, todayKey } from '../lib/dates'
 import { habitStats, levelFromXp } from '../lib/engine'
 import { replayFor } from '../lib/store'
+import { analyticsForPeriod, type AnalyticsPeriod } from '../lib/analytics'
+
+function percentage(rate: number | null): string {
+  return rate === null ? '—' : `${Math.round(rate * 100)}%`
+}
+
+function formatGoal(value: number): string {
+  return new Intl.NumberFormat('en-CA', { maximumFractionDigits: 1 }).format(value)
+}
+
+function shortDate(key: string): string {
+  return parseKey(key).toLocaleDateString('en-CA', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
+}
 
 function Radar({ values, labels }: { values: number[]; labels: string[] }) {
   const size = 260
@@ -24,14 +41,128 @@ function Radar({ values, labels }: { values: number[]; labels: string[] }) {
         const [x, y] = point(i, 1)
         return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="rgba(255,255,255,0.12)" />
       })}
-      <polygon points={poly} fill="rgba(232,182,76,0.22)" stroke="#e8b64c" strokeWidth={2} />
+      <polygon points={poly} fill="rgba(169,204,43,0.18)" stroke="var(--gold)" strokeWidth={2} />
       {labels.map((l, i) => {
         const [x, y] = point(i, 1.18)
         return (
-          <text key={i} x={x} y={y} fill="#9a94c7" fontSize={11} textAnchor="middle">{l}</text>
+          <text key={i} x={x} y={y} fill="var(--muted)" fontSize={11} textAnchor="middle">{l}</text>
         )
       })}
     </svg>
+  )
+}
+
+function PeriodTrendChart({
+  trend,
+  period,
+  averageRate,
+}: {
+  trend: Array<{ range: { start: string; end: string }; rate: number | null; isCurrent: boolean }>
+  period: AnalyticsPeriod
+  averageRate: number | null
+}) {
+  const width = 660
+  const height = 220
+  const left = 44
+  const right = 18
+  const top = 20
+  const bottom = 178
+  const chartHeight = bottom - top
+  const chartWidth = width - left - right
+  const maxRate = Math.max(1, averageRate ?? 0, ...trend.map((point) => point.rate ?? 0))
+  const scaleMax = Math.ceil(maxRate * 4) / 4
+  const slot = chartWidth / trend.length
+  const barWidth = Math.min(34, slot * 0.56)
+  const y = (rate: number) => bottom - (rate / scaleMax) * chartHeight
+  const averageY = averageRate === null ? null : y(averageRate)
+  const periodName = period === 'week' ? 'week' : 'month'
+
+  return (
+    <div className="analytics-trend">
+      <div className="analytics-trend-heading">
+        <h3>Recent {period === 'week' ? 'weeks' : 'months'}</h3>
+        <span className="muted small">Progress at the same point in each period</span>
+      </div>
+      <div className="analytics-chart-scroll">
+        <svg
+          className="analytics-chart"
+          viewBox={`0 0 ${width} ${height}`}
+          role="img"
+          aria-label={`Completion progress for the last ${trend.length - 1} ${periodName}s and the current ${periodName}; average ${percentage(averageRate)}`}
+        >
+          {[0, 1, 2, 3, 4].map((step) => {
+            const rate = (scaleMax * step) / 4
+            const yPos = y(rate)
+            return (
+              <g key={step}>
+                <line x1={left} x2={width - right} y1={yPos} y2={yPos} className="analytics-chart-grid" />
+                <text x={left - 8} y={yPos + 3} textAnchor="end" className="analytics-chart-axis">
+                  {Math.round(rate * 100)}%
+                </text>
+              </g>
+            )
+          })}
+          {averageY !== null && (
+            <>
+              <line
+                x1={left}
+                x2={width - right}
+                y1={averageY}
+                y2={averageY}
+                className="analytics-chart-average"
+              />
+              <text x={width - right - 3} y={averageY - 5} textAnchor="end" className="analytics-chart-average-label">
+                Avg {percentage(averageRate)}
+              </text>
+            </>
+          )}
+          {trend.map((point, index) => {
+            const x = left + slot * (index + 0.5)
+            const pointY = point.rate === null ? bottom : y(point.rate)
+            const label = point.isCurrent
+              ? 'Now'
+              : period === 'week'
+                ? shortDate(point.range.start)
+                : parseKey(point.range.start).toLocaleDateString('en-CA', { month: 'short', timeZone: 'UTC' })
+            const tooltip = point.rate === null
+              ? `No goal data for ${periodName} beginning ${point.range.start}`
+              : `${point.isCurrent ? 'Current' : 'Period beginning ' + point.range.start}: ${percentage(point.rate)} of goal`
+            return (
+              <g key={point.range.start}>
+                <title>{tooltip}</title>
+                {point.rate !== null && (
+                  <>
+                    <rect
+                      x={x - barWidth / 2}
+                      y={pointY}
+                      width={barWidth}
+                      height={Math.max(1, bottom - pointY)}
+                      rx={2}
+                      className={point.isCurrent ? 'analytics-chart-bar current' : 'analytics-chart-bar'}
+                    />
+                    <text
+                      x={x}
+                      y={Math.max(top + 10, pointY - 5)}
+                      textAnchor="middle"
+                      className="analytics-chart-value"
+                    >
+                      {percentage(point.rate)}
+                    </text>
+                  </>
+                )}
+                <text x={x} y={bottom + 17} textAnchor="middle" className="analytics-chart-label">
+                  {label}
+                </text>
+              </g>
+            )
+          })}
+        </svg>
+      </div>
+      <div className="analytics-trend-legend" aria-hidden="true">
+        <span><i className="analytics-legend-bar" /> Period progress</span>
+        <span><i className="analytics-legend-average" /> Previous-period average</span>
+      </div>
+    </div>
   )
 }
 
@@ -39,6 +170,7 @@ export default function Analytics() {
   const data = useStore((s) => s.data)
   const today = todayKey(data.settings.homeTimezone)
   const [includeArchived, setIncludeArchived] = useState(true)
+  const [period, setPeriod] = useState<AnalyticsPeriod>('week')
 
   const { rows, totals, radarValues, radarLabels, catRows } = useMemo(() => {
     const rep = replayFor(data)
@@ -58,7 +190,7 @@ export default function Analytics() {
       return {
         category: c,
         habits: hs.length,
-        completions: hs.reduce((s, h) => s + (habitStats(h, data.completions, today, data.settings.homeTimezone).totalCompletions), 0),
+        completions: hs.reduce((s, h) => s + (rep.perHabit.get(h.id)?.entries.length ?? 0), 0),
         xp: rep.perCategory.get(c.id) ?? 0,
       }
     })
@@ -71,9 +203,115 @@ export default function Analytics() {
       catRows,
     }
   }, [data, includeArchived, today])
+  const periodSummary = useMemo(
+    () => analyticsForPeriod(
+      data.habits.filter((habit) => includeArchived || !habit.archived),
+      data.completions,
+      period,
+      today,
+      data.settings.homeTimezone,
+    ),
+    [data.habits, data.completions, data.settings.homeTimezone, includeArchived, period, today],
+  )
+
+  const periodLabel = period === 'week'
+    ? `Week of ${shortDate(periodSummary.range.start)} – ${shortDate(periodSummary.range.end)}, ${periodSummary.range.end.slice(0, 4)}`
+    : parseKey(periodSummary.range.start).toLocaleDateString('en-CA', {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    })
+  const historyLabel = period === 'week' ? 'previous 8 weeks' : 'previous 6 months'
+  const differenceLabel = periodSummary.difference === null
+    ? '—'
+    : `${periodSummary.difference > 0 ? '+' : ''}${Math.round(periodSummary.difference * 100)} pp`
 
   return (
     <div>
+      <section className="panel analytics-period-panel">
+        <div className="analytics-period-heading">
+          <div>
+            <h2>Period activity</h2>
+            <p className="muted small">{periodLabel} · progress compared at the same point in recent periods</p>
+          </div>
+          <div className="analytics-period-switch" role="group" aria-label="Analytics period">
+            <button className={period === 'week' ? 'btn' : 'btn secondary'} aria-pressed={period === 'week'} onClick={() => setPeriod('week')}>Week</button>
+            <button className={period === 'month' ? 'btn' : 'btn secondary'} aria-pressed={period === 'month'} onClick={() => setPeriod('month')}>Month</button>
+          </div>
+        </div>
+
+        <div className="analytics-summary">
+          <div className="analytics-stat">
+            <span>Completions</span>
+            <strong>{periodSummary.completed}</strong>
+            <small>of {formatGoal(periodSummary.goal)} expected</small>
+          </div>
+          <div className="analytics-stat">
+            <span>Current progress</span>
+            <strong>{percentage(periodSummary.currentRate)}</strong>
+            <small>of the full-period goal</small>
+          </div>
+          <div className="analytics-stat">
+            <span>Average at this point</span>
+            <strong>{percentage(periodSummary.averageRate)}</strong>
+            <small>{historyLabel}</small>
+          </div>
+          <div className="analytics-stat">
+            <span>Forecast</span>
+            <strong>{percentage(periodSummary.forecastRate)}</strong>
+            <small>projected goal attainment</small>
+          </div>
+        </div>
+
+        <p className="analytics-comparison small">
+          Current vs average: <strong>{differenceLabel}</strong>
+          <span className="muted"> · Forecast uses completions and expected opportunities so far, capped at the goal.</span>
+        </p>
+
+        <PeriodTrendChart
+          trend={periodSummary.trend}
+          period={period}
+          averageRate={periodSummary.averageRate}
+        />
+
+        {periodSummary.rows.length === 0 ? (
+          <p className="muted">No habit goals or completions to report for this period.</p>
+        ) : (
+          <div className="table-scroll">
+            <table className="data analytics-period-table">
+              <thead>
+                <tr>
+                  <th>Habit</th>
+                  <th>Done</th>
+                  <th>Goal</th>
+                  <th>Current</th>
+                  <th>Average</th>
+                  <th>Forecast</th>
+                  <th>Completed on</th>
+                </tr>
+              </thead>
+              <tbody>
+                {periodSummary.rows.map((row) => (
+                  <tr key={row.habit.id}>
+                    <td>{row.habit.name}{row.habit.archived ? ' (archived)' : ''}</td>
+                    <td>{row.completed}</td>
+                    <td>{formatGoal(row.goal)}</td>
+                    <td>{percentage(row.progressRate)}</td>
+                    <td>{percentage(row.averageRate)}</td>
+                    <td>{percentage(row.forecastRate)}</td>
+                    <td>
+                      {row.completedDates.length
+                        ? row.completedDates.map(shortDate).join(', ')
+                        : <span className="muted">None yet</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
       <section className="panel">
         <h2>Overview</h2>
         <div className="row">
@@ -86,24 +324,26 @@ export default function Analytics() {
       </section>
 
       <section className="panel">
-        <h2>Per-habit performance</h2>
+        <h2>All-time habit performance</h2>
         {rows.length === 0 ? <p className="muted">No habits yet.</p> : (
-          <table className="data">
-            <thead><tr><th>Habit</th><th>Total</th><th>Rate</th><th>Streak</th><th>Longest</th><th>Last</th><th>XP</th></tr></thead>
-            <tbody>
-              {rows.map(({ habit, stats, xp }) => (
-                <tr key={habit.id}>
-                  <td>{habit.name}{habit.archived ? ' (archived)' : ''}</td>
-                  <td>{stats.totalCompletions}</td>
-                  <td>{stats.completionRate === null ? '—' : `${Math.round(stats.completionRate * 100)}%`}</td>
-                  <td>{stats.currentStreak} {habit.frequency.period}{stats.currentStreak === 1 ? '' : 's'}</td>
-                  <td>{stats.longestStreak}</td>
-                  <td>{stats.lastCompletionDate ?? 'never'}{stats.daysSinceLast !== null && stats.daysSinceLast > 0 ? ` (${stats.daysSinceLast}d ago)` : ''}</td>
-                  <td>{xp}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-scroll">
+            <table className="data">
+              <thead><tr><th>Habit</th><th>Total</th><th>Rate</th><th>Streak</th><th>Longest</th><th>Last</th><th>XP</th></tr></thead>
+              <tbody>
+                {rows.map(({ habit, stats, xp }) => (
+                  <tr key={habit.id}>
+                    <td>{habit.name}{habit.archived ? ' (archived)' : ''}</td>
+                    <td>{stats.totalCompletions}</td>
+                    <td>{stats.completionRate === null ? '—' : `${Math.round(stats.completionRate * 100)}%`}</td>
+                    <td>{stats.currentStreak} {habit.frequency.period}{stats.currentStreak === 1 ? '' : 's'}</td>
+                    <td>{stats.longestStreak}</td>
+                    <td>{stats.lastCompletionDate ?? 'never'}{stats.daysSinceLast !== null && stats.daysSinceLast > 0 ? ` (${stats.daysSinceLast}d ago)` : ''}</td>
+                    <td>{xp}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 
@@ -111,17 +351,19 @@ export default function Analytics() {
         <h2>Categories</h2>
         <div className="row" style={{ alignItems: 'flex-start' }}>
           <Radar values={radarValues} labels={radarLabels} />
-          <table className="data" style={{ flex: 1, minWidth: 260 }}>
-            <thead><tr><th>Category</th><th>Habits</th><th>Completions</th><th>XP</th><th>Level</th></tr></thead>
-            <tbody>
-              {catRows.map(({ category, habits, completions, xp }) => (
-                <tr key={category.id}>
-                  <td><span style={{ color: category.color }}>{category.icon}</span> {category.name}</td>
-                  <td>{habits}</td><td>{completions}</td><td>{xp}</td><td>{levelFromXp(xp).level}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-scroll" style={{ flex: 1, minWidth: 260 }}>
+            <table className="data">
+              <thead><tr><th>Category</th><th>Habits</th><th>Completions</th><th>XP</th><th>Level</th></tr></thead>
+              <tbody>
+                {catRows.map(({ category, habits, completions, xp }) => (
+                  <tr key={category.id}>
+                    <td><span style={{ color: category.color }}>{category.icon}</span> {category.name}</td>
+                    <td>{habits}</td><td>{completions}</td><td>{xp}</td><td>{levelFromXp(xp).level}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
         <p className="muted small">Radar values are normalized to the highest-XP category (= 100); raw XP is in the table.</p>
       </section>

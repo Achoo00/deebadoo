@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { CompletionData, Habit } from './types'
-import { cumulativeForLevel, expectedForRange, levelFromXp, xpForCompletion } from './engine'
+import {
+  cumulativeForLevel,
+  currentStreak,
+  expectedForRange,
+  habitStats,
+  levelFromXp,
+  longestStreak,
+  replay,
+  xpForCompletion,
+} from './engine'
 import { addDays } from './dates'
 
 const TZ = 'America/Toronto'
@@ -74,6 +83,76 @@ describe('Expected completions (Spec §6.2)', () => {
     expect(expectedForRange(h, '2026-11-02', '2026-11-08', TZ)).toBe(3)
     // Partial Wed Nov 4 – Sun Nov 8 → Wed + Fri = 2 (bug fix: was 3 × 5/7 ≈ 2.14)
     expect(expectedForRange(h, '2026-11-04', '2026-11-08', TZ)).toBe(2)
+  })
+
+  it('calculates ranges longer than the previous fixed period limit', () => {
+    const h = habit({ createdAt: '1990-01-01T12:00:00Z' })
+    expect(expectedForRange(h, '2020-01-01', '2021-12-31', TZ)).toBe(731)
+  })
+})
+
+describe('Long completion histories', () => {
+  it('keeps streak and completion-rate metrics accurate beyond the former guard limits', () => {
+    const h = habit({ createdAt: '2000-01-01T12:00:00Z' })
+    const dates: string[] = []
+    for (let date = '2000-01-01'; date <= '2020-01-01'; date = addDays(date, 1)) {
+      dates.push(date)
+    }
+    const completions = completionsFor(h.id, dates)
+    const today = dates[dates.length - 1]
+
+    expect(currentStreak(h, completions, today, TZ)).toBe(dates.length)
+    expect(longestStreak(h, completions, today, TZ)).toBe(dates.length)
+    expect(habitStats(h, completions, today, TZ).completionRate).toBe(1)
+  })
+
+  it('keeps weekly streaks accurate beyond the former period limit', () => {
+    const h = habit({
+      frequency: { period: 'week', target: 1 },
+      createdAt: '2000-01-03T12:00:00Z',
+    })
+    const dates: string[] = []
+    for (let date = '2000-01-03'; date <= '2025-01-06'; date = addDays(date, 7)) {
+      dates.push(date)
+    }
+    const completions = completionsFor(h.id, dates)
+    const today = dates[dates.length - 1]
+
+    expect(dates.length).toBeGreaterThan(1200)
+    expect(currentStreak(h, completions, today, TZ)).toBe(dates.length)
+    expect(longestStreak(h, completions, today, TZ)).toBe(dates.length)
+  })
+
+  it('skips a partial first week but counts a week started on its first day', () => {
+    const partial = habit({
+      frequency: { period: 'week', target: 1 },
+      createdAt: '2026-10-01T12:00:00Z',
+    })
+    const partialCompletions = completionsFor(partial.id, ['2026-10-02', '2026-10-05'])
+    expect(currentStreak(partial, partialCompletions, '2026-10-05', TZ)).toBe(1)
+
+    const full = { ...partial, createdAt: '2026-10-05T12:00:00Z' }
+    const fullCompletions = completionsFor(full.id, ['2026-10-05', '2026-10-12'])
+    expect(currentStreak(full, fullCompletions, '2026-10-12', TZ)).toBe(2)
+  })
+
+  it('preserves per-completion XP when replay indexes history by habit', () => {
+    const h = habit({
+      frequency: { period: 'week', target: 2 },
+      scheduledDays: ['Mon', 'Wed'],
+      createdAt: '2026-10-01T12:00:00Z',
+    })
+    const dates = ['2026-10-05', '2026-10-07', '2026-10-12', '2026-10-14', '2026-10-19']
+    const completions = completionsFor(h.id, dates)
+    const result = replay({
+      habits: [h],
+      completions,
+      settings: { homeTimezone: TZ, onboardingCompleted: true, reduceMotion: false },
+    })
+
+    expect(result.perHabit.get(h.id)?.entries).toEqual(
+      dates.map((date) => ({ date, xp: xpForCompletion(h, completions, date, TZ) })),
+    )
   })
 })
 

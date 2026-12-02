@@ -11,6 +11,7 @@ export const SAMPLE_CARDS: CollectibleCard[] = [
     source: 'ygoprodeck',
     sourceUrl: 'https://ygoprodeck.com/card/aqua-madoor-7176',
     imageUrl: 'https://images.ygoprodeck.com/images/cards/85639257.jpg',
+    artworkUrl: 'https://images.ygoprodeck.com/images/cards_cropped/85639257.jpg',
     edition: 'unknown',
   },
   {
@@ -23,6 +24,7 @@ export const SAMPLE_CARDS: CollectibleCard[] = [
     source: 'ygoprodeck',
     sourceUrl: 'https://ygoprodeck.com/card/armaill-4528',
     imageUrl: 'https://images.ygoprodeck.com/images/cards/53153481.jpg',
+    artworkUrl: 'https://images.ygoprodeck.com/images/cards_cropped/53153481.jpg',
     edition: 'unknown',
   },
   {
@@ -35,6 +37,7 @@ export const SAMPLE_CARDS: CollectibleCard[] = [
     source: 'ygoprodeck',
     sourceUrl: 'https://ygoprodeck.com/card/armed-ninja-770',
     imageUrl: 'https://images.ygoprodeck.com/images/cards/9076207.jpg',
+    artworkUrl: 'https://images.ygoprodeck.com/images/cards_cropped/9076207.jpg',
     edition: 'unknown',
   },
   {
@@ -47,6 +50,7 @@ export const SAMPLE_CARDS: CollectibleCard[] = [
     source: 'ygoprodeck',
     sourceUrl: 'https://ygoprodeck.com/card/armored-starfish-1523',
     imageUrl: 'https://images.ygoprodeck.com/images/cards/17535588.jpg',
+    artworkUrl: 'https://images.ygoprodeck.com/images/cards_cropped/17535588.jpg',
     edition: 'unknown',
   },
   {
@@ -59,6 +63,7 @@ export const SAMPLE_CARDS: CollectibleCard[] = [
     source: 'ygoprodeck',
     sourceUrl: 'https://ygoprodeck.com/card/basic-insect-7439',
     imageUrl: 'https://images.ygoprodeck.com/images/cards/89091579.jpg',
+    artworkUrl: 'https://images.ygoprodeck.com/images/cards_cropped/89091579.jpg',
     edition: 'unknown',
   },
 ]

@@ -15,6 +15,21 @@ npm run preview    # serve the production build
 
 Requires Node 20+.
 
+## Background music
+
+Put music files in `src/assets/music/`; that folder is gitignored. The app builds
+a playlist from supported files in that folder, showing each filename in the
+header player. Use Play/Pause, Stop, and Mute/Unmute. Add or remove files, then
+restart the dev server or rebuild the app for the playlist to update. Files in
+this ignored folder are included only in builds made from your local checkout.
+Playback loops continuously by default; the animated equalizer beside Play
+indicates when a track is playing.
+
+Supported filename extensions: `.mp3`, `.wav`, `.ogg`, `.m4a`, `.aac`, `.flac`,
+`.opus`, and `.webm` (uppercase extensions are also recognized). Playback depends
+on browser codec support: MP3, WAV, and AAC/M4A are the safest cross-browser
+choices; OGG, Opus, FLAC, and WebM support varies by browser and operating system.
+
 ## Download YGOPRODeck card data
 
 Run `npm run download-cards` to save the complete card catalog to
@@ -68,13 +83,13 @@ for a future version.
   timezone for all date logic (D-31), unlimited backfill (D-32), dark-only cyberpunk theme.
 - Header shows overall XP/level; category levels live behind the XP popover (D-23).
 - Duel Points are separate from replay-derived XP and are earned once per newly recorded habit/date completion. Packs cost 100 points and contain five distinct printings; the active banner displays its base rarity weights and guarantees a Secret Rare within 10 packs. The local-only economy has no real-money purchases.
-- New collections start with five LOB sample cards and locally stored YGOPRODeck artwork; the sample does not count as a paid/opened pack. The practice banner uses original placeholders and can switch to LOB metadata from YGOPRODeck, which does not identify First Edition vs Unlimited. A full-screen reveal gives higher rarities stronger visual treatment while preserving skip and reduced-motion support.
+- New collections start with five LOB sample cards and YGOPRODeck artwork; the sample does not count as a paid/opened pack. The practice banner uses original placeholders and can switch to LOB metadata, cropped art, full card images, text, and stats from YGOPRODeck, which does not identify First Edition vs Unlimited. Full-screen reveals, the searchable paginated binder, and zoomable one-card details use rarity-scaled foil borders and respect reduced-motion settings.
 - Card-game state is included in v3 exports; existing v2 browser data migrates with habits and history preserved.
 - Full keyboard shortcuts (§11): `t` today, `←`/`→` day navigation in Checklist, `n` new habit, `?` help.
 - Animations: completion pop with a particle burst and card glow, XP chip pop on gains,
   a level-up toast, tab/page transitions, and hover/active micro-interactions throughout —
   all disabled when Reduce Motion is on (Settings) or the OS requests reduced motion.
-- UI theme: original dark astral palette — abyss navy + championship gold, angular
+- UI theme: near-black arena surfaces with restrained lime highlights, angular
   clipped frames, trading-card habit frames with a holographic foil sweep on hover,
   an LP-counter-style XP plaque, diamond heatmap cells, Cinzel/Rajdhani type.
 - Resilience: an error boundary catches render crashes and offers a one-click backup

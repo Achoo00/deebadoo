@@ -182,18 +182,20 @@ export default function Checklist() {
 
       <section className="panel">
         <h2>Weekly summary</h2>
-        <table className="data">
-          <thead><tr><th>Week of</th><th>Completions</th><th>Expected (targets)</th></tr></thead>
-          <tbody>
-            {weeks.map((w, i) => (
-              <tr key={w.range.start}>
-                <td>{w.range.start}{i === 0 ? ' (this week, in progress)' : ''}</td>
-                <td>{w.completions}</td>
-                <td>{w.expected}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="table-scroll">
+          <table className="data">
+            <thead><tr><th>Week of</th><th>Completions</th><th>Expected (targets)</th></tr></thead>
+            <tbody>
+              {weeks.map((w, i) => (
+                <tr key={w.range.start}>
+                  <td>{w.range.start}{i === 0 ? ' (this week, in progress)' : ''}</td>
+                  <td>{w.completions}</td>
+                  <td>{w.expected}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
     </div>
   )

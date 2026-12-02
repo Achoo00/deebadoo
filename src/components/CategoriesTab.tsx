@@ -81,40 +81,42 @@ export default function CategoriesTab() {
       <section className="panel">
         <h2>Categories</h2>
         {error && <p className="error">{error}</p>}
-        <table className="data">
-          <thead><tr><th></th><th>Name</th><th>Color</th><th>Description</th><th>Habits</th><th></th></tr></thead>
-          <tbody>
-            {data.categories.map((c) => {
-              const used = data.habits.filter((h) => h.categoryIds.includes(c.id)).length
-              const primary = data.habits.filter((h) => h.primaryCategoryId === c.id).length
-              return (
-                <tr key={c.id}>
-                  <td style={{ color: c.color, fontSize: 18 }}>{c.icon}</td>
-                  <td>
-                    <CategoryNameInput
-                      key={`${c.id}:${c.name}`}
-                      value={c.name}
-                      taken={(n) => data.categories.some((x) => x.id !== c.id && x.name.toLowerCase() === n.toLowerCase())}
-                      onCommit={(n) => updateCategory(c.id, { name: n })}
-                    />
-                  </td>
-                  <td><input type="color" value={c.color} onChange={(e) => updateCategory(c.id, { color: e.target.value })} aria-label="Category color" /></td>
-                  <td className="muted">{c.description ?? ''}</td>
-                  <td>{used}{primary ? ` (${primary} primary)` : ''}</td>
-                  <td>
-                    <button
-                      className="btn danger"
-                      onClick={() => {
-                        if (window.confirm(`Delete category "${c.name}"? It will be removed from ${used} habit(s)${primary ? ` and ${primary} habit(s) will lose their primary category (XP becomes uncategorized)` : ''}.`))
-                          deleteCategory(c.id)
-                      }}
-                    >Delete</button>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
+        <div className="table-scroll">
+          <table className="data">
+            <thead><tr><th></th><th>Name</th><th>Color</th><th>Description</th><th>Habits</th><th></th></tr></thead>
+            <tbody>
+              {data.categories.map((c) => {
+                const used = data.habits.filter((h) => h.categoryIds.includes(c.id)).length
+                const primary = data.habits.filter((h) => h.primaryCategoryId === c.id).length
+                return (
+                  <tr key={c.id}>
+                    <td style={{ color: c.color, fontSize: 18 }}>{c.icon}</td>
+                    <td>
+                      <CategoryNameInput
+                        key={`${c.id}:${c.name}`}
+                        value={c.name}
+                        taken={(n) => data.categories.some((x) => x.id !== c.id && x.name.toLowerCase() === n.toLowerCase())}
+                        onCommit={(n) => updateCategory(c.id, { name: n })}
+                      />
+                    </td>
+                    <td><input type="color" value={c.color} onChange={(e) => updateCategory(c.id, { color: e.target.value })} aria-label="Category color" /></td>
+                    <td className="muted">{c.description ?? ''}</td>
+                    <td>{used}{primary ? ` (${primary} primary)` : ''}</td>
+                    <td>
+                      <button
+                        className="btn danger"
+                        onClick={() => {
+                          if (window.confirm(`Delete category "${c.name}"? It will be removed from ${used} habit(s)${primary ? ` and ${primary} habit(s) will lose their primary category (XP becomes uncategorized)` : ''}.`))
+                            deleteCategory(c.id)
+                        }}
+                      >Delete</button>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
 
         <h3>New category</h3>
         <div className="grid2">

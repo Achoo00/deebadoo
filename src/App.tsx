@@ -16,19 +16,20 @@ import ErrorBoundary from './components/ErrorBoundary'
 import Home from './components/Home'
 import LevelEmblem from './components/LevelEmblem'
 import Icon, { type IconName } from './components/Icon'
+import MusicPlayer from './components/MusicPlayer'
 
 const TABS = ['home', 'checklist', 'analytics', 'xp', 'cards', 'habits', 'categories', 'import-export', 'settings'] as const
 type Tab = (typeof TABS)[number]
-const NAV_ITEMS: Record<Tab, { label: string; caption: string; icon: IconName }> = {
-  home: { label: 'Home', caption: 'Overview', icon: 'home' },
-  checklist: { label: 'Checklist', caption: 'Daily missions', icon: 'check' },
-  analytics: { label: 'Analytics', caption: 'Your activity', icon: 'chart' },
-  xp: { label: 'XP & levels', caption: 'Progression', icon: 'sparkles' },
-  cards: { label: 'Summons', caption: 'Banners & collection', icon: 'layers' },
-  habits: { label: 'Habits', caption: 'Your routines', icon: 'habits' },
-  categories: { label: 'Categories', caption: 'Organize', icon: 'layers' },
-  'import-export': { label: 'Import / Export', caption: 'Data archive', icon: 'archive' },
-  settings: { label: 'Settings', caption: 'Preferences', icon: 'settings' },
+const NAV_ITEMS: Record<Tab, { label: string; icon: IconName }> = {
+  home: { label: 'Home', icon: 'home' },
+  checklist: { label: 'Checklist', icon: 'check' },
+  analytics: { label: 'Analytics', icon: 'chart' },
+  xp: { label: 'XP & levels', icon: 'sparkles' },
+  cards: { label: 'Summons', icon: 'layers' },
+  habits: { label: 'Habits', icon: 'habits' },
+  categories: { label: 'Categories', icon: 'layers' },
+  'import-export': { label: 'Import / Export', icon: 'archive' },
+  settings: { label: 'Settings', icon: 'settings' },
 }
 
 function tabFromHash(): Tab {
@@ -129,7 +130,7 @@ export default function App() {
           {TABS.map((t) => (
             <button key={t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)} aria-current={tab === t ? 'page' : undefined}>
               <span className="side-nav-icon"><Icon name={NAV_ITEMS[t].icon} size={19} /></span>
-              <span className="side-nav-copy"><strong>{NAV_ITEMS[t].label}</strong><small>{NAV_ITEMS[t].caption}</small></span>
+              <span className="side-nav-copy"><strong>{NAV_ITEMS[t].label}</strong></span>
               {tab === t && <span className="side-nav-active" aria-hidden="true" />}
             </button>
           ))}
@@ -148,7 +149,8 @@ export default function App() {
             <strong>Level {overall.level}<span> · {rep.overall.toLocaleString()} XP</span></strong>
           </div>
           <div className="topbar-actions">
-            <div style={{ position: 'relative' }} ref={popRef}>
+            <MusicPlayer />
+            <div className="xp-level-popover" style={{ position: 'relative' }} ref={popRef}>
               <button
                 className={'xp-chip' + (xpPop ? ' xp-pop' : '')}
                 aria-expanded={popOpen}

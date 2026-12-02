@@ -35,6 +35,18 @@ describe('card catalog and pack logic', () => {
         id: 123,
         name: 'Example',
         type: 'Normal Monster',
+        desc: 'A sample effect description used to test card details.',
+        atk: 1200,
+        def: 2000,
+        level: 4,
+        attribute: 'WATER',
+        race: 'Spellcaster',
+        card_images: [{
+          id: 123,
+          image_url: 'https://images.ygoprodeck.com/images/cards/123.jpg',
+          image_url_small: 'https://images.ygoprodeck.com/images/cards_small/123.jpg',
+          image_url_cropped: 'https://images.ygoprodeck.com/images/cards_cropped/123.jpg',
+        }],
         card_sets: [
           { set_name: LOB_SET_NAME, set_code: 'LOB-001', set_rarity: 'Ultra Rare' },
           { set_name: 'Metal Raiders', set_code: 'MRD-001', set_rarity: 'Ultra Rare' },
@@ -42,7 +54,19 @@ describe('card catalog and pack logic', () => {
       }],
     })
     expect(cards).toHaveLength(1)
-    expect(cards[0]).toMatchObject({ setCode: 'LOB-001', edition: 'unknown', source: 'ygoprodeck' })
+    expect(cards[0]).toMatchObject({
+      setCode: 'LOB-001',
+      edition: 'unknown',
+      source: 'ygoprodeck',
+      imageUrl: 'https://images.ygoprodeck.com/images/cards/123.jpg',
+      artworkUrl: 'https://images.ygoprodeck.com/images/cards_cropped/123.jpg',
+      description: 'A sample effect description used to test card details.',
+      atk: 1200,
+      def: 2000,
+      level: 4,
+      attribute: 'WATER',
+      race: 'Spellcaster',
+    })
   })
 
   it('accepts LOB short-print rarity variants', () => {
