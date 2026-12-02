@@ -13,6 +13,7 @@ export type IconName =
   | 'trophy'
   | 'arrow-up-right'
   | 'download'
+  | 'music'
 
 export default function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   const common = {
@@ -57,5 +58,7 @@ export default function Icon({ name, size = 20 }: { name: IconName; size?: numbe
       return <svg {...common}><path d="M7 17 17 7M8 7h9v9" /></svg>
     case 'download':
       return <svg {...common}><path d="M12 3v12m-5-5 5 5 5-5" /><path d="M5 17v4h14v-4" /></svg>
+    case 'music':
+      return <svg {...common}><path d="M9 18V5l12-2v13" /><path d="M9 9l12-2" /><ellipse cx="6" cy="18" rx="3" ry="2" /><ellipse cx="18" cy="16" rx="3" ry="2" /></svg>
   }
 }

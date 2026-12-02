@@ -14,13 +14,38 @@ import {
 } from './dates'
 
 export function createdKey(habit: Habit, homeTimezone: string): string {
-  return todayKey(homeTimezone, new Date(habit.createdAt))
+  const cached = createdKeyCache.get(habit)?.get(homeTimezone)
+  if (cached?.createdAt === habit.createdAt) return cached.key
+  const key = todayKey(homeTimezone, new Date(habit.createdAt))
+  const timezones = createdKeyCache.get(habit) ?? new Map()
+  timezones.set(homeTimezone, { createdAt: habit.createdAt, key })
+  createdKeyCache.set(habit, timezones)
+  return key
+}
+
+const createdKeyCache = new WeakMap<Habit, Map<string, { createdAt: string; key: string }>>()
+
+// Store commits replace completion objects immutably, so reference-keyed indexes stay valid.
+const completionDateIndexCache = new WeakMap<CompletionData, Map<string, string[]>>()
+
+function completionDateIndex(completions: CompletionData): Map<string, string[]> {
+  const cached = completionDateIndexCache.get(completions)
+  if (cached) return cached
+
+  const byHabit = new Map<string, string[]>()
+  for (const date of Object.keys(completions).sort()) {
+    for (const id of new Set(completions[date] ?? [])) {
+      const dates = byHabit.get(id) ?? []
+      dates.push(date)
+      byHabit.set(id, dates)
+    }
+  }
+  completionDateIndexCache.set(completions, byHabit)
+  return byHabit
 }
 
 export function completionDates(habit: Habit, completions: CompletionData): string[] {
-  return Object.keys(completions)
-    .filter((k) => completions[k]?.includes(habit.id))
-    .sort()
+  return [...(completionDateIndex(completions).get(habit.id) ?? [])]
 }
 
 export function isInactiveDay(habit: Habit, key: string): boolean {
@@ -86,28 +111,31 @@ export function expectedForRange(
   const ck = createdKey(habit, homeTimezone)
   let total = 0
   let range = periodRange(period, from)
-  for (let guard = 0; guard < 600; guard++) {
-    if (range.start > to) break
+  while (range.start <= to) {
     if (!firstPeriodSkipped(habit, range, homeTimezone)) {
       const oStart = range.start < from ? from : range.start
       const oEnd = range.end > to ? to : range.end
       // active, post-creation days in the overlap
       const span = diffDays(oEnd, oStart)
-      let activeDays: string[] = []
+      let activeDays = 0
+      let scheduledActiveDays = 0
       for (let i = 0; i <= span; i++) {
         const d = addDays(oStart, i)
-        if (d >= ck && !isInactiveDay(habit, d)) activeDays.push(d)
+        if (d >= ck && !isInactiveDay(habit, d)) {
+          activeDays++
+          if (habit.scheduledDays && isScheduledDay(habit, d)) scheduledActiveDays++
+        }
       }
-      if (activeDays.length > 0) {
+      if (activeDays > 0) {
         if (habit.scheduledDays) {
           // Schedule-aware for every period: expected = scheduled days in the
           // overlap (for a full week this equals target; for a full month it
           // equals the derived target). Prorating by all active days would
           // overstate expectation for partial weeks.
-          total += activeDays.filter((d) => isScheduledDay(habit, d)).length
+          total += scheduledActiveDays
         } else {
           const periodDays = diffDays(range.end, range.start) + 1
-          total += effectiveTarget(habit, range) * (activeDays.length / periodDays)
+          total += effectiveTarget(habit, range) * (activeDays / periodDays)
         }
       }
     }
@@ -122,10 +150,12 @@ function dailyWalk(
   habit: Habit,
   dateSet: Set<string>,
   fromKey: string,
+  homeTimezone: string,
 ): number {
   let count = 0
   let key = fromKey
-  for (let guard = 0; guard < 3700; guard++) {
+  const firstKey = createdKey(habit, homeTimezone)
+  while (key >= firstKey) {
     if (isInactiveDay(habit, key) || (habit.scheduledDays && !isScheduledDay(habit, key))) {
       key = addDays(key, -1)
       continue
@@ -146,8 +176,9 @@ function walkPrevPeriods(
 ): number {
   let count = 0
   let range = startRange
-  for (let guard = 0; guard < 1200; guard++) {
-    if (isFirstPeriod(habit, range, homeTimezone)) break // first period: neither counts nor breaks; nothing before it
+  const firstRange = periodRange(habit.frequency.period, createdKey(habit, homeTimezone))
+  while (range.start >= firstRange.start) {
+    if (firstPeriodSkipped(habit, range, homeTimezone)) break
     if (periodFullyInactive(habit, range)) {
       range = prevPeriod(habit.frequency.period, range)
       continue
@@ -169,7 +200,7 @@ export function streakBefore(
 ): number {
   const dateSet = new Set(completionDates(habit, completions))
   if (habit.frequency.period === 'day') {
-    return dailyWalk(habit, dateSet, addDays(d, -1))
+    return dailyWalk(habit, dateSet, addDays(d, -1), homeTimezone)
   }
   const cur = periodRange(habit.frequency.period, d)
   return walkPrevPeriods(habit, completions, prevPeriod(habit.frequency.period, cur), homeTimezone)
@@ -184,7 +215,7 @@ export function currentStreak(
   const dateSet = new Set(completionDates(habit, completions))
   if (habit.frequency.period === 'day') {
     const start = dateSet.has(today) ? today : addDays(today, -1)
-    return dailyWalk(habit, dateSet, start)
+    return dailyWalk(habit, dateSet, start, homeTimezone)
   }
   const cur = periodRange(habit.frequency.period, today)
   const base = walkPrevPeriods(
@@ -207,9 +238,7 @@ export function longestStreak(
   const last = periodRange(period, today)
   let best = 0
   let run = 0
-  const guardMax = period === 'day' ? 6000 : 1200 // days: ~16 years of periods
-  for (let guard = 0; guard < guardMax; guard++) {
-    if (range.start > last.start) break
+  while (range.start <= last.start) {
     const skippable =
       firstPeriodSkipped(habit, range, homeTimezone) || periodFullyInactive(habit, range)
     if (!skippable) {
@@ -265,11 +294,29 @@ export function xpForCompletion(
 ): number {
   const dates = completionDates(habit, completions).filter((x) => x < d)
   const prev = dates[dates.length - 1]
-  const daysSince = prev ? diffDays(d, prev) : 0
+  return xpForCompletionFromHistory(
+    habit,
+    completions,
+    d,
+    homeTimezone,
+    prev,
+    streakBefore(habit, completions, d, homeTimezone),
+  )
+}
+
+function xpForCompletionFromHistory(
+  habit: Habit,
+  completions: CompletionData,
+  d: string,
+  homeTimezone: string,
+  previousDate: string | undefined,
+  previousStreak: number,
+): number {
+  const daysSince = previousDate ? diffDays(d, previousDate) : 0
   // scaled difficulty = difficulty × (1 + min(daysSince, 20) / 10)  (Spec §7.3)
   const scaled = habit.difficulty * (1 + Math.min(daysSince, XP.comebackCapDays) / 10)
   const streakBonus = Math.min(
-    XP.streakPerUnit * streakBefore(habit, completions, d, homeTimezone),
+    XP.streakPerUnit * previousStreak,
     XP.streakCap,
   )
   const consistencyBonus = Math.min(
@@ -279,6 +326,44 @@ export function xpForCompletion(
   const offset =
     habit.scheduledDays && !isScheduledDay(habit, d) ? XP.offsetFactor : 1
   return Math.round(XP.base * scaled * (1 + streakBonus + consistencyBonus) * offset)
+}
+
+function streaksBeforeDates(
+  habit: Habit,
+  completions: CompletionData,
+  dates: string[],
+  homeTimezone: string,
+): Map<string, number> {
+  const before = new Map<string, number>()
+  if (dates.length === 0) return before
+
+  if (habit.frequency.period === 'day') {
+    const dateSet = new Set(dates)
+    let run = 0
+    for (let key = dates[0]; key <= dates[dates.length - 1]; key = addDays(key, 1)) {
+      const completed = dateSet.has(key)
+      if (completed) before.set(key, run)
+      if (isInactiveDay(habit, key) || (habit.scheduledDays && !isScheduledDay(habit, key))) continue
+      run = completed ? run + 1 : 0
+    }
+    return before
+  }
+
+  let dateIndex = 0
+  let run = 0
+  let range = periodRange(habit.frequency.period, dates[0])
+  const last = periodRange(habit.frequency.period, dates[dates.length - 1])
+  while (range.start <= last.start) {
+    while (dateIndex < dates.length && dates[dateIndex] <= range.end) {
+      before.set(dates[dateIndex], run)
+      dateIndex++
+    }
+    if (!firstPeriodSkipped(habit, range, homeTimezone) && !periodFullyInactive(habit, range)) {
+      run = periodMet(habit, completions, range) ? run + 1 : 0
+    }
+    range = periodRange(habit.frequency.period, addDays(range.end, 1))
+  }
+  return before
 }
 
 export interface HabitXp {
@@ -297,9 +382,21 @@ export function replay(data: Pick<AppData, 'habits' | 'completions' | 'settings'
   const perHabit = new Map<string, HabitXp>()
   const perCategory = new Map<string, number>()
   let overall = 0
+  const datesByHabit = completionDateIndex(data.completions)
   for (const habit of data.habits) {
-    const dates = completionDates(habit, data.completions)
-    const entries = dates.map((d) => ({ date: d, xp: xpForCompletion(habit, data.completions, d, tz) }))
+    const dates = datesByHabit.get(habit.id) ?? []
+    const streaks = streaksBeforeDates(habit, data.completions, dates, tz)
+    const entries = dates.map((d, index) => ({
+      date: d,
+      xp: xpForCompletionFromHistory(
+        habit,
+        data.completions,
+        d,
+        tz,
+        dates[index - 1],
+        streaks.get(d) ?? 0,
+      ),
+    }))
     const total = entries.reduce((s, e) => s + e.xp, 0)
     perHabit.set(habit.id, { total, entries })
     const catKey = habit.primaryCategoryId ?? 'uncategorized'
@@ -365,9 +462,7 @@ export function habitStats(
   let met = 0
   let range = periodRange(period, createdKey(habit, homeTimezone))
   const current = periodRange(period, today)
-  const guardMax = period === 'day' ? 6000 : 1200
-  for (let guard = 0; guard < guardMax; guard++) {
-    if (range.start >= current.start) break
+  while (range.start < current.start) {
     const skippable =
       firstPeriodSkipped(habit, range, homeTimezone) || periodFullyInactive(habit, range)
     if (!skippable) {

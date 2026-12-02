@@ -11,7 +11,7 @@
 
 Deebadoo is a local-first summon and collection RPG fueled by habit progress. The Summons experience is the primary destination: players spend free Duel Points on randomized five-card packs, build a collection, and track banner odds and guarantees. Daily, weekly, and monthly habits remain the way to earn Duel Points and XP; habit organization, completion history, analytics, and levels remain available.
 
-The optional LOB catalog is a personal-use collection of existing Yu-Gi-Oh! card printings supplied as metadata by YGOPRODeck. Deebadoo does not load card art, represent official booster contents, or claim to reproduce official odds. The interface uses original styling and genre conventions rather than franchise artwork or copied layouts.
+The optional LOB catalog is a personal-use collection of existing Yu-Gi-Oh! card printings and artwork supplied by YGOPRODeck. Deebadoo displays catalog-provided artwork from YGOPRODeck's image CDN; it does not represent official booster contents or claim to reproduce official odds. The interface uses original styling and genre conventions rather than copied layouts.
 
 The application uses a cyberpunk visual theme: **dark interface only** (there is no light theme and no theme setting), neon accents, glass-like panels, responsive layouts.
 
@@ -595,11 +595,14 @@ This feature is a local, personal-use collectible loop. It does not represent of
 - The default experience uses original placeholder cards in a practice banner and grants new collections five bundled LOB sample printings, separate from pack history and wallet transactions. The optional external LOB catalog is metadata-only beyond this bundled sample. Banner state and card collection are local; there are no paid pulls.
 - Opening a pack records one debit and one pack result together. An invalid draw or insufficient balance does not charge the wallet.
 - Collection counts include the starter sample and are derived from recorded pack results. History and collection are local-only.
+- The binder can search by card name, set code, or rarity and paginates results; summon history is also paginated newest-first so larger collections do not require rendering every card and pack at once.
+- Select a binder card to open an immersive, one-card detail view with its full card image, card text, available stats, set and rarity, edition status, and owned copy count. Zoom the image, browse adjacent cards, and close with Escape; focus and background scrolling are restored.
+- Card frames use progressively brighter, animated foil treatments from Common through Secret Rare. Reduced-motion preferences disable the shine and modal entrance animations.
 
 ### 17.3 Catalog and first-edition status
 
-- The practice banner uses original placeholders, with a user-triggered option to load the **Legend of Blue Eyes White Dragon (LOB)** catalog from YGOPRODeck. Five LOB sample cards and their primary artwork are bundled locally for the initial collection.
-- Cache the validated, projected catalog locally and avoid repeated API calls. Do not hotlink third-party card art; bundled sample images are local. A card's source page may be linked.
+- The practice banner uses original placeholders, with a user-triggered option to load the **Legend of Blue Eyes White Dragon (LOB)** catalog and card artwork from YGOPRODeck. Five LOB sample cards are included in the initial collection.
+- Cache the validated, projected catalog locally and avoid repeated API calls. Use cropped YGOPRODeck artwork for binder thumbnails and full card images in reveals and detail views; include API-provided card text and stats where available, and link to source pages.
 - The YGOPRODeck response currently exposes LOB set names, set codes, and rarity, but not whether a physical printing is First Edition or Unlimited. Such cards must be labelled **edition unknown**; the app must not claim first-edition authenticity based on LOB membership alone. Use a separate verified source or user-supplied catalog before adding that distinction.
 - Unsupported catalog responses or rarities are surfaced as errors; the app does not silently substitute a different set.
 

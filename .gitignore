@@ -28,3 +28,7 @@ next-env.d.ts
 # Third-party card artwork and reference screenshots
 /public/cards/sample/
 /reference/*.png
+
+# Local background music (kept out of version control)
+/src/assets/music/*
+!/src/assets/music/.gitkeep
