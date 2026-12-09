@@ -17,9 +17,14 @@ import Home from './components/Home'
 import LevelEmblem from './components/LevelEmblem'
 import Icon, { type IconName } from './components/Icon'
 import MusicPlayer from './components/MusicPlayer'
+import AppHub from './components/AppHub'
+import GroceryApp from './grocery/GroceryApp'
+import GroceryErrorBoundary from './grocery/GroceryErrorBoundary'
+import { appRouteHash, DEEBADOO_TABS, parseAppRoute } from './lib/routes'
+import type { AppRoute, DeebadooTab } from './lib/routes'
 
-const TABS = ['home', 'checklist', 'analytics', 'xp', 'cards', 'habits', 'categories', 'import-export', 'settings'] as const
-type Tab = (typeof TABS)[number]
+const TABS = DEEBADOO_TABS
+type Tab = DeebadooTab
 const NAV_ITEMS: Record<Tab, { label: string; icon: IconName }> = {
   home: { label: 'Home', icon: 'home' },
   checklist: { label: 'Checklist', icon: 'check' },
@@ -32,27 +37,26 @@ const NAV_ITEMS: Record<Tab, { label: string; icon: IconName }> = {
   settings: { label: 'Settings', icon: 'settings' },
 }
 
-function tabFromHash(): Tab {
-  const h = window.location.hash.replace('#', '') as Tab
-  return TABS.includes(h) ? h : 'home'
-}
-
 export default function App() {
   const data = useStore((s) => s.data)
   const saveError = useStore((s) => s.saveError)
   const updateSettings = useStore((s) => s.updateSettings)
-  const [tab, setTab] = useState<Tab>(() => tabFromHash())
+  const [route, setRoute] = useState<AppRoute>(() => parseAppRoute(window.location.hash))
+  const tab: Tab = route.area === 'deebadoo' ? route.tab : 'home'
+  const navigate = (next: AppRoute) => setRoute(next)
+  const setTab = (next: Tab) => setRoute({ area: 'deebadoo', tab: next })
   const [popOpen, setPopOpen] = useState(false)
   const popRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const onHash = () => setTab(tabFromHash())
+    const onHash = () => setRoute(parseAppRoute(window.location.hash))
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
   useEffect(() => {
-    if (window.location.hash.replace('#', '') !== tab) window.location.hash = tab
-  }, [tab])
+    const hash = appRouteHash(route)
+    if (window.location.hash.replace(/^#/, '') !== hash) window.location.hash = hash
+  }, [route])
   useEffect(() => {
     document.body.classList.toggle('reduce-motion', data.settings.reduceMotion)
   }, [data.settings.reduceMotion])
@@ -73,6 +77,7 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement
       if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return
+      if (route.area !== 'deebadoo') return
       if (e.key === '?') setTab('settings')
       if (e.key === 'n') setTab('habits')
       if (e.key === 't') {
@@ -84,7 +89,7 @@ export default function App() {
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [tab])
+  }, [tab, route.area])
 
   const rep = useMemo(() => replayFor(data), [data])
   const overall = levelFromXp(rep.overall)
@@ -118,6 +123,15 @@ export default function App() {
     return rows.sort((a, b) => b.xp - a.xp)
   }, [data.categories, rep])
 
+  if (route.area === 'hub') return <AppHub onNavigate={navigate} />
+  if (route.area === 'grocery') {
+    return (
+      <GroceryErrorBoundary key={`grocery-${route.page}`}>
+        <GroceryApp page={route.page} onNavigate={navigate} />
+      </GroceryErrorBoundary>
+    )
+  }
+
   return (
     <div className="app">
       <aside className="sidebar">
@@ -149,6 +163,9 @@ export default function App() {
             <strong>Level {overall.level}<span> · {rep.overall.toLocaleString()} XP</span></strong>
           </div>
           <div className="topbar-actions">
+            <button className="btn secondary app-hub-button" onClick={() => navigate({ area: 'hub' })}>
+              <span aria-hidden="true">⌂</span><span>Apps</span>
+            </button>
             <MusicPlayer />
             <div className="xp-level-popover" style={{ position: 'relative' }} ref={popRef}>
               <button

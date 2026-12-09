@@ -61,10 +61,11 @@ vercel --prod # production
 ## Important: data is local-only (Spec D-26)
 
 Deploying makes the **app** reachable from your PC and phone anywhere. It does **not**
-sync your **data**: each device/browser keeps its own habits, XP, wallet, collection, and
-banner guarantee progress in localStorage.
-Move data between devices with **Export** on one device and **Import → Merge** on the
-other (Import / Export tab). A free, secure Supabase sync design is parked in Spec §14.3
+sync your **data**: each device/browser keeps its own habits, XP, wallet, collection,
+banner guarantee progress, and separate Grocery dataset in localStorage.
+Move Deebadoo progress with **Export** on one device and **Import → Merge** on the
+other (Import / Export tab). Grocery has its own export and Replace-only import under
+Grocery → Settings & backup. A free, secure Supabase sync design is parked in Spec §14.3
 for a future version.
 
 ## What's implemented
@@ -77,6 +78,11 @@ for a future version.
   Categories & Tags, Import / Export (preview, conflicts, merge/replace, legacy v1 migration),
   Settings (home timezone,
   reduce motion, reset, data disclosure).
+- App hub with separate Deebadoo and Grocery areas; existing Deebadoo hash links continue to work.
+- Grocery prototype: manual receipt text intake and review, per-store alias/ignore learning,
+  item library, check-by inventory lots, automatic/manual shopping list, receipt/history,
+  local-only settings, and a validated Replace-only grocery backup. Grocery uses a separate
+  local-storage key and export format; receipt OCR and photo storage are not enabled.
 - XP engine exactly per Spec §7: replay-derived, comeback capped at 20 days, streak and
   consistency bonuses, ×0.5 offset-day factor for scheduled habits, incremental level curve.
 - Scheduled days (§3.3), per-period target caps (day 1 / week 7 / month 28), fixed home
@@ -101,5 +107,11 @@ for a future version.
 ```
 src/lib/      types, dates (home-timezone), engine (XP/stats), storage, io (import/export), store (Zustand)
 src/components/  one component per tab + Home dashboard + HabitForm
+src/grocery/  independent grocery domain, local storage, export/import, state, and pages
 docs/SPEC.md  the governing specification (v2.2, decisions D-1…D-33)
 ```
+
+Grocery backup format `1.0` is a JSON object with `format: "deebadoo-grocery-export"`,
+`version`, `exportedAt`, and `data`. The `data` object contains `schemaVersion`, `items`,
+`lots`, `receipts`, `aliases`, `ignoreRules`, `manualShoppingEntries`,
+`automaticShoppingEntries`, and `settings`. Receipt photos are never included.
