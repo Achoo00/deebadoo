@@ -41,6 +41,15 @@ Requests are made sequentially with at least 250 ms between starts (at most four
 requests per second, below the API's published limit of 20 per second). Transient
 rate-limit and server errors are retried, honoring `Retry-After` when provided.
 
+The build groups enabled printings into summon sets and copies only their local
+artwork into `public/card-sets/`, which is served by the game. The enabled set
+list lives in `scripts/build-card-sets.mjs`; LOB is enabled by default. Add set
+names there to expose more sets in the summon selector and collection binder.
+The generated LOB catalog is a small app asset; generated images stay gitignored.
+Run `npm run download-cards` to populate the local archive; the next dev or build
+command regenerates the app-served artwork. Builds without local images fall back
+to the source artwork URLs.
+
 ## Deploy to Vercel
 
 This repo includes `vercel.json` (framework: Vite, build: `npm run build`, output: `dist`).

@@ -170,8 +170,20 @@ export default function App() {
     <div className="app">
       <div className="app-main">
         <header className="topbar">
+          <a
+            className="topbar-brand"
+            href="#home"
+            onClick={(e) => { e.preventDefault(); setTab('home') }}
+            aria-label="Deebadoo — Return to The Field"
+          >
+            <span className="topbar-brand-mark" aria-hidden="true">◆</span>
+            <span className="topbar-brand-text">
+              <strong>DEEBADOO</strong>
+              <small>DUEL TERMINAL</small>
+            </span>
+          </a>
           <div className="topbar-actions">
-            <div className="xp-level-popover topbar-progression" ref={popRef}>
+            {tab !== 'checklist' && <div className="xp-level-popover topbar-progression" ref={popRef}>
               <button
                 className={'xp-chip' + (xpPop ? ' xp-pop' : '')}
                 aria-expanded={popOpen}
@@ -211,7 +223,7 @@ export default function App() {
                   <button className="btn secondary" onClick={() => { setPopOpen(false); setTab('xp') }}>Open Duelist rank →</button>
                 </div>
               )}
-            </div>
+            </div>}
             <button
               className={`wallet-chip${walletPop ? ' wallet-pop' : ''}${duelPoints < 0 ? ' wallet-negative' : ''}`}
               onClick={() => setTab('summons')}

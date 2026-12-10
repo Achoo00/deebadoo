@@ -222,11 +222,13 @@ export default function Checklist({
                       : `Confirm ${doneOnDate ? 'undo for ' : ''}${h.name} on ${date}`}
                     onClick={() => confirmOrLock(h.id)}
                   >
+                    <span className="mission-seal" aria-hidden="true">
+                      {(confirmed || doneOnDate) && <span className="mission-seal-check">✓</span>}
+                    </span>
                     <span className="mission-row-copy">
                       <span className="mission-entry-heading">
                         <strong className="habit-entry-title">{h.name}</strong>
                         <span className="mission-streak" role="img" aria-label={`${stats.currentStreak} ${period} streak`}><span aria-hidden="true">🔥</span> {stats.currentStreak}</span>
-                        {(confirmed || doneOnDate) && <span className="mission-confirm-check" aria-label={doneOnDate ? 'Completed' : 'Confirmed'}>✓</span>}
                         {category && <span className="habit-attribute" style={{ color: category.color }}><i>{category.icon}</i> {category.name}</span>}
                       </span>
                       <span className="mission-count">{count} / {target}</span>

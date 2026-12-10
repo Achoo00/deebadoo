@@ -24,6 +24,14 @@ export interface CollectibleCard {
   edition: EditionStatus
 }
 
+export interface CardSet {
+  id: string
+  name: string
+  setCode: string
+  cardCount: number
+  cards: CollectibleCard[]
+}
+
 export const LOB_SET_NAME = 'Legend of Blue Eyes White Dragon'
 export const LOB_SET_CODE = 'LOB'
 export const LOB_BANNER_ID = 'lob-starter'
@@ -62,6 +70,17 @@ const cardSchema = z.object({
   attribute: z.string().optional(),
   race: z.string().optional(),
   edition: z.enum(['first-edition', 'unlimited', 'unknown']),
+})
+
+const cardSetCatalogSchema = z.object({
+  version: z.literal(1),
+  sets: z.array(z.object({
+    id: z.string().min(1),
+    name: z.string().min(1),
+    setCode: z.string().min(1),
+    cardCount: z.number().int().positive(),
+    cards: z.array(cardSchema).min(PACK_SIZE),
+  })),
 })
 
 const apiSchema = z.object({
@@ -162,6 +181,14 @@ export async function fetchLobCatalog(fetcher: typeof fetch = fetch): Promise<Co
   const response = await fetcher(url)
   if (!response.ok) throw new Error(`YGOPRODeck request failed (${response.status}).`)
   return parseLobCatalog(await response.json())
+}
+
+export async function fetchEnabledCardSets(fetcher: typeof fetch = fetch): Promise<CardSet[]> {
+  const response = await fetcher('/card-sets/catalog.json')
+  if (!response.ok) throw new Error(`Could not load the local card sets (${response.status}).`)
+  const parsed = cardSetCatalogSchema.safeParse(await response.json())
+  if (!parsed.success) throw new Error(`The generated card set catalog is invalid: ${parsed.error.issues[0]?.message}`)
+  return parsed.data.sets
 }
 
 export function readCachedCatalog(storage: Pick<Storage, 'getItem'> = localStorage): CollectibleCard[] | null {

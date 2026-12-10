@@ -2,26 +2,24 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useStore } from '../lib/store'
 import {
-  cacheCatalog,
   collectionCounts,
   COMPLETION_REWARD,
   DEMO_BANNER_ID,
   DEMO_CARDS,
-  fetchLobCatalog,
+  drawPack,
+  fetchEnabledCardSets,
   hasSecretRare,
   hasSuperRarePlus,
   LOB_BANNER_ID,
-  LOB_SET_NAME,
   PACK_COST,
   PACK_SIZE,
   RARITY_WEIGHTS,
-  readCachedCatalog,
   SECRET_RARE_PITY_PACKS,
   TEN_PACK_COST,
   TEN_PACK_COUNT,
   walletBalance,
 } from '../lib/cards'
-import type { CollectibleCard } from '../lib/cards'
+import type { CardSet, CollectibleCard } from '../lib/cards'
 import { SAMPLE_CARDS } from '../lib/sampleCards'
 import { advanceReveal, skipReveal, startReveal, type RevealProgress } from '../lib/packReveal'
 import {
@@ -44,6 +42,7 @@ import { rarityBand } from '../lib/cards'
 interface ActiveReveal {
   packIds: string[]
   progress: RevealProgress
+  mockCards?: CollectibleCard[]
 }
 
 const COLLECTION_PAGE_SIZE = 48
@@ -64,15 +63,20 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
   const craftCard = useStore((state) => state.craftCard)
   const [catalog, setCatalog] = useState<CollectibleCard[]>(DEMO_CARDS)
   const [catalogSource, setCatalogSource] = useState<'demo' | 'ygoprodeck'>('demo')
-  const [loading, setLoading] = useState(false)
+  const [enabledSets, setEnabledSets] = useState<CardSet[]>([])
+  const [selectedSetId, setSelectedSetId] = useState(DEMO_BANNER_ID)
   const [error, setError] = useState<string | null>(null)
   const [revealedPackIds, setRevealedPackIds] = useState<string[]>([])
   const [activeReveal, setActiveReveal] = useState<ActiveReveal | null>(null)
+  const [isStowing, setIsStowing] = useState(false)
+  const stowTimerRef = useRef<number | null>(null)
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null)
+  const [summonDetailCardId, setSummonDetailCardId] = useState<string | null>(null)
   const [cardIsZoomed, setCardIsZoomed] = useState(false)
   const [collectionSearch, setCollectionSearch] = useState('')
   const [collectionRarity, setCollectionRarity] = useState('all')
   const [collectionAttribute, setCollectionAttribute] = useState('all')
+  const [collectionSet, setCollectionSet] = useState('all')
   const [collectionOwnership, setCollectionOwnership] = useState<'all' | 'owned' | 'missing'>('all')
   const [collectionSort, setCollectionSort] = useState<'name' | 'rarity' | 'attribute'>('name')
   const [collectionPage, setCollectionPage] = useState(0)
@@ -82,6 +86,9 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
   const [systemReducedMotion, setSystemReducedMotion] = useState(false)
   const openPackButtonRef = useRef<HTMLButtonElement>(null)
   const revealDialogRef = useRef<HTMLElement>(null)
+  const summonDetailDialogRef = useRef<HTMLElement>(null)
+  const summonDetailTriggerRef = useRef<HTMLElement | null>(null)
+  const hadSummonDetail = useRef(false)
   const revealedHeadingRef = useRef<HTMLHeadingElement>(null)
   const hadActiveReveal = useRef(false)
   const balance = walletBalance(data.cardGame.transactions)
@@ -107,31 +114,42 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
     () => buildFiniteCollection(catalogSource === 'ygoprodeck' ? catalog : [], counts),
     [catalog, catalogSource, counts],
   )
-  const bannerId = catalogSource === 'demo' ? DEMO_BANNER_ID : LOB_BANNER_ID
+  const activeSet = enabledSets.find((set) => set.id === selectedSetId)
+  const bannerId = catalogSource === 'demo' ? DEMO_BANNER_ID : selectedSetId
   const missedSecretRare = data.cardGame.pityByBanner[bannerId] ?? 0
   const guaranteesNextPack = missedSecretRare >= SECRET_RARE_PITY_PACKS - 1
   const hasSecretRareAvailable = hasSecretRare(catalog)
   const hasSuperRareAvailable = hasSuperRarePlus(catalog)
   const featuredRareCards = useMemo(
-    () => [...catalog].sort((a, b) => rarityRank(b.rarity) - rarityRank(a.rarity) || a.name.localeCompare(b.name)).slice(0, 5),
+    () => {
+      const sorted = [...catalog].sort((a, b) => rarityRank(b.rarity) - rarityRank(a.rarity) || a.name.localeCompare(b.name))
+      const seenIdentities = new Set<string>()
+      const seenNames = new Set<string>()
+      return sorted.filter((card) => {
+        const identity = collectionCardIdentity(card, card.id)
+        const name = card.name.trim().toLocaleLowerCase()
+        if (seenIdentities.has(identity) || seenNames.has(name)) return false
+        seenIdentities.add(identity)
+        seenNames.add(name)
+        return true
+      }).slice(0, 5)
+    },
     [catalog],
   )
   const canOpenTenPack = balance >= TEN_PACK_COST
     && catalog.length >= PACK_SIZE
     && hasSecretRareAvailable
     && hasSuperRareAvailable
-  const bannerName = catalogSource === 'demo' ? 'Practice summon' : `${LOB_SET_NAME} collection`
+  const bannerName = catalogSource === 'demo' ? 'Practice summon' : `${activeSet?.name ?? 'Card set'} collection`
 
   useEffect(() => {
-    try {
-      const cached = readCachedCatalog()
-      if (cached) {
-        setCatalog(cached)
-        setCatalogSource('ygoprodeck')
-      }
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not load the saved card catalog.')
-    }
+    let cancelled = false
+    fetchEnabledCardSets().then((sets) => {
+      if (!cancelled) setEnabledSets(sets)
+    }).catch((cause) => {
+      if (!cancelled) setError(cause instanceof Error ? cause.message : 'Could not load local card sets.')
+    })
+    return () => { cancelled = true }
   }, [])
 
   useEffect(() => {
@@ -151,8 +169,8 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
   }, [reducedMotion])
 
   const catalogById = useMemo(
-    () => new Map([...SAMPLE_CARDS, SEASON_CARD, ...catalog].map((card) => [card.id, card])),
-    [catalog],
+    () => new Map([...SAMPLE_CARDS, SEASON_CARD, ...enabledSets.flatMap((set) => set.cards), ...catalog].map((card) => [card.id, card])),
+    [catalog, enabledSets],
   )
   const achievements = useMemo(
     () => achievementProgress(data, [...SAMPLE_CARDS, SEASON_CARD, ...catalog]),
@@ -171,32 +189,45 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
   const dismantleCandidates = catalog
     .map((card) => ({ card, copies: counts[card.id] ?? 0 }))
     .filter((entry) => entry.copies > 1)
-  const owned = useMemo(
-    () => Object.entries(counts)
-      .map(([id, count]) => ({ card: catalogById.get(id), id, count }))
-      .filter((entry): entry is { card: CollectibleCard; id: string; count: number } => !!entry.card)
-      .sort((a, b) => a.card.name.localeCompare(b.card.name)),
-    [catalogById, counts],
-  )
+  const ownershipByCard = useMemo(() => {
+    const totals = new Map<string, number>()
+    for (const [id, count] of Object.entries(counts)) {
+      const identity = collectionCardIdentity(catalogById.get(id), id)
+      totals.set(identity, (totals.get(identity) ?? 0) + count)
+    }
+    return totals
+  }, [catalogById, counts])
   const archiveCards = useMemo(
-    () => [...catalogById.values()].map((card) => ({ card, id: card.id, count: counts[card.id] ?? 0 })),
-    [catalogById, counts],
+    () => [...new Map([...enabledSets.flatMap((set) => set.cards), ...catalog, ...SAMPLE_CARDS, SEASON_CARD]
+      .map((card) => [card.id, card] as const)).values()].map((card) => ({
+        card,
+        id: card.id,
+        count: ownershipByCard.get(collectionCardIdentity(card, card.id)) ?? 0,
+      })),
+    [catalog, enabledSets, ownershipByCard],
   )
   const filteredOwned = useMemo(() => {
     const query = collectionSearch.trim().toLowerCase()
     const rarityOrder = ['secret rare', 'ultra rare', 'super rare', 'rare', 'common']
-    return archiveCards.filter(({ card, count }) => {
+    const matchingPrintings = archiveCards.filter(({ card, count }) => {
       const matchesQuery = !query || `${card.name} ${card.setCode} ${card.rarity} ${card.attribute ?? ''}`.toLowerCase().includes(query)
       const matchesRarity = collectionRarity === 'all' || card.rarity.toLowerCase() === collectionRarity.toLowerCase()
       const matchesAttribute = collectionAttribute === 'all' || (card.attribute ?? 'Unknown') === collectionAttribute
       const matchesOwnership = collectionOwnership === 'all' || (collectionOwnership === 'owned' ? count > 0 : count === 0)
-      return matchesQuery && matchesRarity && matchesAttribute && matchesOwnership
-    }).sort((a, b) => {
+      const matchesSet = collectionSet === 'all' || card.setName === collectionSet
+      return matchesQuery && matchesRarity && matchesAttribute && matchesOwnership && matchesSet
+    })
+    const uniqueCards = new Map<string, (typeof matchingPrintings)[number]>()
+    for (const entry of matchingPrintings) {
+      const identity = collectionCardIdentity(entry.card, entry.id)
+      if (!uniqueCards.has(identity)) uniqueCards.set(identity, entry)
+    }
+    return [...uniqueCards.values()].sort((a, b) => {
       if (collectionSort === 'rarity') return rarityOrder.indexOf(a.card.rarity.toLowerCase()) - rarityOrder.indexOf(b.card.rarity.toLowerCase()) || a.card.name.localeCompare(b.card.name)
       if (collectionSort === 'attribute') return (a.card.attribute ?? '').localeCompare(b.card.attribute ?? '') || a.card.name.localeCompare(b.card.name)
       return a.card.name.localeCompare(b.card.name)
     })
-  }, [archiveCards, collectionSearch, collectionRarity, collectionAttribute, collectionOwnership, collectionSort])
+  }, [archiveCards, collectionSearch, collectionRarity, collectionAttribute, collectionOwnership, collectionSet, collectionSort])
   const collectionPageCount = Math.ceil(filteredOwned.length / COLLECTION_PAGE_SIZE)
   const visibleCollectionPage = Math.min(collectionPage, Math.max(0, collectionPageCount - 1))
   const visibleOwned = filteredOwned.slice(
@@ -215,7 +246,7 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
   const activePacks = activeReveal
     ? data.cardGame.openedPacks.filter((pack) => activeReveal.packIds.includes(pack.id))
     : []
-  const activeCards = activePacks.flatMap((pack) => pack.cardIds
+  const activeCards = activeReveal?.mockCards ?? activePacks.flatMap((pack) => pack.cardIds
     .map((id) => catalogById.get(id))
     .filter((card): card is CollectibleCard => !!card))
   const currentCard = activeReveal?.progress.phase === 'cards'
@@ -230,6 +261,7 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
     ? archiveCards.find(({ card }) => card.id === selectedCardId)
     : undefined
   const selectedCard = selectedCardEntry?.card
+  const summonDetailCard = summonDetailCardId ? catalogById.get(summonDetailCardId) : undefined
   const revealedPacks = data.cardGame.openedPacks.filter((pack) => revealedPackIds.includes(pack.id))
   const revealedCards = revealedPacks.flatMap((pack) => pack.cardIds
     .map((id) => catalogById.get(id))
@@ -249,19 +281,59 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
   useEffect(() => setCardIsZoomed(false), [selectedCardId])
 
   useEffect(() => {
-    if (!activeReveal && !selectedCard) return
+    if (summonDetailCard) {
+      hadSummonDetail.current = true
+      summonDetailDialogRef.current?.focus()
+    } else if (hadSummonDetail.current) {
+      hadSummonDetail.current = false
+      summonDetailTriggerRef.current?.focus()
+      summonDetailTriggerRef.current = null
+    }
+  }, [summonDetailCard])
+
+  useEffect(() => {
+    if (activeReveal?.progress.phase !== 'pack') return
+    const timer = window.setTimeout(() => {
+      setActiveReveal((current) => {
+        if (!current || current.progress.phase !== 'pack') return current
+        return { ...current, progress: advanceReveal(current.progress) }
+      })
+    }, 1650)
+    return () => window.clearTimeout(timer)
+  }, [activeReveal?.progress.phase, activeReveal?.packIds])
+
+  useEffect(() => () => {
+    if (stowTimerRef.current !== null) window.clearTimeout(stowTimerRef.current)
+  }, [])
+
+  useEffect(() => {
+    if (!activeReveal && !selectedCard && !summonDetailCard) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
-        if (!activeReveal) {
+        if (summonDetailCard) {
+          setSummonDetailCardId(null)
+        } else if (!activeReveal) {
           setSelectedCardId(null)
         } else if (activeReveal.progress.phase === 'complete') {
+          if (stowTimerRef.current !== null) {
+            window.clearTimeout(stowTimerRef.current)
+            stowTimerRef.current = null
+          }
+          setIsStowing(false)
           setActiveReveal(null)
         } else {
           setActiveReveal((current) => current
             ? { ...current, progress: skipReveal(current.progress.totalCards) }
             : current)
         }
+        return
+      }
+      if (activeReveal && activeReveal.progress.phase === 'cards' && (event.key === ' ' || event.key === 'ArrowRight')) {
+        const target = event.target as HTMLElement | null
+        if (target?.tagName === 'BUTTON') return
+        event.preventDefault()
+        advanceActiveReveal()
         return
       }
       if (!activeReveal && selectedCard && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
@@ -272,8 +344,8 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
         }
         return
       }
-      if (event.key === 'Tab' && activeReveal) {
-        const dialog = revealDialogRef.current
+      if (event.key === 'Tab' && (activeReveal || summonDetailCard)) {
+        const dialog = summonDetailCard ? summonDetailDialogRef.current : revealDialogRef.current
         const focusable = dialog?.querySelectorAll<HTMLElement>(
           'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
         )
@@ -291,10 +363,10 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [activeReveal, selectedCard, selectedCardIndex, filteredOwned])
+  }, [activeReveal, selectedCard, selectedCardIndex, filteredOwned, summonDetailCard])
 
   useEffect(() => {
-    if (!activeReveal) return
+    if (!activeReveal && !summonDetailCard) return
     const bodyOverflow = document.body.style.overflow
     const rootOverflow = document.documentElement.style.overflow
     const appRoot = document.querySelector('.app')
@@ -307,29 +379,33 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
       document.documentElement.style.overflow = rootOverflow
       if (!appWasInert) appRoot?.removeAttribute('inert')
     }
-  }, [activeReveal !== null])
+  }, [activeReveal !== null, summonDetailCard !== undefined])
 
-  async function loadLobCatalog() {
-    setLoading(true)
-    setError(null)
-    try {
-      const cached = readCachedCatalog()
-      const cards = cached ?? await fetchLobCatalog()
-      if (!cached) cacheCatalog(cards)
-      setCatalog(cards)
-      setCatalogSource('ygoprodeck')
-      setRevealedPackIds([])
-      setActiveReveal(null)
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not load the LOB catalog.')
-    } finally {
-      setLoading(false)
+  function showSummonCardDetails(cardId: string) {
+    summonDetailTriggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setSummonDetailCardId(cardId)
+  }
+
+  function selectCardSet(setId: string) {
+    if (setId === DEMO_BANNER_ID) {
+      setSelectedSetId(DEMO_BANNER_ID)
+      useDemoCatalog()
+      return
     }
+    const set = enabledSets.find((entry) => entry.id === setId)
+    if (!set) return
+    setError(null)
+    setSelectedSetId(set.id)
+    setCatalog(set.cards)
+    setCatalogSource('ygoprodeck')
+    setRevealedPackIds([])
+    setActiveReveal(null)
   }
 
   function useDemoCatalog() {
     setCatalog(DEMO_CARDS)
     setCatalogSource('demo')
+    setSelectedSetId(DEMO_BANNER_ID)
     setRevealedPackIds([])
     setActiveReveal(null)
     setError(null)
@@ -346,6 +422,21 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
       setError(null)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not open the pack.')
+    }
+  }
+
+  function handleTestPack() {
+    try {
+      const mockCards = drawPack(catalog)
+      setRevealedPackIds([])
+      setActiveReveal({
+        packIds: [],
+        mockCards,
+        progress: startReveal(reducedMotion || instantOpen, mockCards.length),
+      })
+      setError(null)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not open the mock pack.')
     }
   }
 
@@ -379,25 +470,53 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
   }
 
   function dismissActiveReveal() {
-    setActiveReveal(null)
+    if (reducedMotion || instantOpen || isStowing) {
+      if (stowTimerRef.current !== null) {
+        window.clearTimeout(stowTimerRef.current)
+        stowTimerRef.current = null
+      }
+      setIsStowing(false)
+      setActiveReveal(null)
+      return
+    }
+
+    const dialog = revealDialogRef.current
+    const cards = dialog?.querySelectorAll<HTMLElement>('.pack-reveal-results .collectible-card')
+    if (!cards?.length) {
+      setActiveReveal(null)
+      return
+    }
+
+    const centerX = window.innerWidth / 2
+    const centerY = window.innerHeight * 0.44
+    cards.forEach((card, index) => {
+      const rect = card.getBoundingClientRect()
+      const dx = centerX - (rect.left + rect.width / 2)
+      const dy = centerY - (rect.top + rect.height / 2)
+      const rot = ((index % 5) - 2) * 2.2
+      const delay = Math.min(180, index * 16)
+      card.style.setProperty('--stow-dx', `${dx.toFixed(1)}px`)
+      card.style.setProperty('--stow-dy', `${dy.toFixed(1)}px`)
+      card.style.setProperty('--stow-rot', `${rot.toFixed(1)}deg`)
+      card.style.setProperty('--stow-delay', `${delay}ms`)
+      card.style.setProperty('--stow-z', `${cards.length - index}`)
+    })
+
+    setIsStowing(true)
+    stowTimerRef.current = window.setTimeout(() => {
+      stowTimerRef.current = null
+      setIsStowing(false)
+      setActiveReveal(null)
+    }, 1150)
   }
 
   return (
-    <div className="cards-page">
-      {page === 'summons' && <section className="panel cards-hero">
+    <div className={`cards-page cards-page-${page}`}>
+      {page === 'summons' && <section className="panel cards-hero cards-hero-compact">
         <div>
-          <p className="eyebrow">{page === 'summons' ? 'Card acquisition' : 'Your collection'}</p>
-          <h2>{page === 'summons' ? 'Summons' : 'Collection'}</h2>
-          <p className="muted">
-            {page === 'summons'
-              ? 'Open packs and earn cards with Duel Points from habit check-ins.'
-              : 'Browse every card in the catalog, track your progress, and inspect card details.'}
-          </p>
-        </div>
-        <div className="card-wallet" aria-label={`${balance} Duel Points`}>
-            <span className="card-wallet-label"><i aria-hidden="true">◆</i> Duel points</span>
-          <strong>{balance.toLocaleString()}</strong>
-          <small>Earned in-app · {COMPLETION_REWARD} DP per new check-in</small>
+          <p className="eyebrow">Card acquisition</p>
+          <h2>Summons</h2>
+          <p className="muted">Open packs and earn cards with Duel Points ({COMPLETION_REWARD} DP per new check-in).</p>
         </div>
       </section>}
 
@@ -415,7 +534,7 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
             <section className="summon-featured" aria-labelledby="featured-rarity-title">
               <h3 id="featured-rarity-title">Rarest cards in this set</h3>
               <div className="summon-featured-grid">
-                {featuredRareCards.map((card) => <CardTile card={card} key={card.id} className="featured-rarity-card" />)}
+                {featuredRareCards.map((card) => <CardTile card={card} key={card.id} className="featured-rarity-card" onClick={() => showSummonCardDetails(card.id)} />)}
               </div>
             </section>
           <div className="pity-summary">
@@ -453,6 +572,9 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
             >
               {balance < TEN_PACK_COST ? `10 packs · Need ${TEN_PACK_COST} DP` : `10 packs · ${TEN_PACK_COST} DP`}
             </button>
+            <button className="btn secondary summon-button summon-test-button" onClick={handleTestPack} disabled={catalog.length < PACK_SIZE}>
+              Test pack reveal · no save
+            </button>
           </div>
         </div>
         {catalog.length >= PACK_SIZE && (!hasSecretRareAvailable || !hasSuperRareAvailable) && (
@@ -468,7 +590,7 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
           </div>
           <div className="rarity-odds" aria-label="Per-card base rarity weights">
             {RARITY_WEIGHTS.map(({ rarity, weight }) => (
-              <span key={rarity}>{rarity} <b>{weight}%</b></span>
+              <span key={rarity} className={rarityClass(rarity)}>{rarity} <b>{weight}%</b></span>
             ))}
           </div>
         </div>
@@ -480,19 +602,22 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
             <p className="muted small">
               {catalogSource === 'demo'
                 ? 'Using original placeholder cards for testing.'
-                : `${LOB_SET_NAME} · edition is not identified by the catalog source.`}
+                : `${activeSet?.name ?? 'Selected set'} · ${catalog.length} printings · artwork loaded locally.`}
             </p>
           </div>
           <div className="row">
             <button className="btn secondary" onClick={useDemoCatalog}>Use demo cards</button>
-            <button className="btn secondary" onClick={loadLobCatalog} disabled={loading}>
-              {loading ? 'Loading…' : 'Load LOB set'}
-            </button>
+            <label className="small">Summon set{' '}
+              <select value={selectedSetId} onChange={(event) => selectCardSet(event.target.value)} disabled={enabledSets.length === 0}>
+                <option value={DEMO_BANNER_ID}>Practice summon</option>
+                {enabledSets.map((set) => <option key={set.id} value={set.id}>{set.name} · {set.cardCount}</option>)}
+              </select>
+            </label>
           </div>
         </div>
         {catalogSource === 'ygoprodeck' && (
           <p className="banner">
-            The provider identifies LOB set printings but does not distinguish First Edition from Unlimited. Card artwork is supplied by YGOPRODeck.
+            Set printings and artwork are built from the local YGOPRODeck archive. Edition status is unknown because the source does not distinguish First Edition from Unlimited.
           </p>
         )}
         {error && <p className="banner" role="alert">{error}</p>}
@@ -510,16 +635,16 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
             <button className="btn secondary" onClick={() => setRevealedPackIds([])}>Dismiss</button>
           </div>
           <div className="card-grid">
-            {revealedCards.map((card, index) => <CardTile card={card} key={`${card.id}:${index}`} />)}
+            {revealedCards.map((card, index) => <CardTile card={card} key={`${card.id}:${index}`} onClick={() => showSummonCardDetails(card.id)} />)}
           </div>
         </section>
       )}
 
-      {activeReveal && activePacks.length > 0 && createPortal(
+      {activeReveal && (activePacks.length > 0 || (activeReveal.mockCards?.length ?? 0) > 0) && createPortal(
         <div className="pack-reveal-backdrop">
           <section
             ref={revealDialogRef}
-            className={`pack-reveal-dialog phase-${activeReveal.progress.phase}${currentCard ? ` ${rarityClass(currentCard.rarity)}` : telegraphCard ? ` telegraph-${rarityClass(telegraphCard.rarity)}` : ''}`}
+            className={`pack-reveal-dialog phase-${activeReveal.progress.phase}${isStowing ? ' is-stowing' : ''}${currentCard ? ` ${rarityClass(currentCard.rarity)}` : telegraphCard ? ` telegraph-${rarityClass(telegraphCard.rarity)}` : ''}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="pack-reveal-title"
@@ -528,62 +653,69 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
             {activeReveal.progress.phase === 'pack' && (
               <div className="pack-reveal-heading">
                 <div>
-                  <p className="eyebrow">Opening a pack</p>
-                  <h2 id="pack-reveal-title">{activeReveal.progress.totalCards > PACK_SIZE ? 'Ten-pack summon' : 'A new collection begins'}</h2>
+                  <p className="eyebrow">Initiating summon</p>
+                  <h2 id="pack-reveal-title">{activeReveal.progress.totalCards > PACK_SIZE ? 'Ten-pack summon' : 'Summoning sequence'}</h2>
                 </div>
                 <button className="reveal-skip" onClick={skipActiveReveal}>Skip</button>
               </div>
             )}
 
             {activeReveal.progress.phase === 'pack' && (
-              <div className="pack-reveal-pack-stage">
-                <button className="sealed-pack" onClick={advanceActiveReveal} aria-label="Reveal the first card">
-                  <span className="sealed-pack-sigil" aria-hidden="true">✦</span>
-                  <strong>{catalogSource === 'demo' ? 'PRACTICE SUMMON' : 'LOB COLLECTION'}</strong>
+              <div className="pack-reveal-pack-stage cutscene-stage" onClick={advanceActiveReveal}>
+                <div className="cutscene-summon-ring" aria-hidden="true" />
+                <button className="sealed-pack cutscene-pack" onClick={(e) => { e.stopPropagation(); advanceActiveReveal() }} aria-label="Reveal the first card now">
+                  <span className="sealed-pack-sigil" aria-hidden="true">◆</span>
+                  <strong>{catalogSource === 'demo' ? 'PRACTICE SUMMON' : `${activeSet?.name ?? 'CARD SET'} SUMMON`}</strong>
                   <small>{activeReveal.progress.totalCards} CARDS · {activePacks.length > 1 ? 'SR+ GUARANTEED' : 'ONE PACK'}</small>
-                  <span className="sealed-pack-hint">TAP TO REVEAL</span>
+                  <span className="sealed-pack-hint">CHARGING SUMMON…</span>
                 </button>
                 <p className="summon-telegraph" aria-live="polite">{telegraphCard ? `${telegraphCard.rarity.toUpperCase()} SIGNATURE DETECTED` : 'SUMMON SIGNATURE DETECTED'}</p>
-                <p className="muted">The cards are sealed. Reveal them at your pace, or skip to all results.</p>
-                <button className="btn reveal-action" onClick={advanceActiveReveal}>Reveal first card</button>
+                <p className="muted small">Tap anywhere to fast-forward</p>
               </div>
             )}
 
             {activeReveal.progress.phase === 'cards' && currentCard && (
-              <div className={`pull-scene ${rarityClass(currentCard.rarity)} ${isHighRarity(currentCard.rarity) ? 'pull-scene-premium' : 'pull-scene-standard'}`}>
+              <div
+                className={`pull-scene ${rarityClass(currentCard.rarity)} ${isHighRarity(currentCard.rarity) ? 'pull-scene-premium' : 'pull-scene-standard'}`}
+                onClick={advanceActiveReveal}
+              >
                 <div className="pull-scene-stars" aria-hidden="true" />
+                <div className="pull-scene-ring" aria-hidden="true" />
                 <div className={`summon-tear-flash${activeReveal.progress.revealedCount === 1 ? ' first-tear' : ''}`} aria-hidden="true" />
                 <div className="pull-scene-topline">
                   <span>{activePacks.length > 1 ? 'BUNDLE PULL' : 'SUMMON RESULT'} <b>{activeReveal.progress.revealedCount} / {activeReveal.progress.totalCards}</b></span>
-                  <button className="reveal-skip" onClick={skipActiveReveal}>Skip</button>
+                  <button className="reveal-skip" onClick={(e) => { e.stopPropagation(); skipActiveReveal() }}>Skip</button>
                 </div>
                 <div className="pull-artwork-wrap" key={`${activeReveal.packIds.join(':')}:${activeReveal.progress.revealedCount}:${currentCard.id}`}>
                   <div className="pull-artwork-aura" aria-hidden="true" />
                   <article className={`pull-artwork-card ${rarityClass(currentCard.rarity)}`} aria-label={`${cardLabel(currentCard)}, pull ${activeReveal.progress.revealedCount} of ${activeReveal.progress.totalCards}`}>
                     {currentCard.imageUrl || currentCard.artworkUrl
-                      ? <img src={currentCard.imageUrl ?? currentCard.artworkUrl} alt="" className="pull-artwork-image" />
+                      ? <CardArtwork card={currentCard} alt="" className="pull-artwork-image" />
                       : <div className="pull-artwork-placeholder" aria-hidden="true">
-                          <span className="pull-card-sigil">✦</span>
+                          <span className="pull-card-sigil">◆</span>
                           <span className="pull-card-frame">{currentCard.setCode}</span>
                         </div>}
+                    <RarityBadge rarity={currentCard.rarity} />
                   </article>
                 </div>
                 <div className="pull-card-caption">
                   <div className="pull-card-identity">
                     <span className="pull-rarity-label">{currentCard.rarity}</span>
-                    <strong id="pack-reveal-title">{currentCard.name}</strong>
-                    <span className="pull-card-subtitle">{currentCard.setName} · {currentCard.type}</span>
-                    <span className="pull-star-rating" aria-label={`${isHighRarity(currentCard.rarity) ? 4 : 3} star rarity`}>
-                      {'★'.repeat(isHighRarity(currentCard.rarity) ? 4 : 3)}
-                    </span>
+                    <strong>{currentCard.name}</strong>
+                    <span className="pull-card-subtitle">{currentCard.setCode} · {currentCard.type}</span>
                   </div>
                   <div className="pull-reward-note">
-                    <span className="pull-reward-icon" aria-hidden="true">✦</span>
-                    <span><b>Added to collection</b><small>{counts[currentCard.id] ?? 1} {counts[currentCard.id] === 1 ? 'copy' : 'copies'} owned</small></span>
+                    <span className="pull-reward-icon" aria-hidden="true">◆</span>
+                    {activeReveal.mockCards
+                      ? <span><b>Mock pull</b><small>Not saved to collection</small></span>
+                      : <span><b>Added to collection</b><small>{counts[currentCard.id] ?? 1} {counts[currentCard.id] === 1 ? 'copy' : 'copies'} owned</small></span>}
                   </div>
                 </div>
-                <button className="pull-continue" onClick={advanceActiveReveal}>
-                  {activeReveal.progress.revealedCount === activeReveal.progress.totalCards ? 'Complete reveal' : 'Continue'}
+                <button
+                  className="pull-continue"
+                  onClick={(e) => { e.stopPropagation(); advanceActiveReveal() }}
+                >
+                  {activeReveal.progress.revealedCount === activeReveal.progress.totalCards ? 'Complete reveal' : 'Click anywhere for next card'}
                   <span aria-hidden="true">→</span>
                 </button>
               </div>
@@ -594,16 +726,30 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
                 <div className="pack-reveal-heading">
                   <div>
                     <p className="eyebrow">Cards added</p>
-                    <h2 id="pack-reveal-title">Your new collection</h2>
+                  <h2 id="pack-reveal-title">{activeReveal.mockCards ? 'Mock pack complete' : 'Your new collection'}</h2>
                   </div>
                 </div>
                 <div className="pack-reveal-results">
-                  <p className="muted">All {activeCards.length} pulls are in your binder.</p>
+                  <p className="muted">{activeReveal.mockCards
+                    ? 'These preview pulls were not saved to your collection.'
+                    : `All ${activeCards.length} pulls are in your binder.`}</p>
                   <div className="card-grid">
-                    {activeCards.map((card, index) => <CardTile card={card} key={`${card.id}:${index}`} />)}
+                    {activeCards.map((card, index) => <CardTile card={card} key={`${card.id}:${index}`} onClick={() => showSummonCardDetails(card.id)} />)}
                   </div>
-                  <button className="btn reveal-action" onClick={dismissActiveReveal}>Return to collection</button>
+                  <button className="btn reveal-action" onClick={dismissActiveReveal} disabled={isStowing}>Return to collection</button>
                 </div>
+                {isStowing && (
+                  <div className="stow-deck-box" aria-hidden="true">
+                    <div className="deck-box-lid">
+                      <span className="deck-box-latch" />
+                    </div>
+                    <div className="deck-box-slot" />
+                    <div className="deck-box-body">
+                      <span className="deck-box-emblem">◆</span>
+                      <span className="deck-box-label">ARCHIVE VAULT</span>
+                    </div>
+                  </div>
+                )}
               </>
             )}
 
@@ -618,6 +764,64 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
         </div>,
         document.body,
       )}
+      {summonDetailCard && createPortal(
+        <div className="card-detail-backdrop" role="presentation" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setSummonDetailCardId(null)
+        }}>
+          <section
+            ref={summonDetailDialogRef}
+            className={`card-detail-dialog summon-card-detail-dialog ${rarityClass(summonDetailCard.rarity)}`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="summon-card-detail-title"
+            aria-describedby="summon-card-detail-description"
+            tabIndex={-1}
+          >
+            <header className="card-detail-heading">
+              <div>
+                <p className="eyebrow">Summon card details</p>
+                <span className={`card-detail-rarity ${rarityClass(summonDetailCard.rarity)}`}>{summonDetailCard.rarity}</span>
+                <h2 id="summon-card-detail-title">{summonDetailCard.name}</h2>
+              </div>
+              <button className="card-detail-close" onClick={() => setSummonDetailCardId(null)} aria-label="Close card details">×</button>
+            </header>
+            <div className="card-detail-layout">
+              <div className="card-detail-visual">
+                <div className="card-detail-image-viewport">
+                  <div className={`card-detail-image-frame ${rarityClass(summonDetailCard.rarity)}`}>
+                    {summonDetailCard.imageUrl || summonDetailCard.artworkUrl
+                      ? <CardArtwork card={summonDetailCard} className="card-detail-image" alt={`${summonDetailCard.name} card artwork`} />
+                      : <div className="card-detail-placeholder"><span aria-hidden="true">✦</span></div>}
+                  </div>
+                </div>
+              </div>
+              <div className="card-detail-content">
+                <div className="card-detail-setline"><span>{summonDetailCard.setName}</span><span>{summonDetailCard.setCode}</span></div>
+                <section className="card-detail-text">
+                  <h3>Card text</h3>
+                  <p id="summon-card-detail-description">{summonDetailCard.description || 'Card text is not available for this card.'}</p>
+                </section>
+                {(summonDetailCard.attribute || summonDetailCard.race || summonDetailCard.level !== undefined
+                  || summonDetailCard.atk !== undefined || summonDetailCard.def !== undefined) && (
+                  <dl className="card-detail-stats">
+                    {summonDetailCard.attribute && <div><dt>Attribute</dt><dd>{summonDetailCard.attribute}</dd></div>}
+                    {summonDetailCard.race && <div><dt>Race</dt><dd>{summonDetailCard.race}</dd></div>}
+                    {summonDetailCard.level !== undefined && <div><dt>Level</dt><dd>{summonDetailCard.level}</dd></div>}
+                    {summonDetailCard.atk !== undefined && <div><dt>ATK</dt><dd>{summonDetailCard.atk}</dd></div>}
+                    {summonDetailCard.def !== undefined && <div><dt>DEF</dt><dd>{summonDetailCard.def}</dd></div>}
+                  </dl>
+                )}
+                <div className="card-detail-ownership">
+                  <span>{ownershipByCard.get(collectionCardIdentity(summonDetailCard, summonDetailCard.id)) ?? 0} copies owned</span>
+                  <span>Edition unknown</span>
+                </div>
+                {summonDetailCard.sourceUrl && <a className="btn secondary card-detail-source" href={summonDetailCard.sourceUrl} target="_blank" rel="noreferrer">View source details</a>}
+              </div>
+            </div>
+          </section>
+        </div>,
+        document.body,
+      )}
       </>}
 
       {page === 'collection' && <>
@@ -625,7 +829,7 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
         <div className="row cards-heading">
           <div>
             <h2 id="collection-binder-title">Collection binder</h2>
-            <p className="muted small">{owned.length} of {catalogById.size} unique printings · {Object.values(counts).reduce((sum, count) => sum + count, 0)} cards total</p>
+            <p className="muted small">{new Set(archiveCards.filter(({ count }) => count > 0).map(({ card, id }) => collectionCardIdentity(card, id))).size} of {new Set(archiveCards.map(({ card, id }) => collectionCardIdentity(card, id))).size} unique cards · {Object.values(counts).reduce((sum, count) => sum + count, 0)} copies total</p>
             {hasStarterSample && (
               <p className="muted small">Includes a five-card LOB starter sample; it does not affect summon history or Duel Points.</p>
             )}
@@ -641,6 +845,7 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
         {catalogById.size > 0 && (
           <div className="archive-filters" aria-label="Collection filters">
             <label className="field"><span>SEARCH ARCHIVE</span><input type="search" value={collectionSearch} onChange={(event) => { setCollectionSearch(event.target.value); setCollectionPage(0) }} aria-label="Search cards by name, set code, rarity, or attribute" placeholder="Name, rarity, attribute…" /></label>
+            <label className="field"><span>SET</span><select value={collectionSet} onChange={(event) => { setCollectionSet(event.target.value); setCollectionPage(0) }}><option value="all">All sets</option>{[...new Set(archiveCards.map(({ card }) => card.setName))].sort().map((setName) => <option key={setName} value={setName}>{setName}</option>)}</select></label>
             <label className="field"><span>RARITY</span><select value={collectionRarity} onChange={(event) => { setCollectionRarity(event.target.value); setCollectionPage(0) }}><option value="all">All rarities</option>{[...new Set(archiveCards.map(({ card }) => card.rarity))].sort().map((rarity) => <option key={rarity} value={rarity}>{rarity}</option>)}</select></label>
             <label className="field"><span>ATTRIBUTE</span><select value={collectionAttribute} onChange={(event) => { setCollectionAttribute(event.target.value); setCollectionPage(0) }}><option value="all">All attributes</option>{[...new Set(archiveCards.map(({ card }) => card.attribute ?? 'Unknown'))].sort().map((attribute) => <option key={attribute} value={attribute}>{attribute}</option>)}</select></label>
             <label className="field"><span>OWNERSHIP</span><select value={collectionOwnership} onChange={(event) => { setCollectionOwnership(event.target.value as typeof collectionOwnership); setCollectionPage(0) }}><option value="all">Owned + missing</option><option value="owned">Owned</option><option value="missing">Missing</option></select></label>
@@ -705,11 +910,7 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
                 <div className={`card-detail-image-viewport${cardIsZoomed ? ' is-zoomed' : ''}`}>
                   <div className={`card-detail-image-frame ${rarityClass(selectedCard.rarity)}`}>
                     {selectedCard.imageUrl || selectedCard.artworkUrl
-                      ? <img
-                          className="card-detail-image"
-                          src={selectedCard.imageUrl ?? selectedCard.artworkUrl}
-                          alt={`${selectedCard.name} full card`}
-                        />
+                      ? <CardArtwork card={selectedCard} className="card-detail-image" alt={`${selectedCard.name} full card`} />
                       : <div className="card-detail-placeholder">
                           <span aria-hidden="true">✦</span>
                           <small>{selectedCard.setCode}</small>
@@ -814,7 +1015,10 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
                   <li key={pack.id}>
                     <span>{new Date(pack.openedAt).toLocaleString()}</span>
                     <span>
-                      {pack.bannerId === LOB_BANNER_ID ? LOB_SET_NAME : 'Practice summon'}
+                      {pack.bannerId === DEMO_BANNER_ID
+                        ? 'Practice summon'
+                        : enabledSets.find((set) => set.id === pack.bannerId)?.name
+                          ?? (pack.bannerId === LOB_BANNER_ID ? 'Legend of Blue Eyes White Dragon' : 'Card set')}
                       {' · '}
                       {pack.bundleId
                         ? `${bundlePacks.length}-pack bundle · ${pulls.length} cards · ${bundleTransaction ? `${Math.abs(bundleTransaction.amount)} DP total` : 'bundle payment unavailable'}`
@@ -867,24 +1071,34 @@ function CardTile({
   selected?: boolean
   onClick?: () => void
 }) {
-  const artworkUrl = card.artworkUrl ?? card.imageUrl
+  const hasArtwork = Boolean(card.imageUrl || card.artworkUrl)
   const unowned = count === 0
+  const foilEnabled = !unowned && isHighRarity(card.rarity)
+  const handlePointerMove = foilEnabled
+    ? (event: React.PointerEvent<HTMLElement>) => {
+        const rect = event.currentTarget.getBoundingClientRect()
+        const x = Math.round(((event.clientX - rect.left) / rect.width) * 100)
+        const y = Math.round(((event.clientY - rect.top) / rect.height) * 100)
+        event.currentTarget.style.setProperty('--foil-x', `${x}%`)
+        event.currentTarget.style.setProperty('--foil-y', `${y}%`)
+      }
+    : undefined
+  const handlePointerLeave = foilEnabled
+    ? (event: React.PointerEvent<HTMLElement>) => {
+        event.currentTarget.style.removeProperty('--foil-x')
+        event.currentTarget.style.removeProperty('--foil-y')
+      }
+    : undefined
   const content = (
     <>
-      {unowned
-        ? <span className="collection-silhouette" aria-hidden="true">◆</span>
-        : artworkUrl
-        ? <img className="collectible-card-artwork" src={artworkUrl} alt={`${card.name} artwork from YGOPRODeck`} />
+      {hasArtwork
+        ? <CardArtwork className="collectible-card-artwork" card={card} alt={`${card.name} artwork from YGOPRODeck`} />
         : <span className="collectible-card-mark" aria-hidden="true">✦</span>}
-      <span className="collectible-card-set">{unowned ? 'NOT ACQUIRED' : card.setCode}</span>
-      <strong>{card.name}</strong>
-      <span className="collectible-card-type">{unowned ? card.attribute ?? card.type : card.type}</span>
-      <span className="collectible-card-rarity">{card.rarity}</span>
-      {card.edition === 'first-edition' && <span className="collectible-card-edition">1ST EDITION</span>}
-      {count !== undefined && count > 1 && <span className="collectible-card-count">×{count}</span>}
+      <RarityBadge rarity={card.rarity} />
+      {count !== undefined && <span className="collectible-card-count" aria-label={`${count} copies owned`}>×{count}</span>}
     </>
   )
-  const cardClassName = `collectible-card ${rarityClass(card.rarity)} ${className}${selected ? ' selected' : ''}`.trim()
+  const cardClassName = `collectible-card ${rarityClass(card.rarity)} ${className}${selected ? ' selected' : ''}${foilEnabled ? ' has-foil' : ''}`.trim()
 
   if (onClick) {
     return (
@@ -892,6 +1106,8 @@ function CardTile({
         type="button"
         className={cardClassName}
         onClick={onClick}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
         aria-label={`View ${cardLabel(card)} details`}
         aria-pressed={selected}
       >
@@ -903,12 +1119,58 @@ function CardTile({
   if (unowned) return <article className={cardClassName}>{content}</article>
 
   return card.sourceUrl ? (
-    <a className={cardClassName} href={card.sourceUrl} target="_blank" rel="noreferrer" aria-label={`${cardLabel(card)}; source details open in a new tab`}>
+    <a
+      className={cardClassName}
+      href={card.sourceUrl}
+      target="_blank"
+      rel="noreferrer"
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      aria-label={`${cardLabel(card)}; source details open in a new tab`}
+    >
       {content}
     </a>
   ) : (
-    <article className={cardClassName}>{content}</article>
+    <article
+      className={cardClassName}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+    >
+      {content}
+    </article>
   )
+}
+
+function RarityBadge({ rarity }: { rarity: string }) {
+  const abbreviation = rarity.toLowerCase().includes('secret')
+    ? 'SE'
+    : rarity.toLowerCase().includes('ultra')
+      ? 'UR'
+      : rarity.toLowerCase().includes('super')
+        ? 'SR'
+        : rarity.toLowerCase().includes('rare')
+          ? 'R'
+          : 'C'
+  return <span className={`card-rarity-badge ${rarityClass(rarity)}`} title={rarity} aria-label={rarity}>{abbreviation}</span>
+}
+
+function CardArtwork({ card, className, alt }: { card: CollectibleCard; className: string; alt: string }) {
+  const fallbackUrl = card.artworkUrl && card.artworkUrl !== card.imageUrl ? card.artworkUrl : undefined
+  return (
+    <img
+      className={className}
+      src={card.imageUrl ?? card.artworkUrl}
+      alt={alt}
+      onError={(event) => {
+        if (fallbackUrl && event.currentTarget.src !== fallbackUrl) event.currentTarget.src = fallbackUrl
+      }}
+    />
+  )
+}
+
+function collectionCardIdentity(card: CollectibleCard | undefined, id: string): string {
+  if (card?.source === 'ygoprodeck' || /^\d+:/.test(id)) return id.split(':', 1)[0]
+  return id
 }
 
 function rarityClass(rarity: string): string {

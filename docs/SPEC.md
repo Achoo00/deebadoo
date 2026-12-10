@@ -11,7 +11,7 @@
 
 Deebadoo is a local-first summon and collection RPG fueled by habit progress. The Summons experience is the primary destination: players spend free Duel Points on randomized five-card packs, build a collection, track banner odds and guarantees, earn daily and seasonal rewards, and use rarity shards to craft chosen cards. Daily, weekly, and monthly habits remain the way to earn Duel Points and XP; habit organization, completion history, analytics, and levels remain available.
 
-The optional LOB catalog is a personal-use collection of existing Yu-Gi-Oh! card printings and artwork supplied by YGOPRODeck. Deebadoo displays catalog-provided artwork from YGOPRODeck's image CDN; it does not represent official booster contents or claim to reproduce official odds. The interface uses original styling and genre conventions rather than copied layouts.
+The optional card catalog is a personal-use collection of existing Yu-Gi-Oh! card printings and artwork supplied by YGOPRODeck. Enabled sets are built from the local YGOPRODeck archive and their artwork is served as local app assets; the game does not represent official booster contents or claim to reproduce official odds. The interface uses original styling and genre conventions rather than copied layouts.
 
 The application uses a cyberpunk visual theme: **dark interface only** (there is no light theme and no theme setting), neon accents, glass-like panels, responsive layouts.
 
@@ -595,7 +595,7 @@ This feature is a local, personal-use collectible loop. It does not represent of
 - Base per-card rarity weights are Common 60%, Rare 25%, Super Rare 10%, Ultra Rare 4%, and Secret Rare 1%. These are app-defined selection weights, not actual first-edition pack odds. Short Print maps to the Common pool; Super Short Print maps to Rare.
 - Each banner tracks the number of consecutive packs opened without a Secret Rare. If the previous nine packs on that banner had no Secret Rare, the tenth pack guarantees one; any Secret Rare resets that banner's counter to zero. The active banner displays its counter and the base weights before a pull.
 - A due guarantee requires at least one Secret Rare printing in the selected catalog. If none is available, the app surfaces the limitation and does not charge for a pack that cannot satisfy the guarantee.
-- The default experience uses original placeholder cards in a practice banner and grants new collections five bundled LOB sample printings, separate from pack history and wallet transactions. The optional external LOB catalog is metadata-only beyond this bundled sample. Banner state and card collection are local; there are no paid pulls.
+- The default experience uses original placeholder cards in a practice banner and grants new collections five bundled LOB sample printings, separate from pack history and wallet transactions. Players can select an enabled local card set as a summon banner; each banner draws only from that set. Banner state and card collection are local; there are no paid pulls.
 - Opening a pack records one debit and one pack result together. A ten-pack bundle records one 900-DP debit and ten pack records sharing a bundle ID. An invalid draw or insufficient balance does not charge the wallet.
 - The wallet is shown persistently in the header with a gem-like Duel Points treatment. It remains free and in-app only. A negative balance is displayed as-is; summons are unavailable until the balance covers the price.
 - Pack opening uses an animated sealed-pack reveal, a rarity-scaled card reveal, and a Skip action. Advancing is user-controlled without a forced wait; Skip shows all saved results immediately. Reduced motion disables animation.
@@ -606,8 +606,8 @@ This feature is a local, personal-use collectible loop. It does not represent of
 
 ### 17.3 Catalog and first-edition status
 
-- The practice banner uses original placeholders, with a user-triggered option to load the **Legend of Blue Eyes White Dragon (LOB)** catalog and card artwork from YGOPRODeck. Five LOB sample cards are included in the initial collection.
-- Cache the validated, projected catalog locally and avoid repeated API calls. Use cropped YGOPRODeck artwork for binder thumbnails and full card images in reveals and detail views; include API-provided card text and stats where available, and link to source pages.
+- The practice banner uses original placeholders. The generated local set catalog enables **Legend of Blue Eyes White Dragon (LOB)** by default; five LOB sample cards are included in the initial collection.
+- Group source printings by set name while preserving each printing's set code. Summon and collection views use each enabled set's generated local artwork, with card text and stats from the source data where available and links to source pages.
 - The YGOPRODeck response currently exposes LOB set names, set codes, and rarity, but not whether a physical printing is First Edition or Unlimited. Such cards must be labelled **edition unknown**; the app must not claim first-edition authenticity based on LOB membership alone. Use a separate verified source or user-supplied catalog before adding that distinction.
 - Unsupported catalog responses or rarities are surfaced as errors; the app does not silently substitute a different set.
 
