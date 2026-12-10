@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../lib/store'
-import { parseKey, todayKey } from '../lib/dates'
-import { habitStats, levelFromXp } from '../lib/engine'
+import { addDays, parseKey, periodRange, rangeDays, todayKey } from '../lib/dates'
+import { countInRange, effectiveTarget, habitStats, levelFromXp } from '../lib/engine'
 import { replayFor } from '../lib/store'
 import { analyticsForPeriod, type AnalyticsPeriod } from '../lib/analytics'
 
@@ -166,7 +166,7 @@ function PeriodTrendChart({
   )
 }
 
-export default function Analytics() {
+export default function Analytics({ onSelectChecklistDate }: { onSelectChecklistDate?: (date: string) => void }) {
   const data = useStore((s) => s.data)
   const today = todayKey(data.settings.homeTimezone)
   const [includeArchived, setIncludeArchived] = useState(true)
@@ -213,6 +213,28 @@ export default function Analytics() {
     ),
     [data.habits, data.completions, data.settings.homeTimezone, includeArchived, period, today],
   )
+  const heatDays = useMemo(() => {
+    const end = periodRange('week', today).end
+    const start = addDays(end, -139)
+    return rangeDays(start, end).map((date) => ({
+      date,
+      count: (data.completions[date] ?? []).length,
+      future: date > today,
+    }))
+  }, [data.completions, today])
+  const weeklySummary = useMemo(() => {
+    const active = data.habits.filter((habit) => !habit.archived)
+    return [0, 1, 2, 3].map((i) => {
+      const range = periodRange('week', addDays(today, -7 * i))
+      let completions = 0
+      let expected = 0
+      for (const habit of active) {
+        completions += countInRange(habit, data.completions, range)
+        expected += effectiveTarget(habit, range)
+      }
+      return { range, completions, expected }
+    })
+  }, [data.habits, data.completions, today])
 
   const periodLabel = period === 'week'
     ? `Week of ${shortDate(periodSummary.range.start)} – ${shortDate(periodSummary.range.end)}, ${periodSummary.range.end.slice(0, 4)}`
@@ -366,6 +388,42 @@ export default function Analytics() {
           </div>
         </div>
         <p className="muted small">Radar values are normalized to the highest-XP category (= 100); raw XP is in the table.</p>
+      </section>
+
+      <section className="panel checklist-insights analytics-history-panel">
+        <h2>Completion heatmap — last 20 weeks</h2>
+        <div className="heatmap" role="group" aria-label="Completion heatmap for the last 20 weeks">
+          {heatDays.map((day) => (
+            <button
+              key={day.date}
+              type="button"
+              title={`${day.date}: ${day.count} completions`}
+              aria-label={`${day.date}: ${day.count} completions${day.future ? ', future date' : ', open in Field Log'}`}
+              disabled={day.future}
+              className={'heat ' + (day.future ? '' : day.count === 0 ? '' : day.count === 1 ? 'l1' : day.count === 2 ? 'l2' : day.count === 3 ? 'l3' : 'l4')}
+              onClick={() => onSelectChecklistDate?.(day.date)}
+            />
+          ))}
+        </div>
+        <p className="muted small">Select a day to open it in Field Log. Intensity shows that day’s completions.</p>
+      </section>
+
+      <section className="panel checklist-insights checklist-weekly analytics-history-panel">
+        <h2>Weekly summary</h2>
+        <div className="table-scroll">
+          <table className="data">
+            <thead><tr><th>Week of</th><th>Completions</th><th>Expected (targets)</th></tr></thead>
+            <tbody>
+              {weeklySummary.map((week, i) => (
+                <tr key={week.range.start}>
+                  <td>{week.range.start}{i === 0 ? ' (this week, in progress)' : ''}</td>
+                  <td>{week.completions}</td>
+                  <td>{week.expected}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
     </div>
   )

@@ -22,12 +22,12 @@ export default function HabitsTab() {
     : 0
 
   return (
-    <div>
-      <section className="panel">
+    <div className="habit-management-page">
+      <section className="panel habit-management-intro">
         <div className="row">
-          <h2 style={{ margin: 0 }}>Habits</h2>
+          <div><p className="eyebrow">Practice list</p><h2 style={{ margin: 0 }}>Habits</h2></div>
           <div className="spacer" />
-          <button className="btn" onClick={() => { setCreating(!creating); setEditing(null) }}>+ New habit</button>
+          <button className={creating || editing ? 'btn secondary' : 'btn'} onClick={() => { setCreating(!creating); setEditing(null) }}>+ New habit</button>
         </div>
         {creating && <div style={{ marginTop: 14 }}><HabitForm onDone={() => setCreating(false)} /></div>}
         {editing && (
@@ -47,18 +47,21 @@ export default function HabitsTab() {
         const completions = rep.perHabit.get(h.id)?.entries.length ?? 0
         const cats = data.categories.filter((c) => h.categoryIds.includes(c.id))
         return (
-          <section className="panel" key={h.id} style={h.archived ? { opacity: 0.62 } : undefined}>
-            <div className="row">
-              <strong style={{ fontSize: 17 }}>{h.name}</strong>
-              {h.archived && <span className="pill">archived</span>}
-              <span className="pill">{h.frequency.target}× / {h.frequency.period}</span>
-              {h.scheduledDays && <span className="pill hot">{h.scheduledDays.join('/')}</span>}
-              <span className="pill">difficulty {h.difficulty}</span>
-              <span className="pill">{completions} completions · {xp} XP</span>
-              <div className="spacer" />
+          <section className={'panel managed-habit' + (h.archived ? ' is-archived' : '')} key={h.id}>
+            <div className="managed-habit-heading">
+              <div className="managed-habit-title"><strong>{h.name}</strong>{h.archived && <span>Archived</span>}</div>
+              <div className="managed-habit-actions">
               <button className="btn secondary" onClick={() => { setEditing(h); setCreating(false) }}>Edit</button>
               <button className="btn secondary" onClick={() => toggleArchive(h.id)}>{h.archived ? 'Unarchive' : 'Archive'}</button>
               <button className="btn danger" onClick={() => setConfirmDelete(h)}>Delete</button>
+              </div>
+            </div>
+            <div className="managed-habit-facts">
+              <span>{h.frequency.target}× per {h.frequency.period}</span>
+              {h.scheduledDays && <span>{h.scheduledDays.join(' · ')}</span>}
+              <span>Difficulty {h.difficulty}</span>
+              <span>{completions} check-ins</span>
+              <strong>{xp} XP</strong>
             </div>
             <p className="muted small" style={{ marginBottom: 0 }}>
               {cats.length ? cats.map((c) => `${c.icon} ${c.name}${c.id === h.primaryCategoryId ? ' (primary)' : ''}`).join(' · ') : 'No categories'}

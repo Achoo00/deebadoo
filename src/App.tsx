@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from './lib/store'
 import { levelFromXp } from './lib/engine'
 import { replayFor } from './lib/store'
-import { downloadExport } from './lib/io'
 import { COMPLETION_REWARD, PACK_COST, PACK_SIZE, SECRET_RARE_PITY_PACKS, TEN_PACK_COST, walletBalance } from './lib/cards'
 import Checklist from './components/Checklist'
 import Analytics from './components/Analytics'
@@ -20,21 +19,23 @@ import MusicPlayer from './components/MusicPlayer'
 import AppHub from './components/AppHub'
 import GroceryApp from './grocery/GroceryApp'
 import GroceryErrorBoundary from './grocery/GroceryErrorBoundary'
-import { appRouteHash, DEEBADOO_TABS, parseAppRoute } from './lib/routes'
+import { appRouteHash, parseAppRoute } from './lib/routes'
 import type { AppRoute, DeebadooTab } from './lib/routes'
+import { todayKey } from './lib/dates'
+import { dailyLoginStatus } from './lib/dailyLogin'
 
-const TABS = DEEBADOO_TABS
 type Tab = DeebadooTab
 const NAV_ITEMS: Record<Tab, { label: string; icon: IconName }> = {
-  home: { label: 'Home', icon: 'home' },
-  checklist: { label: 'Checklist', icon: 'check' },
-  analytics: { label: 'Analytics', icon: 'chart' },
-  xp: { label: 'XP & levels', icon: 'sparkles' },
-  cards: { label: 'Summons', icon: 'layers' },
-  habits: { label: 'Habits', icon: 'habits' },
-  categories: { label: 'Categories', icon: 'layers' },
-  'import-export': { label: 'Import / Export', icon: 'archive' },
-  settings: { label: 'Settings', icon: 'settings' },
+  home: { label: 'The Field', icon: 'home' },
+  checklist: { label: 'Field log', icon: 'check' },
+  analytics: { label: 'Duelist record', icon: 'chart' },
+  xp: { label: 'Duelist rank', icon: 'sparkles' },
+  summons: { label: 'Summons', icon: 'layers' },
+  collection: { label: 'Collection', icon: 'archive' },
+  habits: { label: 'Lineup', icon: 'habits' },
+  categories: { label: 'Attributes', icon: 'layers' },
+  'import-export': { label: 'Save archive', icon: 'archive' },
+  settings: { label: 'System', icon: 'settings' },
 }
 
 export default function App() {
@@ -42,11 +43,17 @@ export default function App() {
   const saveError = useStore((s) => s.saveError)
   const updateSettings = useStore((s) => s.updateSettings)
   const [route, setRoute] = useState<AppRoute>(() => parseAppRoute(window.location.hash))
+  const [checklistDate, setChecklistDate] = useState<string | undefined>()
   const tab: Tab = route.area === 'deebadoo' ? route.tab : 'home'
   const navigate = (next: AppRoute) => setRoute(next)
   const setTab = (next: Tab) => setRoute({ area: 'deebadoo', tab: next })
   const [popOpen, setPopOpen] = useState(false)
   const popRef = useRef<HTMLDivElement>(null)
+  const [terminalOpen, setTerminalOpen] = useState(false)
+  const terminalRef = useRef<HTMLDivElement>(null)
+  const claimDailyLoginReward = useStore((s) => s.claimDailyLoginReward)
+  const playTabs: Tab[] = ['home', 'checklist', 'summons', 'collection']
+  const terminalTabs: Tab[] = ['habits', 'categories', 'analytics', 'xp', 'import-export', 'settings']
 
   useEffect(() => {
     const onHash = () => setRoute(parseAppRoute(window.location.hash))
@@ -59,6 +66,7 @@ export default function App() {
   }, [route])
   useEffect(() => {
     document.body.classList.toggle('reduce-motion', data.settings.reduceMotion)
+    document.documentElement.classList.toggle('reduce-motion', data.settings.reduceMotion)
   }, [data.settings.reduceMotion])
   useEffect(() => {
     if (!popOpen) return
@@ -73,6 +81,19 @@ export default function App() {
       document.removeEventListener('keydown', onKey)
     }
   }, [popOpen])
+  useEffect(() => {
+    if (!terminalOpen) return
+    const onDoc = (e: MouseEvent) => {
+      if (terminalRef.current && !terminalRef.current.contains(e.target as Node)) setTerminalOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setTerminalOpen(false) }
+    document.addEventListener('mousedown', onDoc)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDoc)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [terminalOpen])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement
@@ -94,6 +115,8 @@ export default function App() {
   const rep = useMemo(() => replayFor(data), [data])
   const overall = levelFromXp(rep.overall)
   const duelPoints = walletBalance(data.cardGame.transactions)
+  const today = todayKey(data.settings.homeTimezone)
+  const loginStatus = dailyLoginStatus(data.cardGame.dailyLogin, today)
 
   // XP gain feedback: chip pop on any increase, toast on level-up.
   const [xpPop, setXpPop] = useState(false)
@@ -145,66 +168,34 @@ export default function App() {
 
   return (
     <div className="app">
-      <aside className="sidebar">
-        <a className="logo" href="#home" aria-label="Deebadoo home">
-          <span className="logo-mark"><Icon name="sparkles" size={22} /></span>
-          <span>DEEBADOO<small>SUMMON RPG</small></span>
-        </a>
-        <p className="sidebar-label">YOUR SPACE</p>
-        <nav className="side-nav" aria-label="Main">
-          {TABS.map((t) => (
-            <button key={t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)} aria-current={tab === t ? 'page' : undefined}>
-              <span className="side-nav-icon"><Icon name={NAV_ITEMS[t].icon} size={19} /></span>
-              <span className="side-nav-copy"><strong>{NAV_ITEMS[t].label}</strong></span>
-              {tab === t && <span className="side-nav-active" aria-hidden="true" />}
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-footer">
-          <span className="sidebar-footer-icon"><Icon name="archive" size={17} /></span>
-          <span><strong>LOCAL SAVE</strong><small>Stored on this device</small></span>
-          <span className="online-dot" aria-label="Local storage active" />
-        </div>
-      </aside>
-
       <div className="app-main">
         <header className="topbar">
-          <div className="topbar-context">
-            <span className="topbar-eyebrow"><span className="online-dot" /> YOUR PROGRESS</span>
-            <strong>Level {overall.level}<span> · {rep.overall.toLocaleString()} XP</span></strong>
-          </div>
           <div className="topbar-actions">
-            <button
-              className={`wallet-chip${walletPop ? ' wallet-pop' : ''}${duelPoints < 0 ? ' wallet-negative' : ''}`}
-              onClick={() => setTab('cards')}
-              aria-label={`${duelPoints.toLocaleString()} Duel Points. Open Summons`}
-              title="Duel Points earned in-app"
-            >
-              <span className="wallet-gem" aria-hidden="true">◆</span>
-              <span><small>DUEL POINTS</small><strong>{duelPoints.toLocaleString()}</strong></span>
-            </button>
-            <button className="btn secondary app-hub-button" onClick={() => navigate({ area: 'hub' })}>
-              <span aria-hidden="true">⌂</span><span>Apps</span>
-            </button>
-            <MusicPlayer />
-            <div className="xp-level-popover" style={{ position: 'relative' }} ref={popRef}>
+            <div className="xp-level-popover topbar-progression" ref={popRef}>
               <button
                 className={'xp-chip' + (xpPop ? ' xp-pop' : '')}
                 aria-expanded={popOpen}
                 aria-haspopup="dialog"
                 onClick={() => setPopOpen(!popOpen)}
-                title="Show category levels"
+                aria-label={`Level ${overall.level}. Open detailed XP progress.`}
+                title="Open XP progress"
               >
                 <span className="xp-chip-icon"><LevelEmblem level={overall.level} /></span>
                 <span className="xp-chip-copy">
                   <b>LEVEL {overall.level}</b>
-                  <small>{overall.intoLevel}/{overall.costOfNext} XP TO NEXT LEVEL</small>
                   <span className="progress"><span style={{ width: `${Math.round(overall.progress * 100)}%` }} /></span>
                 </span>
               </button>
               {popOpen && (
-                <div className="popover" role="dialog" aria-label="Category levels">
-                  <h4>Category levels</h4>
+                <div className="popover" role="dialog" aria-label="Duelist XP and attribute levels">
+                  <h4>Duelist XP</h4>
+                  <div className="xp-detail-summary">
+                    <strong>Level {overall.level}</strong>
+                    <span>{rep.overall.toLocaleString()} total XP</span>
+                    <div className="progress"><div style={{ width: `${Math.round(overall.progress * 100)}%` }} /></div>
+                    <small>{Math.round(overall.progress * 100)}% to level {overall.level + 1}</small>
+                  </div>
+                  <h5 className="xp-detail-heading">Attribute levels</h5>
                   {catLevels.map((c) => {
                     const li = levelFromXp(c.xp)
                     return (
@@ -217,13 +208,33 @@ export default function App() {
                       </div>
                     )
                   })}
-                  <button className="btn secondary" onClick={() => { setPopOpen(false); setTab('xp') }}>Open XP tab →</button>
+                  <button className="btn secondary" onClick={() => { setPopOpen(false); setTab('xp') }}>Open Duelist rank →</button>
                 </div>
               )}
             </div>
-            <button className="btn secondary export-btn" onClick={() => updateSettings({ lastExportFilename: downloadExport(data) })}>
-              <Icon name="download" size={17} /><span>Export data</span>
+            <button
+              className={`wallet-chip${walletPop ? ' wallet-pop' : ''}${duelPoints < 0 ? ' wallet-negative' : ''}`}
+              onClick={() => setTab('summons')}
+              aria-label={`${duelPoints.toLocaleString()} Duel Points. Open Summons`}
+            >
+              <span className="wallet-gem" aria-hidden="true">◆</span>
+              <strong>{duelPoints.toLocaleString()}</strong>
+              <span className="wallet-tooltip" role="tooltip">Duel Points</span>
             </button>
+            <button
+              className={`daily-reward-trigger${loginStatus.claimed ? ' is-claimed' : ' is-ready'}`}
+              onClick={() => claimDailyLoginReward(today)}
+              disabled={loginStatus.claimed}
+              aria-label={loginStatus.claimed
+                ? `Daily reward claimed. ${loginStatus.streak}-day streak.`
+                : `Claim daily reward: ${loginStatus.reward} Duel Points. ${loginStatus.nextStreak}-day streak.`}
+              data-tooltip={loginStatus.claimed ? 'Daily reward claimed' : `Daily reward ready · ${loginStatus.reward} DP`}
+              title={loginStatus.claimed ? 'Daily reward claimed' : `Daily reward ready · ${loginStatus.reward} DP`}
+            >
+              <Icon name="calendar" size={20} />
+              {!loginStatus.claimed && <span className="daily-reward-dot" aria-hidden="true" />}
+            </button>
+            <MusicPlayer />
           </div>
         </header>
 
@@ -233,13 +244,13 @@ export default function App() {
           </div>
         )}
 
-        <ErrorBoundary key={tab}>
-          <main key={tab} className={tab === 'home' ? 'tab-enter home-main' : 'tab-enter'}>
+        <ErrorBoundary key={tab === 'summons' || tab === 'collection' ? 'cards' : tab}>
+          <main key={tab === 'summons' || tab === 'collection' ? 'cards' : tab} className={tab === 'home' ? 'tab-enter home-main' : 'tab-enter'}>
             {tab === 'home' && <Home />}
-            {tab === 'checklist' && <Checklist />}
-            {tab === 'analytics' && <Analytics />}
+            {tab === 'checklist' && <Checklist selectedDate={checklistDate} onDateChange={setChecklistDate} />}
+            {tab === 'analytics' && <Analytics onSelectChecklistDate={(date) => { setChecklistDate(date); setTab('checklist') }} />}
             {tab === 'xp' && <XpTab />}
-            {tab === 'cards' && <CardsTab />}
+            {(tab === 'summons' || tab === 'collection') && <CardsTab page={tab} />}
             {tab === 'habits' && <HabitsTab />}
             {tab === 'categories' && <CategoriesTab />}
             {tab === 'import-export' && <ImportExportTab />}
@@ -247,6 +258,47 @@ export default function App() {
           </main>
         </ErrorBoundary>
       </div>
+
+      <div className="footer-reveal-zone" aria-hidden="true" />
+      <footer className="game-footer">
+        <nav className="game-footer-nav" aria-label="Duel locations">
+          {playTabs.map((t) => (
+            <button
+              key={t}
+              className={`game-footer-button${tab === t ? ' active' : ''}`}
+              onClick={() => setTab(t)}
+              aria-label={NAV_ITEMS[t].label}
+              aria-current={tab === t ? 'page' : undefined}
+              data-tooltip={NAV_ITEMS[t].label}
+            >
+              <Icon name={NAV_ITEMS[t].icon} size={21} />
+              <span className="footer-tooltip" role="tooltip">{NAV_ITEMS[t].label}</span>
+            </button>
+          ))}
+          <div className="terminal-menu footer-terminal" ref={terminalRef}>
+            <button
+              className={`game-footer-button terminal-trigger${terminalTabs.includes(tab) ? ' active' : ''}${terminalOpen ? ' open' : ''}`}
+              aria-controls="duel-terminal-menu"
+              aria-expanded={terminalOpen}
+              aria-label={terminalTabs.includes(tab) ? `${NAV_ITEMS[tab].label}, Duel Terminal` : 'Duel Terminal'}
+              data-tooltip={terminalTabs.includes(tab) ? NAV_ITEMS[tab].label : 'Duel Terminal'}
+              onClick={() => setTerminalOpen((open) => !open)}
+            >
+              <Icon name="settings" size={21} />
+              <span className="footer-tooltip" role="tooltip">{terminalTabs.includes(tab) ? NAV_ITEMS[tab].label : 'Duel Terminal'}</span>
+            </button>
+            {terminalOpen && <div id="duel-terminal-menu" className="terminal-popover" role="region" aria-label="Duel terminal">
+              <span className="terminal-heading">Duel terminal</span>
+              {terminalTabs.map((t) => <button key={t} className={tab === t ? 'active' : ''} onClick={() => { setTab(t); setTerminalOpen(false) }}>
+                <Icon name={NAV_ITEMS[t].icon} size={16} /><span>{NAV_ITEMS[t].label}</span><small>{t === 'habits' ? 'Shape your lineup' : t === 'categories' ? 'Tune your attributes' : t === 'analytics' ? 'Review your record' : t === 'xp' ? 'Duelist levels' : t === 'settings' ? 'System controls' : 'Save data'}</small>
+              </button>)}
+              <button className="terminal-app-gate" onClick={() => { navigate({ area: 'hub' }); setTerminalOpen(false) }}>
+                <Icon name="arrow-up-right" size={16} /><span>App gate</span><small>Switch to Grocery</small>
+              </button>
+            </div>}
+          </div>
+        </nav>
+      </footer>
 
       {toast && (
         <div className="toast" role="status" onClick={() => setToast(null)}>{toast}</div>
@@ -267,8 +319,8 @@ export default function App() {
             <p className="small muted">Duel Points and rewards are earned in-game only; there are no real-money purchases. Your collection, reward progress, and guarantee counters stay in this browser.</p>
             <p className="banner">
               Heads up: Deebadoo stores your data <b>only in this browser, on this device</b>. Clearing browser
-              data destroys it, and it does not sync between devices. Export a JSON backup from the header or the
-              Import / Export tab whenever it matters.
+              data destroys it, and it does not sync between devices. Export a JSON backup from Save Archive
+              whenever it matters.
             </p>
             <button className="btn" onClick={() => updateSettings({ onboardingCompleted: true })}>Got it — start collecting</button>
           </div>

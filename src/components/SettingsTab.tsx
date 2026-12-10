@@ -31,6 +31,17 @@ export default function SettingsTab({ goImportExport }: { goImportExport: () => 
           <span>
             <input
               type="checkbox"
+              checked={data.settings.instantOpen ?? false}
+              onChange={(e) => updateSettings({ instantOpen: e.target.checked })}
+            />{' '}
+            Instant-open summons
+          </span>
+        </label>
+        <p className="muted small">Skip the summon ceremony and go straight to the recorded results. Results are saved before the reveal begins.</p>
+        <label className="field">
+          <span>
+            <input
+              type="checkbox"
               checked={data.settings.reduceMotion}
               onChange={(e) => updateSettings({ reduceMotion: e.target.checked })}
             />{' '}

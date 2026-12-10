@@ -5,7 +5,7 @@ export default function AppHub({ onNavigate }: { onNavigate: (route: AppRoute) =
   return (
     <main className="app-hub">
       <header className="hub-header">
-        <p className="eyebrow">YOUR SPACE</p>
+        <p className="eyebrow">Your space</p>
         <h1>Deebadoo</h1>
         <p>Choose an app to continue. Each area keeps its own tools and local data.</p>
       </header>

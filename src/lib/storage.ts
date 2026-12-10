@@ -36,6 +36,7 @@ export function defaultData(): AppData {
       homeTimezone: timezone,
       onboardingCompleted: false,
       reduceMotion: false,
+      instantOpen: false,
     },
   }
 }

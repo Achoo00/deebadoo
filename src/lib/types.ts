@@ -59,6 +59,7 @@ export interface Settings {
   homeTimezone: string // IANA name
   onboardingCompleted: boolean
   reduceMotion: boolean
+  instantOpen?: boolean
   lastExportFilename?: string
 }
 

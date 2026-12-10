@@ -1,5 +1,5 @@
 export const DEEBADOO_TABS = [
-  'home', 'checklist', 'analytics', 'xp', 'cards', 'habits', 'categories', 'import-export', 'settings',
+  'home', 'checklist', 'analytics', 'xp', 'summons', 'collection', 'habits', 'categories', 'import-export', 'settings',
 ] as const
 export type DeebadooTab = (typeof DEEBADOO_TABS)[number]
 
@@ -16,6 +16,7 @@ export type AppRoute =
 export function parseAppRoute(hash: string): AppRoute {
   const path = hash.replace(/^#/, '').replace(/^\/+|\/+$/g, '')
   if (!path || path === 'apps') return { area: 'hub' }
+  if (path === 'cards') return { area: 'deebadoo', tab: 'summons' }
   if (DEEBADOO_TABS.includes(path as DeebadooTab)) return { area: 'deebadoo', tab: path as DeebadooTab }
   if (path === 'grocery') return { area: 'grocery', page: 'inventory' }
   if (path.startsWith('grocery/')) {

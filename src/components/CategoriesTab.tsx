@@ -78,11 +78,11 @@ export default function CategoriesTab() {
 
   return (
     <div>
-      <section className="panel">
-        <h2>Categories</h2>
+      <section className="panel category-register">
+        <div className="section-title"><div><p className="eyebrow">Organization</p><h2>Categories</h2></div><span>{data.categories.length} entries</span></div>
         {error && <p className="error">{error}</p>}
         <div className="table-scroll">
-          <table className="data">
+          <table className="data category-table">
             <thead><tr><th></th><th>Name</th><th>Color</th><th>Description</th><th>Habits</th><th></th></tr></thead>
             <tbody>
               {data.categories.map((c) => {
@@ -134,8 +134,8 @@ export default function CategoriesTab() {
         </div>
       </section>
 
-      <section className="panel">
-        <h2>Tags</h2>
+      <section className="panel tag-register">
+        <div className="section-title"><div><p className="eyebrow">Quick labels</p><h2>Tags</h2></div><span>{data.tags.length} entries</span></div>
         {data.tags.length === 0 && <p className="muted">No tags yet.</p>}
         <div className="checkrow" style={{ marginBottom: 14 }}>
           {data.tags.map((t) => {
@@ -159,7 +159,7 @@ export default function CategoriesTab() {
           <input placeholder="New tag name" value={tagName} onChange={(e) => setTagName(e.target.value)}
             style={{ background: 'rgba(0,0,0,0.35)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 10, padding: '9px 11px' }} />
           <label>Color <input type="color" value={tagColor} onChange={(e) => setTagColor(e.target.value)} /></label>
-          <button className="btn" onClick={createTag}>Add tag</button>
+          <button className="btn secondary" onClick={createTag}>Add tag</button>
         </div>
       </section>
     </div>

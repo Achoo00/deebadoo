@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useStore } from '../lib/store'
 import {
@@ -53,7 +53,7 @@ function cardLabel(card: CollectibleCard): string {
   return `${card.name} — ${card.rarity}`
 }
 
-export default function CardsTab() {
+export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
   const data = useStore((state) => state.data)
   const openPack = useStore((state) => state.openPack)
   const openTenPack = useStore((state) => state.openTenPack)
@@ -71,6 +71,10 @@ export default function CardsTab() {
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null)
   const [cardIsZoomed, setCardIsZoomed] = useState(false)
   const [collectionSearch, setCollectionSearch] = useState('')
+  const [collectionRarity, setCollectionRarity] = useState('all')
+  const [collectionAttribute, setCollectionAttribute] = useState('all')
+  const [collectionOwnership, setCollectionOwnership] = useState<'all' | 'owned' | 'missing'>('all')
+  const [collectionSort, setCollectionSort] = useState<'name' | 'rarity' | 'attribute'>('name')
   const [collectionPage, setCollectionPage] = useState(0)
   const [historyPage, setHistoryPage] = useState(0)
   const [craftRarity, setCraftRarity] = useState<(typeof RARITY_BANDS)[number]>('Common')
@@ -78,11 +82,8 @@ export default function CardsTab() {
   const [systemReducedMotion, setSystemReducedMotion] = useState(false)
   const openPackButtonRef = useRef<HTMLButtonElement>(null)
   const revealDialogRef = useRef<HTMLElement>(null)
-  const cardDetailDialogRef = useRef<HTMLElement>(null)
-  const cardDetailTriggerRef = useRef<HTMLButtonElement | null>(null)
   const revealedHeadingRef = useRef<HTMLHeadingElement>(null)
   const hadActiveReveal = useRef(false)
-  const hadSelectedCard = useRef(false)
   const balance = walletBalance(data.cardGame.transactions)
   const today = todayKey(data.settings.homeTimezone)
   const battlePass = currentBattlePass(data.cardGame, today)
@@ -90,6 +91,7 @@ export default function CardsTab() {
   const nextTier = nextBattlePassTier(battlePass)
   const battlePassDaysRemaining = seasonDaysRemaining(today)
   const reducedMotion = data.settings.reduceMotion || systemReducedMotion
+  const instantOpen = data.settings.instantOpen ?? false
   const hasStarterSample = SAMPLE_CARDS.every((card) => data.cardGame.starterCardIds.includes(card.id))
   const counts = useMemo(
     () => collectionCounts(
@@ -110,6 +112,10 @@ export default function CardsTab() {
   const guaranteesNextPack = missedSecretRare >= SECRET_RARE_PITY_PACKS - 1
   const hasSecretRareAvailable = hasSecretRare(catalog)
   const hasSuperRareAvailable = hasSuperRarePlus(catalog)
+  const featuredRareCards = useMemo(
+    () => [...catalog].sort((a, b) => rarityRank(b.rarity) - rarityRank(a.rarity) || a.name.localeCompare(b.name)).slice(0, 5),
+    [catalog],
+  )
   const canOpenTenPack = balance >= TEN_PACK_COST
     && catalog.length >= PACK_SIZE
     && hasSecretRareAvailable
@@ -172,13 +178,25 @@ export default function CardsTab() {
       .sort((a, b) => a.card.name.localeCompare(b.card.name)),
     [catalogById, counts],
   )
+  const archiveCards = useMemo(
+    () => [...catalogById.values()].map((card) => ({ card, id: card.id, count: counts[card.id] ?? 0 })),
+    [catalogById, counts],
+  )
   const filteredOwned = useMemo(() => {
     const query = collectionSearch.trim().toLowerCase()
-    if (!query) return owned
-    return owned.filter(({ card }) =>
-      `${card.name} ${card.setCode} ${card.rarity}`.toLowerCase().includes(query),
-    )
-  }, [collectionSearch, owned])
+    const rarityOrder = ['secret rare', 'ultra rare', 'super rare', 'rare', 'common']
+    return archiveCards.filter(({ card, count }) => {
+      const matchesQuery = !query || `${card.name} ${card.setCode} ${card.rarity} ${card.attribute ?? ''}`.toLowerCase().includes(query)
+      const matchesRarity = collectionRarity === 'all' || card.rarity.toLowerCase() === collectionRarity.toLowerCase()
+      const matchesAttribute = collectionAttribute === 'all' || (card.attribute ?? 'Unknown') === collectionAttribute
+      const matchesOwnership = collectionOwnership === 'all' || (collectionOwnership === 'owned' ? count > 0 : count === 0)
+      return matchesQuery && matchesRarity && matchesAttribute && matchesOwnership
+    }).sort((a, b) => {
+      if (collectionSort === 'rarity') return rarityOrder.indexOf(a.card.rarity.toLowerCase()) - rarityOrder.indexOf(b.card.rarity.toLowerCase()) || a.card.name.localeCompare(b.card.name)
+      if (collectionSort === 'attribute') return (a.card.attribute ?? '').localeCompare(b.card.attribute ?? '') || a.card.name.localeCompare(b.card.name)
+      return a.card.name.localeCompare(b.card.name)
+    })
+  }, [archiveCards, collectionSearch, collectionRarity, collectionAttribute, collectionOwnership, collectionSort])
   const collectionPageCount = Math.ceil(filteredOwned.length / COLLECTION_PAGE_SIZE)
   const visibleCollectionPage = Math.min(collectionPage, Math.max(0, collectionPageCount - 1))
   const visibleOwned = filteredOwned.slice(
@@ -203,10 +221,14 @@ export default function CardsTab() {
   const currentCard = activeReveal?.progress.phase === 'cards'
     ? activeCards[activeReveal.progress.revealedCount - 1]
     : undefined
+  const telegraphCard = activeCards.reduce<CollectibleCard | undefined>((best, card) =>
+    !best || rarityRank(card.rarity) > rarityRank(best.rarity) ? card : best, undefined)
   const selectedCardIndex = selectedCardId
-    ? owned.findIndex(({ card }) => card.id === selectedCardId)
+    ? filteredOwned.findIndex(({ card }) => card.id === selectedCardId)
     : -1
-  const selectedCardEntry = selectedCardIndex >= 0 ? owned[selectedCardIndex] : undefined
+  const selectedCardEntry = selectedCardId
+    ? archiveCards.find(({ card }) => card.id === selectedCardId)
+    : undefined
   const selectedCard = selectedCardEntry?.card
   const revealedPacks = data.cardGame.openedPacks.filter((pack) => revealedPackIds.includes(pack.id))
   const revealedCards = revealedPacks.flatMap((pack) => pack.cardIds
@@ -221,17 +243,8 @@ export default function CardsTab() {
       hadActiveReveal.current = false
       const focusTarget = revealedHeadingRef.current ?? openPackButtonRef.current
       focusTarget?.focus()
-    } else if (selectedCard) {
-      if (!hadSelectedCard.current) {
-        hadSelectedCard.current = true
-        cardDetailDialogRef.current?.focus()
-      }
-    } else if (hadSelectedCard.current) {
-      hadSelectedCard.current = false
-      cardDetailTriggerRef.current?.focus()
-      cardDetailTriggerRef.current = null
     }
-  }, [activeReveal !== null, selectedCardId !== null])
+  }, [activeReveal !== null])
 
   useEffect(() => setCardIsZoomed(false), [selectedCardId])
 
@@ -254,13 +267,13 @@ export default function CardsTab() {
       if (!activeReveal && selectedCard && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
         event.preventDefault()
         const nextIndex = selectedCardIndex + (event.key === 'ArrowRight' ? 1 : -1)
-        if (nextIndex >= 0 && nextIndex < owned.length) {
-          setSelectedCardId(owned[nextIndex].card.id)
+        if (nextIndex >= 0 && nextIndex < filteredOwned.length) {
+          setSelectedCardId(filteredOwned[nextIndex].card.id)
         }
         return
       }
-      if (event.key === 'Tab') {
-        const dialog = activeReveal ? revealDialogRef.current : cardDetailDialogRef.current
+      if (event.key === 'Tab' && activeReveal) {
+        const dialog = revealDialogRef.current
         const focusable = dialog?.querySelectorAll<HTMLElement>(
           'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
         )
@@ -278,11 +291,10 @@ export default function CardsTab() {
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [activeReveal, selectedCard, selectedCardIndex, owned])
+  }, [activeReveal, selectedCard, selectedCardIndex, filteredOwned])
 
   useEffect(() => {
-    const modalActive = activeReveal !== null || selectedCard !== undefined
-    if (!modalActive) return
+    if (!activeReveal) return
     const bodyOverflow = document.body.style.overflow
     const rootOverflow = document.documentElement.style.overflow
     const appRoot = document.querySelector('.app')
@@ -295,7 +307,7 @@ export default function CardsTab() {
       document.documentElement.style.overflow = rootOverflow
       if (!appWasInert) appRoot?.removeAttribute('inert')
     }
-  }, [activeReveal !== null || selectedCard !== undefined])
+  }, [activeReveal !== null])
 
   async function loadLobCatalog() {
     setLoading(true)
@@ -329,7 +341,7 @@ export default function CardsTab() {
       const latest = useStore.getState().data.cardGame.openedPacks.at(-1)
       if (!latest) throw new Error('The pack opened, but its pulls could not be displayed.')
       setRevealedPackIds([latest.id])
-      setActiveReveal({ packIds: [latest.id], progress: startReveal(reducedMotion, latest.cardIds.length) })
+      setActiveReveal({ packIds: [latest.id], progress: startReveal(reducedMotion || instantOpen, latest.cardIds.length) })
       setHistoryPage(0)
       setError(null)
     } catch (cause) {
@@ -346,7 +358,7 @@ export default function CardsTab() {
         throw new Error('The ten-pack summon opened, but its pulls could not be displayed.')
       }
       setRevealedPackIds(packIds)
-      setActiveReveal({ packIds, progress: startReveal(reducedMotion, cardCount) })
+      setActiveReveal({ packIds, progress: startReveal(reducedMotion || instantOpen, cardCount) })
       setHistoryPage(0)
       setError(null)
     } catch (cause) {
@@ -372,298 +384,57 @@ export default function CardsTab() {
 
   return (
     <div className="cards-page">
-      <section className="panel cards-hero">
+      {page === 'summons' && <section className="panel cards-hero">
         <div>
-          <p className="eyebrow">SUMMONS · COLLECTION · PROGRESSION</p>
-          <h2>Summons & collection</h2>
-          <p className="muted">Build your binder with free Duel Points earned from habit check-ins.</p>
+          <p className="eyebrow">{page === 'summons' ? 'Card acquisition' : 'Your collection'}</p>
+          <h2>{page === 'summons' ? 'Summons' : 'Collection'}</h2>
+          <p className="muted">
+            {page === 'summons'
+              ? 'Open packs and earn cards with Duel Points from habit check-ins.'
+              : 'Browse every card in the catalog, track your progress, and inspect card details.'}
+          </p>
         </div>
         <div className="card-wallet" aria-label={`${balance} Duel Points`}>
-          <span className="card-wallet-label"><i aria-hidden="true">◆</i> YOUR DUEL POINTS</span>
+            <span className="card-wallet-label"><i aria-hidden="true">◆</i> Duel points</span>
           <strong>{balance.toLocaleString()}</strong>
           <small>Earned in-app · {COMPLETION_REWARD} DP per new check-in</small>
         </div>
-      </section>
+      </section>}
 
-      <section className="panel battle-pass" aria-labelledby="battle-pass-title">
-        <div className="battle-pass-heading">
-          <div>
-            <p className="eyebrow">MONTHLY TRACK · FREE</p>
-            <h2 id="battle-pass-title">{battlePassName(battlePass.seasonId)} Battle Pass</h2>
-          </div>
-          <div className="battle-pass-countdown">
-            <strong>{battlePassDaysRemaining}</strong>
-            <span>{battlePassDaysRemaining === 1 ? 'day left' : 'days left'}</span>
-          </div>
-        </div>
-        <div className="battle-pass-summary">
-          <div>
-            <span>SEASON XP</span>
-            <strong>{battlePass.xp} XP</strong>
-          </div>
-          <div>
-            <span>TIER</span>
-            <strong>{battlePassReached} / 30</strong>
-          </div>
-          <div>
-            <span>NEXT REWARD</span>
-            <strong>{nextTier ? rewardLabel(nextTier.reward) : 'All tiers complete'}</strong>
-          </div>
-        </div>
-        {nextTier && (
-          <div
-            className="battle-pass-progress"
-            role="progressbar"
-            aria-label="Battle Pass tier progress"
-            aria-valuemin={0}
-            aria-valuemax={nextTier.xpRequired}
-            aria-valuenow={Math.min(battlePass.xp, nextTier.xpRequired)}
-          >
-            <span style={{ width: `${Math.min(100, battlePass.xp / nextTier.xpRequired * 100)}%` }} />
-          </div>
-        )}
-        <div className="battle-pass-track" aria-label="Thirty Battle Pass tiers">
-          {battlePassTiers().map((tier) => {
-            const reached = battlePass.xp >= tier.xpRequired
-            const claimed = battlePass.claimedTiers.includes(tier.tier)
-            return (
-              <article className={`battle-pass-tier${reached ? ' reached' : ''}${claimed ? ' claimed' : ''}`} key={tier.tier}>
-                <span className="battle-pass-tier-number">T{tier.tier}</span>
-                <strong>{rewardLabel(tier.reward)}</strong>
-                <small>{tier.xpRequired} XP</small>
-                {claimed ? (
-                  <button className="battle-pass-claim" disabled>Claimed</button>
-                ) : reached ? (
-                  <button
-                    className="battle-pass-claim"
-                    onClick={() => {
-                      try {
-                        claimBattlePassTier(tier.tier)
-                        setError(null)
-                      } catch (cause) {
-                        setError(cause instanceof Error ? cause.message : 'Could not claim this reward.')
-                      }
-                    }}
-                  >
-                    Claim
-                  </button>
-                ) : (
-                  <span className="battle-pass-locked">{tier.xpRequired - battlePass.xp} XP to go</span>
-                )}
-              </article>
-            )
-          })}
-        </div>
-      </section>
-
-      <section className="panel achievements-panel" aria-labelledby="achievements-title">
-        <div className="row cards-heading">
-          <div>
-            <p className="eyebrow">ONE-TIME REWARDS</p>
-            <h2 id="achievements-title">Achievements</h2>
-            <p className="muted small">Earn milestones through habits, login streaks, and collection progress.</p>
-          </div>
-        </div>
-        <div className="achievement-grid">
-          {achievements.map(({ achievement, progress, claimed, eligible }) => (
-            <article className={`achievement-card${eligible ? ' reached' : ''}${claimed ? ' claimed' : ''}`} key={achievement.id}>
-              <div className="achievement-card-heading">
-                <strong>{achievement.title}</strong>
-                <span>{claimed ? 'Claimed' : `${achievement.reward} DP`}</span>
-              </div>
-              <p>{achievement.description}</p>
-              <div className="progress" role="progressbar" aria-label={`${achievement.title} progress`} aria-valuemin={0} aria-valuemax={achievement.target} aria-valuenow={progress}>
-                <span style={{ width: `${Math.min(100, progress / achievement.target * 100)}%` }} />
-              </div>
-              <div className="achievement-card-footer">
-                <small>{progress} / {achievement.target}</small>
-                {eligible && !claimed ? (
-                  <button className="btn secondary" onClick={() => {
-                    try {
-                      claimAchievement(achievement.id, [...SAMPLE_CARDS, SEASON_CARD, ...catalog])
-                      setError(null)
-                    } catch (cause) {
-                      setError(cause instanceof Error ? cause.message : 'Could not claim this achievement.')
-                    }
-                  }}>Claim {achievement.reward} DP</button>
-                ) : claimed ? <small>Reward claimed</small> : <small>In progress</small>}
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="panel daily-login-panel" aria-labelledby="daily-login-title">
-        <div className="daily-login-heading">
-          <div>
-            <p className="eyebrow">DAILY LOGIN · STREAK REWARD</p>
-            <h2 id="daily-login-title">
-              {loginStatus.claimed ? `${loginStatus.streak}-day streak claimed` : `${loginStatus.nextStreak}-day streak ready`}
-            </h2>
-          </div>
-          <button
-            className="btn"
-            onClick={() => claimDailyLoginReward(today)}
-            disabled={loginStatus.claimed}
-          >
-            {loginStatus.claimed ? 'Claimed today' : `Claim ${loginStatus.reward} DP`}
-          </button>
-        </div>
-        <div className="daily-login-track" aria-label="Seven reward streak">
-          {DAILY_LOGIN_REWARD_DAYS.map((reward, index) => {
-            const day = index + 1
-            const reached = loginStatus.claimed
-              ? day <= loginStatus.streak
-              : day <= loginStatus.nextStreak
-            return (
-              <div className={reached ? 'reached' : ''} key={`${day}-${reward}`}>
-                <span>DAY {day}</span>
-                <strong>{reward} DP</strong>
-              </div>
-            )
-          })}
-        </div>
-      </section>
-
-      <section className="panel finite-collection" aria-labelledby="finite-collection-title">
-        <div className="finite-collection-heading">
-          <div>
-            <p className="eyebrow">FINITE SET · LEGEND OF BLUE EYES</p>
-            <h2 id="finite-collection-title">30-card collection</h2>
-          </div>
-          <div className="finite-collection-score">
-            <strong>{finiteCollection.ownedCount} / {FINITE_COLLECTION_SIZE}</strong>
-            <span>{finiteCollection.complete ? 'Complete' : `${finiteCollection.completionPercent}% complete`}</span>
-          </div>
-        </div>
-        {catalogSource !== 'ygoprodeck' ? (
-          <p className="banner">Load the LOB set to activate the 30-card real-printing completion track. Demo cards do not count.</p>
-        ) : finiteCollection.entries.length === 0 ? (
-          <p className="banner" role="alert">The loaded catalog has fewer usable printings for this 30-card set.</p>
-        ) : (
-          <>
-            <div
-              className="finite-collection-progress"
-              role="progressbar"
-              aria-label="30-card collection completion"
-              aria-valuemin={0}
-              aria-valuemax={FINITE_COLLECTION_SIZE}
-              aria-valuenow={finiteCollection.ownedCount}
-            >
-              <span style={{ width: `${finiteCollection.ownedCount / FINITE_COLLECTION_SIZE * 100}%` }} />
-            </div>
-            {Object.entries(finiteCollection.rarityCounts).map(([rarity, counts]) => (
-              <div className="finite-rarity-summary" key={rarity}>
-                <strong>{rarity}</strong>
-                <span>{counts.owned} / {counts.total} owned</span>
-              </div>
-            ))}
-            <div className="finite-collection-grid">
-              {finiteCollection.entries.map((entry) => (
-                entry.owned ? (
-                  <button
-                    className="finite-collection-card owned"
-                    key={entry.card.id}
-                    onClick={() => {
-                      cardDetailTriggerRef.current = null
-                      setSelectedCardId(entry.card.id)
-                    }}
-                  >
-                    {entry.card.imageUrl || entry.card.artworkUrl
-                      ? <img src={entry.card.imageUrl ?? entry.card.artworkUrl} alt="" />
-                      : <div className="finite-card-placeholder">✦</div>}
-                    <strong>{entry.card.name}</strong>
-                    <span>{entry.card.setCode} · {entry.ownedCopies} {entry.ownedCopies === 1 ? 'copy' : 'copies'}</span>
-                  </button>
-                ) : (
-                  <article className="finite-collection-card missing" key={entry.card.id} aria-label={`Missing ${entry.card.name}, ${entry.card.rarity}`}>
-                    <div className="finite-card-silhouette" aria-hidden="true">✦</div>
-                    <strong>{entry.card.name}</strong>
-                    <span>{entry.card.setCode} · Missing</span>
-                  </article>
-                )
-              ))}
-            </div>
-          </>
-        )}
-      </section>
-
-      <section className="panel crafting-panel" aria-labelledby="crafting-title">
-        <div className="row cards-heading">
-          <div>
-            <p className="eyebrow">DUPLICATE CONVERSION</p>
-            <h2 id="crafting-title">Crafting</h2>
-            <p className="muted small">Keep one copy of each printing. Extra copies become shards for that rarity.</p>
-          </div>
-        </div>
-        <div className="shard-balance-grid" aria-label="Rarity shard balances">
-          {RARITY_BANDS.map((rarity) => (
-            <div key={rarity}><span>{rarity}</span><strong>{shardBalances[rarity]}</strong><small>shards</small></div>
-          ))}
-        </div>
-        {catalogSource === 'demo' && <p className="banner">Crafting uses the currently loaded catalog. Load LOB to craft real printings.</p>}
-        <div className="crafting-controls">
-          <label>Rarity
-            <select value={craftRarity} onChange={(event) => setCraftRarity(event.target.value as typeof craftRarity)}>
-              {RARITY_BANDS.map((rarity) => <option key={rarity} value={rarity}>{rarity}</option>)}
-            </select>
-          </label>
-          <label>Card
-            <select value={selectedCraftCardId} onChange={(event) => setCraftCardId(event.target.value)} disabled={!craftableCards.length}>
-              {craftableCards.map((card) => <option value={card.id} key={card.id}>{card.name} · {card.setCode}</option>)}
-            </select>
-          </label>
-          <button className="btn" disabled={!selectedCraftCardId || shardBalances[craftRarity] < CRAFTING_COST[craftRarity]} onClick={() => {
-            const card = craftableCards.find((item) => item.id === selectedCraftCardId)
-            if (!card || !window.confirm(`Craft ${card.name} for ${CRAFTING_COST[craftRarity]} ${craftRarity} shards?`)) return
-            try {
-              craftCard(card.id, catalog)
-              setError(null)
-            } catch (cause) {
-              setError(cause instanceof Error ? cause.message : 'Could not craft this card.')
-            }
-          }}>Craft · {CRAFTING_COST[craftRarity]} shards</button>
-        </div>
-        <div className="dismantle-list">
-          <h3>Extra copies</h3>
-          {dismantleCandidates.length === 0 ? <p className="muted small">No extra copies in the loaded catalog.</p> : dismantleCandidates.map(({ card, copies }) => {
-            let rarity: (typeof RARITY_BANDS)[number]
-            try { rarity = rarityBand(card.rarity) } catch { return null }
-            return <div className="dismantle-row" key={card.id}>
-              <span><strong>{card.name}</strong><small>{rarity} · {copies - 1} extra {copies === 2 ? 'copy' : 'copies'}</small></span>
-              <button className="btn secondary" onClick={() => {
-                if (!window.confirm(`Dismantle one extra ${card.name}? You will keep one copy and gain 1 ${rarity} shard.`)) return
-                try {
-                  dismantleCard(card.id, catalog)
-                  setError(null)
-                } catch (cause) {
-                  setError(cause instanceof Error ? cause.message : 'Could not dismantle this card.')
-                }
-              }}>Dismantle · +1 shard</button>
-            </div>
-          })}
-        </div>
-        {(data.cardGame.craftingTransactions ?? []).length > 0 && (
-          <details className="crafting-history">
-            <summary>Crafting history · {data.cardGame.craftingTransactions.length} actions</summary>
-            <ol>
-              {[...data.cardGame.craftingTransactions].reverse().slice(0, 20).map((transaction) => {
-                const card = catalogById.get(transaction.cardId)
-                return <li key={transaction.id}>{transaction.kind === 'craft' ? 'Crafted' : 'Dismantled'} {card?.name ?? transaction.cardId} · {transaction.kind === 'craft' ? 'spent' : 'earned'} {transaction.shardAmount} {transaction.rarity} shards</li>
-              })}
-            </ol>
-          </details>
-        )}
-      </section>
-
+      {page === 'summons' && <>
       <section className="panel summon-banner" aria-labelledby="active-banner-title">
         <div className="summon-banner-top">
           <div>
-            <p className="eyebrow">ACTIVE BANNER · FIVE-CARD SUMMON</p>
+            <p className="eyebrow">Current banner / five-card pack</p>
             <h2 id="active-banner-title">{bannerName}</h2>
-            <p className="muted small">
-              {PACK_SIZE} distinct printings per pack · duplicates across packs add to your collection.
-            </p>
+          </div>
+        </div>
+
+        <div className="summon-banner-layout">
+          <div className="summon-banner-content">
+            <section className="summon-featured" aria-labelledby="featured-rarity-title">
+              <h3 id="featured-rarity-title">Rarest cards in this set</h3>
+              <div className="summon-featured-grid">
+                {featuredRareCards.map((card) => <CardTile card={card} key={card.id} className="featured-rarity-card" />)}
+              </div>
+            </section>
+          <div className="pity-summary">
+            <div className="row pity-label">
+              <strong>Secret Rare guarantee</strong>
+              <span>{missedSecretRare}/{SECRET_RARE_PITY_PACKS} packs</span>
+            </div>
+            <div
+              className="pity-progress"
+              role="progressbar"
+              aria-label="Packs without a Secret Rare toward guarantee"
+              aria-valuenow={missedSecretRare}
+              aria-valuemin={0}
+              aria-valuemax={SECRET_RARE_PITY_PACKS}
+            >
+              <span style={{ width: `${(missedSecretRare / SECRET_RARE_PITY_PACKS) * 100}%` }} />
+            </div>
+            <p className="small muted">{guaranteesNextPack && hasSecretRareAvailable ? 'Next pack guaranteed.' : `Guarantee within ${SECRET_RARE_PITY_PACKS} packs.`}</p>
+          </div>
           </div>
           <div className="summon-actions">
             <button
@@ -681,40 +452,7 @@ export default function CardsTab() {
               aria-label={`Summon ten five-card packs for ${TEN_PACK_COST} Duel Points`}
             >
               {balance < TEN_PACK_COST ? `10 packs · Need ${TEN_PACK_COST} DP` : `10 packs · ${TEN_PACK_COST} DP`}
-              <small>50 cards · SR+ guaranteed</small>
             </button>
-          </div>
-        </div>
-
-        <div className="summon-status">
-          <div className="pity-summary">
-            <div className="row pity-label">
-              <strong>Secret Rare guarantee</strong>
-              <span>{missedSecretRare}/{SECRET_RARE_PITY_PACKS} packs</span>
-            </div>
-            <div
-              className="pity-progress"
-              role="progressbar"
-              aria-label="Packs without a Secret Rare toward guarantee"
-              aria-valuenow={missedSecretRare}
-              aria-valuemin={0}
-              aria-valuemax={SECRET_RARE_PITY_PACKS}
-            >
-              <span style={{ width: `${(missedSecretRare / SECRET_RARE_PITY_PACKS) * 100}%` }} />
-            </div>
-            <p className="small muted">
-              {guaranteesNextPack
-                ? hasSecretRareAvailable
-                  ? 'Your next pack is guaranteed to contain a Secret Rare.'
-                  : 'This catalog has no Secret Rare available; load a banner catalog with one to use your guarantee.'
-                : `At least one Secret Rare is guaranteed within ${SECRET_RARE_PITY_PACKS} packs. Any Secret Rare resets this counter.`}
-            </p>
-          </div>
-          <div className="summon-economy">
-            <span>PACK COST <strong>{PACK_COST} DP</strong></span>
-            <span>10-PACK BUNDLE <strong>{TEN_PACK_COST} DP · SAVE {PACK_COST * TEN_PACK_COUNT - TEN_PACK_COST}</strong></span>
-            <span>HABIT REWARD <strong>{COMPLETION_REWARD} DP</strong></span>
-            <span>REAL-MONEY PURCHASES <strong>NONE</strong></span>
           </div>
         </div>
         {catalog.length >= PACK_SIZE && (!hasSecretRareAvailable || !hasSuperRareAvailable) && (
@@ -730,12 +468,11 @@ export default function CardsTab() {
           </div>
           <div className="rarity-odds" aria-label="Per-card base rarity weights">
             {RARITY_WEIGHTS.map(({ rarity, weight }) => (
-              <span key={rarity}>{rarity.toUpperCase()} <b>{weight}%</b></span>
+              <span key={rarity}>{rarity} <b>{weight}%</b></span>
             ))}
           </div>
         </div>
       </section>
-
       <section className="panel">
         <div className="row cards-heading">
           <div>
@@ -760,12 +497,14 @@ export default function CardsTab() {
         )}
         {error && <p className="banner" role="alert">{error}</p>}
       </section>
+      </>}
 
+      {page === 'summons' && <>
       {revealedPacks.length > 0 && !activeReveal && (
         <section className="panel" aria-live="polite">
           <div className="row cards-heading">
             <div>
-              <p className="eyebrow">SUMMON HISTORY</p>
+              <p className="eyebrow">Summon history</p>
               <h2 ref={revealedHeadingRef} tabIndex={-1}>Previously revealed pulls</h2>
             </div>
             <button className="btn secondary" onClick={() => setRevealedPackIds([])}>Dismiss</button>
@@ -780,7 +519,7 @@ export default function CardsTab() {
         <div className="pack-reveal-backdrop">
           <section
             ref={revealDialogRef}
-            className={`pack-reveal-dialog phase-${activeReveal.progress.phase}${currentCard ? ` ${rarityClass(currentCard.rarity)}` : ''}`}
+            className={`pack-reveal-dialog phase-${activeReveal.progress.phase}${currentCard ? ` ${rarityClass(currentCard.rarity)}` : telegraphCard ? ` telegraph-${rarityClass(telegraphCard.rarity)}` : ''}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="pack-reveal-title"
@@ -789,7 +528,7 @@ export default function CardsTab() {
             {activeReveal.progress.phase === 'pack' && (
               <div className="pack-reveal-heading">
                 <div>
-                  <p className="eyebrow">SUMMON SEQUENCE</p>
+                  <p className="eyebrow">Opening a pack</p>
                   <h2 id="pack-reveal-title">{activeReveal.progress.totalCards > PACK_SIZE ? 'Ten-pack summon' : 'A new collection begins'}</h2>
                 </div>
                 <button className="reveal-skip" onClick={skipActiveReveal}>Skip</button>
@@ -804,6 +543,7 @@ export default function CardsTab() {
                   <small>{activeReveal.progress.totalCards} CARDS · {activePacks.length > 1 ? 'SR+ GUARANTEED' : 'ONE PACK'}</small>
                   <span className="sealed-pack-hint">TAP TO REVEAL</span>
                 </button>
+                <p className="summon-telegraph" aria-live="polite">{telegraphCard ? `${telegraphCard.rarity.toUpperCase()} SIGNATURE DETECTED` : 'SUMMON SIGNATURE DETECTED'}</p>
                 <p className="muted">The cards are sealed. Reveal them at your pace, or skip to all results.</p>
                 <button className="btn reveal-action" onClick={advanceActiveReveal}>Reveal first card</button>
               </div>
@@ -853,7 +593,7 @@ export default function CardsTab() {
               <>
                 <div className="pack-reveal-heading">
                   <div>
-                    <p className="eyebrow">PULLS SECURED</p>
+                    <p className="eyebrow">Cards added</p>
                     <h2 id="pack-reveal-title">Your new collection</h2>
                   </div>
                 </div>
@@ -878,21 +618,76 @@ export default function CardsTab() {
         </div>,
         document.body,
       )}
+      </>}
 
-      {selectedCard && selectedCardEntry && createPortal(
-        <div className="card-detail-backdrop">
-          <section
-            ref={cardDetailDialogRef}
-            className="card-detail-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="card-detail-title"
-            aria-describedby="card-detail-description"
-            tabIndex={-1}
-          >
+      {page === 'collection' && <>
+      <section className="panel collection-binder" aria-labelledby="collection-binder-title">
+        <div className="row cards-heading">
+          <div>
+            <h2 id="collection-binder-title">Collection binder</h2>
+            <p className="muted small">{owned.length} of {catalogById.size} unique printings · {Object.values(counts).reduce((sum, count) => sum + count, 0)} cards total</p>
+            {hasStarterSample && (
+              <p className="muted small">Includes a five-card LOB starter sample; it does not affect summon history or Duel Points.</p>
+            )}
+          </div>
+          <div className="binder-set-progress">
+            <strong>{finiteCollection.ownedCount}/{FINITE_COLLECTION_SIZE}</strong>
+            <span>LOB set</span>
+            <div className="finite-collection-progress" role="progressbar" aria-label="30-card collection completion" aria-valuemin={0} aria-valuemax={FINITE_COLLECTION_SIZE} aria-valuenow={finiteCollection.ownedCount}>
+              <span style={{ width: `${finiteCollection.ownedCount / FINITE_COLLECTION_SIZE * 100}%` }} />
+            </div>
+          </div>
+        </div>
+        {catalogById.size > 0 && (
+          <div className="archive-filters" aria-label="Collection filters">
+            <label className="field"><span>SEARCH ARCHIVE</span><input type="search" value={collectionSearch} onChange={(event) => { setCollectionSearch(event.target.value); setCollectionPage(0) }} aria-label="Search cards by name, set code, rarity, or attribute" placeholder="Name, rarity, attribute…" /></label>
+            <label className="field"><span>RARITY</span><select value={collectionRarity} onChange={(event) => { setCollectionRarity(event.target.value); setCollectionPage(0) }}><option value="all">All rarities</option>{[...new Set(archiveCards.map(({ card }) => card.rarity))].sort().map((rarity) => <option key={rarity} value={rarity}>{rarity}</option>)}</select></label>
+            <label className="field"><span>ATTRIBUTE</span><select value={collectionAttribute} onChange={(event) => { setCollectionAttribute(event.target.value); setCollectionPage(0) }}><option value="all">All attributes</option>{[...new Set(archiveCards.map(({ card }) => card.attribute ?? 'Unknown'))].sort().map((attribute) => <option key={attribute} value={attribute}>{attribute}</option>)}</select></label>
+            <label className="field"><span>OWNERSHIP</span><select value={collectionOwnership} onChange={(event) => { setCollectionOwnership(event.target.value as typeof collectionOwnership); setCollectionPage(0) }}><option value="all">Owned + missing</option><option value="owned">Owned</option><option value="missing">Missing</option></select></label>
+            <label className="field"><span>SORT BY</span><select value={collectionSort} onChange={(event) => { setCollectionSort(event.target.value as typeof collectionSort); setCollectionPage(0) }}><option value="name">Name</option><option value="rarity">Rarity</option><option value="attribute">Attribute</option></select></label>
+            <span className="archive-count">{filteredOwned.length === 0 ? 0 : visibleCollectionPage * COLLECTION_PAGE_SIZE + 1}–{Math.min((visibleCollectionPage + 1) * COLLECTION_PAGE_SIZE, filteredOwned.length)} / {filteredOwned.length}</span>
+          </div>
+        )}
+        {catalogById.size === 0 ? (
+          <p className="muted">Your binder is empty. Earn Duel Points from habits to make your first summon.</p>
+        ) : filteredOwned.length === 0 ? (
+          <p className="muted">No cards match that search.</p>
+        ) : (
+          <div className={`collection-layout${selectedCard ? ' has-selection' : ''}`}>
+            <div className="collection-results">
+              <div className="card-grid">
+                {visibleOwned.map(({ card, count }) => (
+                  <CardTile
+                    card={card}
+                    count={count}
+                    key={card.id}
+                    className={count === 0 ? 'unowned-card' : ''}
+                    selected={selectedCardId === card.id}
+                    onClick={() => setSelectedCardId(card.id)}
+                  />
+                ))}
+              </div>
+              {collectionPageCount > 1 && (
+                <div className="row" style={{ justifyContent: 'center', marginTop: 16 }}>
+                  <button
+                    className="btn secondary"
+                    onClick={() => setCollectionPage(Math.max(0, visibleCollectionPage - 1))}
+                    disabled={visibleCollectionPage === 0}
+                  >Previous cards</button>
+                  <span className="muted small">Page {visibleCollectionPage + 1} of {collectionPageCount}</span>
+                  <button
+                    className="btn secondary"
+                    onClick={() => setCollectionPage(Math.min(collectionPageCount - 1, visibleCollectionPage + 1))}
+                    disabled={visibleCollectionPage >= collectionPageCount - 1}
+                  >Next cards</button>
+                </div>
+              )}
+            </div>
+            {selectedCard && selectedCardEntry && (
+              <section className={`collection-detail-panel ${rarityClass(selectedCard.rarity)}`} aria-labelledby="card-detail-title" aria-describedby="card-detail-description" aria-live="polite">
             <header className="card-detail-heading">
               <div>
-                <p className="eyebrow">COLLECTION · {selectedCardIndex + 1} OF {owned.length}</p>
+                <p className="eyebrow">{selectedCardIndex >= 0 ? `Card ${selectedCardIndex + 1} of ${filteredOwned.length}` : 'Collection card'}</p>
                 <span className={`card-detail-rarity ${rarityClass(selectedCard.rarity)}`}>{selectedCard.rarity}</span>
                 <h2 id="card-detail-title">{selectedCard.name}</h2>
               </div>
@@ -932,17 +727,17 @@ export default function CardsTab() {
                   <nav className="card-detail-navigation" aria-label="Collection card navigation">
                     <button
                       className="card-detail-nav-button"
-                      onClick={() => setSelectedCardId(owned[selectedCardIndex - 1].card.id)}
+                      onClick={() => setSelectedCardId(filteredOwned[selectedCardIndex - 1].card.id)}
                       disabled={selectedCardIndex <= 0}
                       aria-label="Previous card"
                     >
                       ‹
                     </button>
-                    <span>{selectedCardIndex + 1} / {owned.length}</span>
+                    <span>{selectedCardIndex >= 0 ? `${selectedCardIndex + 1} / ${filteredOwned.length}` : '—'}</span>
                     <button
                       className="card-detail-nav-button"
-                      onClick={() => setSelectedCardId(owned[selectedCardIndex + 1].card.id)}
-                      disabled={selectedCardIndex >= owned.length - 1}
+                      onClick={() => setSelectedCardId(filteredOwned[selectedCardIndex + 1].card.id)}
+                      disabled={selectedCardIndex < 0 || selectedCardIndex >= filteredOwned.length - 1}
                       aria-label="Next card"
                     >
                       ›
@@ -989,85 +784,17 @@ export default function CardsTab() {
                 )}
               </div>
             </div>
-          </section>
-        </div>,
-        document.body,
-      )}
-
-      <section className="panel">
-        <div className="row cards-heading">
-          <div>
-            <p className="eyebrow">YOUR INVENTORY</p>
-            <h2>Collection binder</h2>
-            <p className="muted small">{owned.length} of {catalogById.size} unique printings · {Object.values(counts).reduce((sum, count) => sum + count, 0)} cards total</p>
-            {hasStarterSample && (
-              <p className="muted small">Includes a five-card LOB starter sample; it does not affect summon history or Duel Points.</p>
+              </section>
             )}
-          </div>
-        </div>
-        {owned.length > 0 && (
-          <div className="row" style={{ justifyContent: 'space-between', marginBottom: 14 }}>
-            <label className="muted small">
-              Search name, set code, or rarity{' '}
-              <input
-                type="search"
-                value={collectionSearch}
-                onChange={(event) => {
-                  setCollectionSearch(event.target.value)
-                  setCollectionPage(0)
-                }}
-                aria-label="Search collection by card name, set code, or rarity"
-                style={{ width: 240, maxWidth: '100%' }}
-              />
-            </label>
-            <span className="muted small">
-              Showing {filteredOwned.length === 0 ? 0 : visibleCollectionPage * COLLECTION_PAGE_SIZE + 1}–{Math.min((visibleCollectionPage + 1) * COLLECTION_PAGE_SIZE, filteredOwned.length)} of {filteredOwned.length}
-            </span>
-          </div>
-        )}
-        {owned.length === 0 ? (
-          <p className="muted">Your binder is empty. Earn Duel Points from habits to make your first summon.</p>
-        ) : filteredOwned.length === 0 ? (
-          <p className="muted">No cards match that search.</p>
-        ) : (
-          <div className="card-grid">
-            {visibleOwned.map(({ card, count }) => (
-              <CardTile
-                card={card}
-                count={count}
-                key={card.id}
-                onClick={(event) => {
-                  cardDetailTriggerRef.current = event.currentTarget
-                  setSelectedCardId(card.id)
-                }}
-              />
-            ))}
-          </div>
-        )}
-        {collectionPageCount > 1 && (
-          <div className="row" style={{ justifyContent: 'center', marginTop: 16 }}>
-            <button
-              className="btn secondary"
-              onClick={() => setCollectionPage(Math.max(0, visibleCollectionPage - 1))}
-              disabled={visibleCollectionPage === 0}
-            >
-              Previous cards
-            </button>
-            <span className="muted small">Page {visibleCollectionPage + 1} of {collectionPageCount}</span>
-            <button
-              className="btn secondary"
-              onClick={() => setCollectionPage(Math.min(collectionPageCount - 1, visibleCollectionPage + 1))}
-              disabled={visibleCollectionPage >= collectionPageCount - 1}
-            >
-              Next cards
-            </button>
           </div>
         )}
         {data.cardGame.openedPacks.some((pack) => pack.cardIds.some((id) => !catalogById.has(id))) && (
           <p className="muted small">Some saved cards belong to a different catalog. Load that catalog to see their details.</p>
         )}
       </section>
+      </>}
 
+      {page === 'summons' && <>
       <section className="panel">
         <h2>Summon history</h2>
         {data.cardGame.openedPacks.length === 0 ? (
@@ -1122,6 +849,7 @@ export default function CardsTab() {
           </>
         )}
       </section>
+      </>}
     </div>
   )
 }
@@ -1130,28 +858,33 @@ function CardTile({
   card,
   count,
   className = '',
+  selected = false,
   onClick,
 }: {
   card: CollectibleCard
   count?: number
   className?: string
-  onClick?: (event: MouseEvent<HTMLButtonElement>) => void
+  selected?: boolean
+  onClick?: () => void
 }) {
   const artworkUrl = card.artworkUrl ?? card.imageUrl
+  const unowned = count === 0
   const content = (
     <>
-      {artworkUrl
+      {unowned
+        ? <span className="collection-silhouette" aria-hidden="true">◆</span>
+        : artworkUrl
         ? <img className="collectible-card-artwork" src={artworkUrl} alt={`${card.name} artwork from YGOPRODeck`} />
         : <span className="collectible-card-mark" aria-hidden="true">✦</span>}
-      <span className="collectible-card-set">{card.setCode}</span>
+      <span className="collectible-card-set">{unowned ? 'NOT ACQUIRED' : card.setCode}</span>
       <strong>{card.name}</strong>
-      <span className="collectible-card-type">{card.type}</span>
+      <span className="collectible-card-type">{unowned ? card.attribute ?? card.type : card.type}</span>
       <span className="collectible-card-rarity">{card.rarity}</span>
       {card.edition === 'first-edition' && <span className="collectible-card-edition">1ST EDITION</span>}
       {count !== undefined && count > 1 && <span className="collectible-card-count">×{count}</span>}
     </>
   )
-  const cardClassName = `collectible-card ${rarityClass(card.rarity)} ${className}`.trim()
+  const cardClassName = `collectible-card ${rarityClass(card.rarity)} ${className}${selected ? ' selected' : ''}`.trim()
 
   if (onClick) {
     return (
@@ -1160,12 +893,14 @@ function CardTile({
         className={cardClassName}
         onClick={onClick}
         aria-label={`View ${cardLabel(card)} details`}
-        aria-haspopup="dialog"
+        aria-pressed={selected}
       >
         {content}
       </button>
     )
   }
+
+  if (unowned) return <article className={cardClassName}>{content}</article>
 
   return card.sourceUrl ? (
     <a className={cardClassName} href={card.sourceUrl} target="_blank" rel="noreferrer" aria-label={`${cardLabel(card)}; source details open in a new tab`}>
@@ -1187,4 +922,13 @@ function isHighRarity(rarity: string): boolean {
   const normalized = rarity.toLowerCase()
   if (normalized.includes('short print')) return false
   return normalized.includes('super') || normalized.includes('ultra') || normalized.includes('secret')
+}
+
+function rarityRank(rarity: string): number {
+  const normalized = rarity.toLowerCase()
+  if (normalized.includes('secret')) return 5
+  if (normalized.includes('ultra')) return 4
+  if (normalized.includes('super') && !normalized.includes('short')) return 3
+  if (normalized.includes('rare')) return 2
+  return 1
 }
