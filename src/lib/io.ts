@@ -3,7 +3,9 @@ import { z } from 'zod'
 import type { AppData, ExportPayload, Habit } from './types'
 import { TARGET_CAPS, uid } from './types'
 import { todayKey } from './dates'
-import { LOB_BANNER_ID, SECRET_RARE_PITY_PACKS, walletBalance } from './cards'
+import { collectionCounts, LOB_BANNER_ID, SECRET_RARE_PITY_PACKS, walletBalance } from './cards'
+import { normalizeBattlePass, seasonIdForDate } from './battlePass'
+import { normalizeDailyLogin } from './dailyLogin'
 
 export function buildExport(data: AppData): ExportPayload {
   const dates = Object.keys(data.completions).sort()
@@ -85,18 +87,40 @@ const payloadSchema = z.object({
     transactions: z.array(z.object({
       id: z.string().min(1),
       amount: z.number().int(),
-      reason: z.enum(['habit-completion', 'pack-purchase']),
+      reason: z.enum(['habit-completion', 'completion-clawback', 'pack-purchase', 'battle-pass-reward', 'daily-login-reward', 'achievement-reward']),
       createdAt: z.string(),
     })),
     openedPacks: z.array(z.object({
       id: z.string().min(1),
       bannerId: z.string().regex(/^[a-z0-9-]+$/).default(LOB_BANNER_ID),
+      bundleId: z.string().min(1).optional(),
       cardIds: z.array(z.string().min(1)),
       openedAt: z.string(),
       cost: z.number().int().nonnegative(),
     })),
     pityByBanner: z.record(z.string().regex(/^[a-z0-9-]+$/), z.number().int().min(0).max(SECRET_RARE_PITY_PACKS - 1)).default({}),
     starterCardIds: z.array(z.string().min(1)).default([]),
+    seasonCardIds: z.array(z.string().min(1)).default([]),
+    battlePass: z.object({
+      seasonId: z.string().regex(/^\d{4}-\d{2}$/),
+      xp: z.number().int().min(0),
+      claimedTiers: z.array(z.number().int().min(1).max(30)).default([]),
+      earnedCompletionIds: z.array(z.string().min(1)).default([]),
+    }).optional(),
+    dailyLogin: z.object({
+      lastVisitDate: z.string().nullable(),
+      streak: z.number().int().min(0),
+      bestStreak: z.number().int().min(0).default(0),
+      lastClaimDate: z.string().nullable(),
+    }).optional(),
+    craftingTransactions: z.array(z.object({
+      id: z.string().min(1),
+      kind: z.enum(['dismantle', 'craft']),
+      cardId: z.string().min(1),
+      rarity: z.enum(['Common', 'Rare', 'Super Rare', 'Ultra Rare', 'Secret Rare']),
+      shardAmount: z.number().int().positive(),
+      createdAt: z.string(),
+    })).default([]),
   }).optional(),
 })
 
@@ -196,6 +220,18 @@ export function parseImport(text: string, data: AppData): ImportPreview {
   if (totalCompletions > 100_000) throw new Error('Too many completions (limit 100,000).')
 
   const rejected: string[] = []
+  const dedupeById = <T extends { id: string }>(items: T[], label: string): T[] => {
+    const unique = new Map<string, T>()
+    for (const item of items) if (!unique.has(item.id)) unique.set(item.id, item)
+    if (unique.size !== items.length) rejected.push(`${items.length - unique.size} duplicate ${label} record(s) — ignored`)
+    return [...unique.values()]
+  }
+  const importedCardGame = parsed.data.cardGame ? {
+    ...parsed.data.cardGame,
+    transactions: dedupeById(parsed.data.cardGame.transactions, 'wallet transaction'),
+    openedPacks: dedupeById(parsed.data.cardGame.openedPacks, 'pack'),
+    craftingTransactions: dedupeById(parsed.data.cardGame.craftingTransactions ?? [], 'crafting transaction'),
+  } : undefined
   const today = todayKey(data.settings.homeTimezone)
   const completions: Record<string, string[]> = {}
   for (const [date, ids] of Object.entries(parsed.data.completions)) {
@@ -253,7 +289,16 @@ export function parseImport(text: string, data: AppData): ImportPreview {
     categories: parsed.data.categories,
     tags: parsed.data.tags,
     settings: parsed.data.settings as ExportPayload['settings'],
-    cardGame: parsed.data.cardGame,
+    cardGame: importedCardGame ? {
+      ...importedCardGame,
+      seasonCardIds: importedCardGame.seasonCardIds ?? [],
+      battlePass: normalizeBattlePass(
+        importedCardGame.battlePass,
+        seasonIdForDate(todayKey(data.settings.homeTimezone)),
+      ),
+      dailyLogin: normalizeDailyLogin(importedCardGame.dailyLogin),
+      craftingTransactions: importedCardGame.craftingTransactions ?? [],
+    } : undefined,
   }
   return {
     payload,
@@ -266,8 +311,12 @@ export function parseImport(text: string, data: AppData): ImportPreview {
       completions: payload.metadata.totalCompletions,
       duelPoints: walletBalance(payload.cardGame?.transactions ?? []),
       openedPacks: payload.cardGame?.openedPacks.length ?? 0,
-      cardCopies: (payload.cardGame?.openedPacks ?? []).reduce((sum, pack) => sum + pack.cardIds.length, 0)
-        + (payload.cardGame?.starterCardIds.length ?? 0),
+      cardCopies: Object.values(collectionCounts(
+        payload.cardGame?.openedPacks ?? [],
+        payload.cardGame?.starterCardIds ?? [],
+        payload.cardGame?.seasonCardIds ?? [],
+        payload.cardGame?.craftingTransactions ?? [],
+      )).reduce((sum, count) => sum + count, 0),
     },
     migratedLegacy: false,
   }
@@ -275,6 +324,7 @@ export function parseImport(text: string, data: AppData): ImportPreview {
 
 /** Replace: all application data is replaced by the payload (Spec §10.4). */
 export function applyReplace(current: AppData, payload: ExportPayload): AppData {
+  const seasonId = seasonIdForDate(todayKey(payload.settings?.homeTimezone ?? current.settings.homeTimezone))
   return {
     schemaVersion: 3,
     habits: payload.habits,
@@ -282,7 +332,24 @@ export function applyReplace(current: AppData, payload: ExportPayload): AppData 
     categories: payload.categories.length ? payload.categories : current.categories,
     tags: payload.tags,
     settings: payload.settings ? { ...current.settings, ...payload.settings } : current.settings,
-    cardGame: payload.cardGame ?? { transactions: [], openedPacks: [], pityByBanner: {}, starterCardIds: [] },
+    cardGame: payload.cardGame
+      ? {
+          ...payload.cardGame,
+          seasonCardIds: payload.cardGame.seasonCardIds ?? [],
+          battlePass: normalizeBattlePass(payload.cardGame.battlePass, seasonId),
+          dailyLogin: normalizeDailyLogin(payload.cardGame.dailyLogin),
+          craftingTransactions: payload.cardGame.craftingTransactions ?? [],
+        }
+      : {
+          transactions: [],
+          openedPacks: [],
+          pityByBanner: {},
+          starterCardIds: [],
+          seasonCardIds: [],
+          battlePass: normalizeBattlePass(undefined, seasonId),
+          dailyLogin: normalizeDailyLogin(undefined),
+          craftingTransactions: [],
+        },
   }
 }
 
@@ -356,6 +423,10 @@ export function applyMerge(current: AppData, payload: ExportPayload): AppData {
   for (const pack of payload.cardGame?.openedPacks ?? []) {
     if (!openedPacks.has(pack.id)) openedPacks.set(pack.id, pack)
   }
+  const craftingTransactions = new Map((current.cardGame.craftingTransactions ?? []).map((transaction) => [transaction.id, transaction]))
+  for (const transaction of payload.cardGame?.craftingTransactions ?? []) {
+    if (!craftingTransactions.has(transaction.id)) craftingTransactions.set(transaction.id, transaction)
+  }
   const pityByBanner = { ...(current.cardGame.pityByBanner ?? {}) }
   for (const [bannerId, misses] of Object.entries(payload.cardGame?.pityByBanner ?? {})) {
     pityByBanner[bannerId] = Math.max(pityByBanner[bannerId] ?? 0, misses)
@@ -364,6 +435,26 @@ export function applyMerge(current: AppData, payload: ExportPayload): AppData {
     ...current.cardGame.starterCardIds,
     ...(payload.cardGame?.starterCardIds ?? []),
   ])]
+  const seasonCardIds = [...new Set([
+    ...(current.cardGame.seasonCardIds ?? []),
+    ...(payload.cardGame?.seasonCardIds ?? []),
+  ])]
+  const seasonId = seasonIdForDate(todayKey(current.settings.homeTimezone))
+  const currentPass = normalizeBattlePass(current.cardGame.battlePass, seasonId)
+  const importedPass = normalizeBattlePass(payload.cardGame?.battlePass, seasonId)
+  const battlePass = {
+    ...currentPass,
+    xp: Math.max(currentPass.xp, importedPass.xp),
+    claimedTiers: [...new Set([...currentPass.claimedTiers, ...importedPass.claimedTiers])].sort((a, b) => a - b),
+    earnedCompletionIds: [...new Set([...currentPass.earnedCompletionIds, ...importedPass.earnedCompletionIds])],
+  }
+  const currentLogin = normalizeDailyLogin(current.cardGame.dailyLogin)
+  const importedLogin = normalizeDailyLogin(payload.cardGame?.dailyLogin)
+  const latestLogin = !importedLogin.lastClaimDate ||
+    (currentLogin.lastClaimDate && currentLogin.lastClaimDate > importedLogin.lastClaimDate)
+      ? currentLogin
+      : importedLogin
+  const dailyLogin = { ...latestLogin, bestStreak: Math.max(currentLogin.bestStreak, importedLogin.bestStreak) }
 
   return {
     ...current,
@@ -371,6 +462,15 @@ export function applyMerge(current: AppData, payload: ExportPayload): AppData {
     completions,
     categories,
     tags,
-    cardGame: { transactions: [...transactions.values()], openedPacks: [...openedPacks.values()], pityByBanner, starterCardIds },
+    cardGame: {
+      transactions: [...transactions.values()],
+      openedPacks: [...openedPacks.values()],
+      pityByBanner,
+      starterCardIds,
+      seasonCardIds,
+      battlePass,
+      dailyLogin,
+      craftingTransactions: [...craftingTransactions.values()],
+    },
   }
 }

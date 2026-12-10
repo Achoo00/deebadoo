@@ -1,23 +1,25 @@
 import { PACK_SIZE } from './cards'
 
 export type RevealProgress =
-  | { phase: 'pack'; revealedCount: 0 }
-  | { phase: 'cards'; revealedCount: number }
-  | { phase: 'complete'; revealedCount: typeof PACK_SIZE }
+  | { phase: 'pack'; revealedCount: 0; totalCards: number }
+  | { phase: 'cards'; revealedCount: number; totalCards: number }
+  | { phase: 'complete'; revealedCount: number; totalCards: number }
 
-export function startReveal(reducedMotion: boolean): RevealProgress {
+export function startReveal(reducedMotion: boolean, totalCards = PACK_SIZE): RevealProgress {
   return reducedMotion
-    ? { phase: 'complete', revealedCount: PACK_SIZE }
-    : { phase: 'pack', revealedCount: 0 }
+    ? { phase: 'complete', revealedCount: totalCards, totalCards }
+    : { phase: 'pack', revealedCount: 0, totalCards }
 }
 
 export function advanceReveal(progress: RevealProgress): RevealProgress {
   if (progress.phase === 'complete') return progress
-  if (progress.phase === 'pack') return { phase: 'cards', revealedCount: 1 }
-  if (progress.revealedCount >= PACK_SIZE) return { phase: 'complete', revealedCount: PACK_SIZE }
-  return { phase: 'cards', revealedCount: progress.revealedCount + 1 }
+  if (progress.phase === 'pack') return { phase: 'cards', revealedCount: 1, totalCards: progress.totalCards }
+  if (progress.revealedCount >= progress.totalCards) {
+    return { phase: 'complete', revealedCount: progress.totalCards, totalCards: progress.totalCards }
+  }
+  return { phase: 'cards', revealedCount: progress.revealedCount + 1, totalCards: progress.totalCards }
 }
 
-export function skipReveal(): RevealProgress {
-  return { phase: 'complete', revealedCount: PACK_SIZE }
+export function skipReveal(totalCards = PACK_SIZE): RevealProgress {
+  return { phase: 'complete', revealedCount: totalCards, totalCards }
 }

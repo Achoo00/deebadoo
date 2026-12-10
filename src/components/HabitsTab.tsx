@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useStore } from '../lib/store'
 import HabitForm from './HabitForm'
 import type { Habit } from '../lib/types'
-import { replayFor } from '../lib/store'
+import { completionClawbacksForRemoval, replayFor } from '../lib/store'
 
 export default function HabitsTab() {
   const data = useStore((s) => s.data)
@@ -12,6 +12,14 @@ export default function HabitsTab() {
   const [editing, setEditing] = useState<Habit | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<Habit | null>(null)
   const rep = useMemo(() => replayFor(data), [data])
+  const pendingDeleteClawback = confirmDelete
+    ? completionClawbacksForRemoval(
+        data,
+        Object.entries(data.completions)
+          .filter(([, ids]) => ids.includes(confirmDelete.id))
+          .map(([date]) => `completion:${confirmDelete.id}:${date}`),
+      ).reduce((total, transaction) => total - transaction.amount, 0)
+    : 0
 
   return (
     <div>
@@ -69,6 +77,9 @@ export default function HabitsTab() {
               This permanently removes the habit, its configuration, and{' '}
               <strong>{rep.perHabit.get(confirmDelete.id)?.entries.length ?? 0} completions</strong>,
               losing <strong>{rep.perHabit.get(confirmDelete.id)?.total ?? 0} XP</strong> on recompute.
+              {pendingDeleteClawback > 0 && (
+                <> Deleting these rewarded check-ins will claw back <strong>{pendingDeleteClawback} Duel Points</strong>; your balance may go below zero.</>
+              )}
               Archiving keeps everything and just hides it.
             </p>
             <div className="row">

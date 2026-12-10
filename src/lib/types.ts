@@ -1,4 +1,6 @@
 // Deebadoo domain types — Spec v2.1 §3
+import type { RarityBand } from './cards'
+
 export type DayOfWeek = 'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun'
 export const DAYS: DayOfWeek[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
@@ -63,13 +65,14 @@ export interface Settings {
 export interface WalletTransaction {
   id: string
   amount: number
-  reason: 'habit-completion' | 'pack-purchase'
+  reason: 'habit-completion' | 'completion-clawback' | 'pack-purchase' | 'battle-pass-reward' | 'daily-login-reward' | 'achievement-reward'
   createdAt: string
 }
 
 export interface PackOpening {
   id: string
   bannerId: string
+  bundleId?: string
   cardIds: string[]
   openedAt: string
   cost: number
@@ -80,6 +83,33 @@ export interface CardGameData {
   openedPacks: PackOpening[]
   pityByBanner: Record<string, number>
   starterCardIds: string[]
+  seasonCardIds: string[]
+  battlePass: BattlePassData
+  dailyLogin: DailyLoginData
+  craftingTransactions: CraftingTransaction[]
+}
+
+export interface CraftingTransaction {
+  id: string
+  kind: 'dismantle' | 'craft'
+  cardId: string
+  rarity: RarityBand
+  shardAmount: number
+  createdAt: string
+}
+
+export interface BattlePassData {
+  seasonId: string
+  xp: number
+  claimedTiers: number[]
+  earnedCompletionIds: string[]
+}
+
+export interface DailyLoginData {
+  lastVisitDate: string | null
+  streak: number
+  bestStreak: number
+  lastClaimDate: string | null
 }
 
 export interface AppData {

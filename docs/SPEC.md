@@ -1,7 +1,7 @@
 # Deebadoo — Product & Functional Specification v2
 
-**Status:** Updated for v2.2 gacha-first experience
-**Date:** 2026-12-02 (v2.2: summon-first navigation, per-banner Secret Rare guarantee, full-screen reveal)
+**Status:** Updated for v2.3 rewards and crafting
+**Date:** 2026-12-09 (v2.3: login rewards, monthly Battle Pass, achievements, rarity shard crafting)
 **Supersedes:** Deebadoo Application Overview v1
 **How to read this document:** Every requirement is normative unless labelled *Planned* or *Out of scope*. Where v1 was ambiguous, this document makes a decision — all such decisions are listed in Appendix A (Decision Log) so they can be reversed in one place. Remaining unknowns are listed in Appendix B (Open Questions) and nowhere else; if it isn't in Appendix B, it is decided.
 
@@ -9,7 +9,7 @@
 
 ## 1. Purpose and scope
 
-Deebadoo is a local-first summon and collection RPG fueled by habit progress. The Summons experience is the primary destination: players spend free Duel Points on randomized five-card packs, build a collection, and track banner odds and guarantees. Daily, weekly, and monthly habits remain the way to earn Duel Points and XP; habit organization, completion history, analytics, and levels remain available.
+Deebadoo is a local-first summon and collection RPG fueled by habit progress. The Summons experience is the primary destination: players spend free Duel Points on randomized five-card packs, build a collection, track banner odds and guarantees, earn daily and seasonal rewards, and use rarity shards to craft chosen cards. Daily, weekly, and monthly habits remain the way to earn Duel Points and XP; habit organization, completion history, analytics, and levels remain available.
 
 The optional LOB catalog is a personal-use collection of existing Yu-Gi-Oh! card printings and artwork supplied by YGOPRODeck. Deebadoo displays catalog-provided artwork from YGOPRODeck's image CDN; it does not represent official booster contents or claim to reproduce official odds. The interface uses original styling and genre conventions rather than copied layouts.
 
@@ -32,10 +32,11 @@ The application uses a cyberpunk visual theme: **dark interface only** (there is
 | Analytics (metrics as defined in §8) | Core |
 | XP, category levels, overall level (§7) | Core |
 | Duel Points, collectible packs, and card collection (§17) | Core |
+| Daily login, free Battle Pass, achievements, and rarity shard crafting (§17.5) | Core |
 | JSON import/export with preview, including card-game state (§10) | Core |
 | Settings, onboarding, help, keyboard shortcuts (§11) | Core |
 | Notes (§12) | **Planned** — not in this release, not in navigation |
-| Multi-device sync, accounts, social sharing, achievements/badges, reminders/notifications of any kind | **Out of scope** |
+| Multi-device sync, accounts, social sharing, reminders/notifications of any kind | **Out of scope** |
 | Advanced recurring schedules, habit dependency chains | **Out of scope** |
 
 ### 1.2 Product goals
@@ -574,6 +575,7 @@ Internal code organization (`components/` vs `src/features/`) remains an impleme
 2. Open Summons and review the active banner's cost, base rarity weights, and Secret Rare guarantee.
 3. Open a five-card pack when the wallet has enough points; each summon is revealed in a focused full-screen sequence that can be skipped.
 4. Review the pulls and collection; duplicates are retained as additional copies.
+5. Claim login, Battle Pass, and achievement rewards; dismantle extra copies into rarity shards and craft cards from the loaded catalog.
 
 ## 17. Summons and personal card collection
 
@@ -583,17 +585,20 @@ This feature is a local, personal-use collectible loop. It does not represent of
 
 - Duel Points are a separate virtual currency. Existing XP and levels remain replay-derived and unchanged (§7).
 - A newly added manual completion earns **25 Duel Points** once per habit/date pair, including manually backfilled past dates. A permanent transaction ID (`completion:<habitId>:<date>`) prevents earning again after removal/re-addition.
-- Removing a completion does not claw back points. Imported completions do not award points. Importing the transaction ledger does transfer prior earned/spent balance.
+- Removing a completion claws back the exact amount from its original `habit-completion` transaction once, using `clawback:completion:<habitId>:<date>`. The original earning remains in the audit ledger. If already spent, the wallet may be negative. Re-adding the same completion does not re-award points. Imported completions without a matching earning transaction do not trigger a clawback. Importing the transaction ledger transfers prior earned, spent, and clawed-back balance.
 - New accounts start with 0 Duel Points. The displayed wallet balance is the sum of its transactions.
 
 ### 17.2 Packs and collection
 
 - One pack costs **100 Duel Points** and contains **five distinct printings**. A printing cannot appear twice in the same pack; duplicates across packs are kept.
+- A ten-pack bundle costs **900 Duel Points**, records one debit and ten normal pack results (50 cards), and guarantees at least one Super Rare or better. The banner must contain both a Secret Rare (for sequential pity) and an SR+ printing; otherwise the purchase is unavailable and does not debit points. Secret Rare pity advances exactly as if the ten packs were opened sequentially.
 - Base per-card rarity weights are Common 60%, Rare 25%, Super Rare 10%, Ultra Rare 4%, and Secret Rare 1%. These are app-defined selection weights, not actual first-edition pack odds. Short Print maps to the Common pool; Super Short Print maps to Rare.
 - Each banner tracks the number of consecutive packs opened without a Secret Rare. If the previous nine packs on that banner had no Secret Rare, the tenth pack guarantees one; any Secret Rare resets that banner's counter to zero. The active banner displays its counter and the base weights before a pull.
 - A due guarantee requires at least one Secret Rare printing in the selected catalog. If none is available, the app surfaces the limitation and does not charge for a pack that cannot satisfy the guarantee.
 - The default experience uses original placeholder cards in a practice banner and grants new collections five bundled LOB sample printings, separate from pack history and wallet transactions. The optional external LOB catalog is metadata-only beyond this bundled sample. Banner state and card collection are local; there are no paid pulls.
-- Opening a pack records one debit and one pack result together. An invalid draw or insufficient balance does not charge the wallet.
+- Opening a pack records one debit and one pack result together. A ten-pack bundle records one 900-DP debit and ten pack records sharing a bundle ID. An invalid draw or insufficient balance does not charge the wallet.
+- The wallet is shown persistently in the header with a gem-like Duel Points treatment. It remains free and in-app only. A negative balance is displayed as-is; summons are unavailable until the balance covers the price.
+- Pack opening uses an animated sealed-pack reveal, a rarity-scaled card reveal, and a Skip action. Advancing is user-controlled without a forced wait; Skip shows all saved results immediately. Reduced motion disables animation.
 - Collection counts include the starter sample and are derived from recorded pack results. History and collection are local-only.
 - The binder can search by card name, set code, or rarity and paginates results; summon history is also paginated newest-first so larger collections do not require rendering every card and pack at once.
 - Select a binder card to open an immersive, one-card detail view with its full card image, card text, available stats, set and rarity, edition status, and owned copy count. Zoom the image, browse adjacent cards, and close with Escape; focus and background scrolling are restored.
@@ -608,9 +613,16 @@ This feature is a local, personal-use collectible loop. It does not represent of
 
 ### 17.4 Persistence and portability
 
-- `CardGameData` stores wallet transactions, opened packs with their banner IDs, a per-banner count of packs since the last Secret Rare, and starter sample card IDs. Collection counts include starter cards and opened-pack card IDs.
-- Stored app schema is v3. Existing schema-v2 data migrates with all current data preserved and an empty card-game state. Existing v3 data without pity initializes counters at zero; previous packs are not retroactively counted because their saved results do not record rarity.
-- Export format v3.0 includes card-game state and pity progress. Replacing with an older v2.0 export resets that state; merging a v2.0 export leaves it unchanged. Merge deduplicates card transactions and opened packs by ID and retains the higher imported/current pity count per banner.
+- `CardGameData` stores wallet transactions (including completion clawbacks, login rewards, Battle Pass rewards, and achievement rewards), opened packs with their banner IDs and optional bundle IDs, a per-banner count of packs since the last Secret Rare, starter and season card IDs, login and Battle Pass progress, and crafting transactions. Collection counts include starter cards, season cards, pack results, crafted cards, and subtract dismantled copies.
+- Stored app schema is v3. Older v2/v3 state receives safe defaults for newly added reward fields without dropping existing habits, wallet transactions, pulls, or collection copies. Shards are derived from the crafting transaction ledger, so merge deduplicates crafting actions by ID.
+- Export format v3.0 includes card-game state and pity progress. Replacing with an older v2.0 export resets that state; merging a v2.0 export leaves it unchanged. Merge deduplicates card and crafting transactions and opened packs by ID, unions earned collection IDs, retains the higher imported/current pity count per banner, and preserves the highest login streak.
+
+### 17.5 Login rewards, Battle Pass, achievements, and crafting
+
+- Daily login rewards are manually claimed for the current home-timezone date only. Consecutive claims pay **100, 150, 200, 250, 300, 300, 300 Duel Points** for streak days 1–7; a missed day resets the current streak to 1 on the next claim. The best streak is retained for the seven-day achievement.
+- The free Battle Pass uses calendar-month seasons in the home timezone. A newly recorded completion in the current month awards **10 Battle Pass XP** once per habit/date ID. The 30 tiers require 50 XP each (1,500 XP total); tiers pay 25 DP, 50 DP at multiples of 3, 100 DP at multiples of 5, and the season card at tier 30. Claims are manual and idempotent. Removing a completion does not retract already earned Battle Pass XP.
+- Achievements are manual, one-time claims: 10/25/100 recorded habit check-ins (50/100/250 DP), a seven-day best login streak (150 DP), 10/30 distinct owned printings (100/300 DP), and a first known Super Rare or higher printing (100 DP). Rewards use stable ledger IDs, so imports and repeated claims cannot pay twice. Claimed achievements stay claimed if later progress changes.
+- Dismantling one extra copy of a printing grants one shard of its rarity; the player always keeps at least one copy. Crafting spends **5/10/20/40/80** shards for Common/Rare/SR/UR/Secret Rare and adds one chosen card from the currently loaded validated catalog. Both actions are confirmed in the UI and recorded with stable transaction IDs and timestamps. Shard balances derive from this ledger, and collection counts include crafted copies and remove dismantled copies.
 
 ---
 
@@ -651,6 +663,7 @@ This feature is a local, personal-use collectible loop. It does not represent of
 | D-31 | Fixed home timezone: all date logic runs in `Settings.homeTimezone`, regardless of device location (§2, §3.6, §11) — *user decision, 2026-11-30* | Appendix B Q-6; travel no longer shifts "today". |
 | D-32 | Unlimited historical backfill, consciously kept: no edit window (§4.5) — *user decision, 2026-11-30* | Appendix B Q-7; personal honour-system app, no leaderboard. |
 | D-33 | Vercel deployment left public for now; gating revisited only if sync is reopened (§14.2) — *user decision, 2026-11-30* | Appendix B Q-8; no user data is exposed by a public URL under local-only storage. |
+| D-34 | Free login and season rewards, one-time milestone payouts, and rarity-specific duplicate crafting are added to the local economy (§17.5) — *user decision, 2026-12-09* | Adds transparent long-term collection goals while retaining local-only data and no real-money purchases. |
 
 ## Appendix B — Open questions
 

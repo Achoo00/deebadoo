@@ -1,6 +1,6 @@
 # Deebadoo
 
-Summon and collection RPG fueled by habit progress — built to **Deebadoo Spec v2.2** (`docs/SPEC.md`).
+Summon and collection RPG fueled by habit progress — built to **Deebadoo Spec v2.3** (`docs/SPEC.md`).
 Client-side only: no backend, no account, all data in the browser's localStorage, per device.
 
 ## Run locally
@@ -88,7 +88,9 @@ for a future version.
 - Scheduled days (§3.3), per-period target caps (day 1 / week 7 / month 28), fixed home
   timezone for all date logic (D-31), unlimited backfill (D-32), dark-only cyberpunk theme.
 - Header shows overall XP/level; category levels live behind the XP popover (D-23).
-- Duel Points are separate from replay-derived XP and are earned once per newly recorded habit/date completion. Packs cost 100 points and contain five distinct printings; the active banner displays its base rarity weights and guarantees a Secret Rare within 10 packs. The local-only economy has no real-money purchases.
+- Duel Points are separate from replay-derived XP and are earned once per newly recorded habit/date completion. Daily login rewards, a free monthly Battle Pass, and claimable one-time achievements add more transparent rewards. Packs cost 100 points and contain five distinct printings; the active banner displays its base rarity weights and guarantees a Secret Rare within 10 packs. The local-only economy has no real-money purchases.
+- Collection milestones award 50–300 Duel Points for 10/25/100 habit check-ins, a seven-day login streak, 10/30 distinct printings, and a first SR+ printing. Achievement rewards are claimable once and recorded in the wallet ledger.
+- Duplicate printings can be dismantled while preserving one copy, yielding one rarity shard per extra copy. Shards craft a chosen card from the loaded catalog for 5 Common, 10 Rare, 20 Super Rare, 40 Ultra Rare, or 80 Secret Rare shards. Crafting and dismantling are recorded in the local save and export.
 - New collections start with five LOB sample cards and YGOPRODeck artwork; the sample does not count as a paid/opened pack. The practice banner uses original placeholders and can switch to LOB metadata, cropped art, full card images, text, and stats from YGOPRODeck, which does not identify First Edition vs Unlimited. Full-screen reveals, the searchable paginated binder, and zoomable one-card details use rarity-scaled foil borders and respect reduced-motion settings.
 - Card-game state is included in v3 exports; existing v2 browser data migrates with habits and history preserved.
 - Full keyboard shortcuts (§11): `t` today, `←`/`→` day navigation in Checklist, `n` new habit, `?` help.
@@ -108,7 +110,10 @@ for a future version.
 src/lib/      types, dates (home-timezone), engine (XP/stats), storage, io (import/export), store (Zustand)
 src/components/  one component per tab + Home dashboard + HabitForm
 src/grocery/  independent grocery domain, local storage, export/import, state, and pages
-docs/SPEC.md  the governing specification (v2.2, decisions D-1…D-33)
+docs/SPEC.md  the governing specification (v2.3, decisions D-1…D-34)
+docs/gacha_feature_playbook.md  collection-loop ideas and implementation status
+docs/GACHA_ECONOMY_REVIEW.md  current DP source/sink budget scenarios
+docs/DUEL_SIMULATOR_FEASIBILITY.md  browser integration review for a full duel engine
 ```
 
 Grocery backup format `1.0` is a JSON object with `format: "deebadoo-grocery-export"`,

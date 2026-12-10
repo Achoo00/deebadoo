@@ -9,20 +9,40 @@ import {
   DEMO_CARDS,
   fetchLobCatalog,
   hasSecretRare,
+  hasSuperRarePlus,
   LOB_BANNER_ID,
   LOB_SET_NAME,
   PACK_COST,
   PACK_SIZE,
+  RARITY_WEIGHTS,
   readCachedCatalog,
   SECRET_RARE_PITY_PACKS,
+  TEN_PACK_COST,
+  TEN_PACK_COUNT,
   walletBalance,
 } from '../lib/cards'
 import type { CollectibleCard } from '../lib/cards'
 import { SAMPLE_CARDS } from '../lib/sampleCards'
 import { advanceReveal, skipReveal, startReveal, type RevealProgress } from '../lib/packReveal'
+import {
+  battlePassName,
+  battlePassTiers,
+  currentBattlePass,
+  nextBattlePassTier,
+  reachedTier,
+  rewardLabel,
+  SEASON_CARD,
+  seasonDaysRemaining,
+} from '../lib/battlePass'
+import { todayKey } from '../lib/dates'
+import { dailyLoginStatus, DAILY_LOGIN_REWARD_DAYS } from '../lib/dailyLogin'
+import { buildFiniteCollection, FINITE_COLLECTION_SIZE } from '../lib/finiteCollection'
+import { achievementProgress } from '../lib/achievements'
+import { CRAFTING_COST, RARITY_BANDS, rarityShards } from '../lib/crafting'
+import { rarityBand } from '../lib/cards'
 
 interface ActiveReveal {
-  packId: string
+  packIds: string[]
   progress: RevealProgress
 }
 
@@ -36,17 +56,25 @@ function cardLabel(card: CollectibleCard): string {
 export default function CardsTab() {
   const data = useStore((state) => state.data)
   const openPack = useStore((state) => state.openPack)
+  const openTenPack = useStore((state) => state.openTenPack)
+  const claimBattlePassTier = useStore((state) => state.claimBattlePassTier)
+  const claimDailyLoginReward = useStore((state) => state.claimDailyLoginReward)
+  const claimAchievement = useStore((state) => state.claimAchievement)
+  const dismantleCard = useStore((state) => state.dismantleCard)
+  const craftCard = useStore((state) => state.craftCard)
   const [catalog, setCatalog] = useState<CollectibleCard[]>(DEMO_CARDS)
   const [catalogSource, setCatalogSource] = useState<'demo' | 'ygoprodeck'>('demo')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [revealedPackId, setRevealedPackId] = useState<string | null>(null)
+  const [revealedPackIds, setRevealedPackIds] = useState<string[]>([])
   const [activeReveal, setActiveReveal] = useState<ActiveReveal | null>(null)
   const [selectedCardId, setSelectedCardId] = useState<string | null>(null)
   const [cardIsZoomed, setCardIsZoomed] = useState(false)
   const [collectionSearch, setCollectionSearch] = useState('')
   const [collectionPage, setCollectionPage] = useState(0)
   const [historyPage, setHistoryPage] = useState(0)
+  const [craftRarity, setCraftRarity] = useState<(typeof RARITY_BANDS)[number]>('Common')
+  const [craftCardId, setCraftCardId] = useState('')
   const [systemReducedMotion, setSystemReducedMotion] = useState(false)
   const openPackButtonRef = useRef<HTMLButtonElement>(null)
   const revealDialogRef = useRef<HTMLElement>(null)
@@ -56,16 +84,36 @@ export default function CardsTab() {
   const hadActiveReveal = useRef(false)
   const hadSelectedCard = useRef(false)
   const balance = walletBalance(data.cardGame.transactions)
+  const today = todayKey(data.settings.homeTimezone)
+  const battlePass = currentBattlePass(data.cardGame, today)
+  const battlePassReached = reachedTier(battlePass)
+  const nextTier = nextBattlePassTier(battlePass)
+  const battlePassDaysRemaining = seasonDaysRemaining(today)
   const reducedMotion = data.settings.reduceMotion || systemReducedMotion
   const hasStarterSample = SAMPLE_CARDS.every((card) => data.cardGame.starterCardIds.includes(card.id))
   const counts = useMemo(
-    () => collectionCounts(data.cardGame.openedPacks, data.cardGame.starterCardIds),
-    [data.cardGame.openedPacks, data.cardGame.starterCardIds],
+    () => collectionCounts(
+      data.cardGame.openedPacks,
+      data.cardGame.starterCardIds,
+      data.cardGame.seasonCardIds,
+      data.cardGame.craftingTransactions ?? [],
+    ),
+    [data.cardGame.openedPacks, data.cardGame.starterCardIds, data.cardGame.seasonCardIds, data.cardGame.craftingTransactions],
+  )
+  const loginStatus = dailyLoginStatus(data.cardGame.dailyLogin, today)
+  const finiteCollection = useMemo(
+    () => buildFiniteCollection(catalogSource === 'ygoprodeck' ? catalog : [], counts),
+    [catalog, catalogSource, counts],
   )
   const bannerId = catalogSource === 'demo' ? DEMO_BANNER_ID : LOB_BANNER_ID
   const missedSecretRare = data.cardGame.pityByBanner[bannerId] ?? 0
   const guaranteesNextPack = missedSecretRare >= SECRET_RARE_PITY_PACKS - 1
   const hasSecretRareAvailable = hasSecretRare(catalog)
+  const hasSuperRareAvailable = hasSuperRarePlus(catalog)
+  const canOpenTenPack = balance >= TEN_PACK_COST
+    && catalog.length >= PACK_SIZE
+    && hasSecretRareAvailable
+    && hasSuperRareAvailable
   const bannerName = catalogSource === 'demo' ? 'Practice summon' : `${LOB_SET_NAME} collection`
 
   useEffect(() => {
@@ -91,15 +139,32 @@ export default function CardsTab() {
   useEffect(() => {
     if (reducedMotion) {
       setActiveReveal((current) => current
-        ? { ...current, progress: skipReveal() }
+        ? { ...current, progress: skipReveal(current.progress.totalCards) }
         : current)
     }
   }, [reducedMotion])
 
   const catalogById = useMemo(
-    () => new Map([...SAMPLE_CARDS, ...catalog].map((card) => [card.id, card])),
+    () => new Map([...SAMPLE_CARDS, SEASON_CARD, ...catalog].map((card) => [card.id, card])),
     [catalog],
   )
+  const achievements = useMemo(
+    () => achievementProgress(data, [...SAMPLE_CARDS, SEASON_CARD, ...catalog]),
+    [data, catalog],
+  )
+  const shardBalances = useMemo(
+    () => rarityShards(data.cardGame.craftingTransactions ?? []),
+    [data.cardGame.craftingTransactions],
+  )
+  const craftableCards = useMemo(() => catalog.filter((card) => {
+    try { return rarityBand(card.rarity) === craftRarity } catch { return false }
+  }), [catalog, craftRarity])
+  const selectedCraftCardId = craftableCards.some((card) => card.id === craftCardId)
+    ? craftCardId
+    : craftableCards[0]?.id ?? ''
+  const dismantleCandidates = catalog
+    .map((card) => ({ card, copies: counts[card.id] ?? 0 }))
+    .filter((entry) => entry.copies > 1)
   const owned = useMemo(
     () => Object.entries(counts)
       .map(([id, count]) => ({ card: catalogById.get(id), id, count }))
@@ -126,12 +191,15 @@ export default function CardsTab() {
   const visiblePacks = data.cardGame.openedPacks
     .slice(Math.max(0, historyEnd - HISTORY_PAGE_SIZE), historyEnd)
     .reverse()
-  const activePack = activeReveal
-    ? data.cardGame.openedPacks.find((pack) => pack.id === activeReveal.packId)
-    : undefined
-  const activeCards = activePack?.cardIds
+  const visibleHistoryPacks = visiblePacks.filter((pack, index) =>
+    !pack.bundleId || visiblePacks.findIndex((candidate) => candidate.bundleId === pack.bundleId) === index,
+  )
+  const activePacks = activeReveal
+    ? data.cardGame.openedPacks.filter((pack) => activeReveal.packIds.includes(pack.id))
+    : []
+  const activeCards = activePacks.flatMap((pack) => pack.cardIds
     .map((id) => catalogById.get(id))
-    .filter((card): card is CollectibleCard => !!card) ?? []
+    .filter((card): card is CollectibleCard => !!card))
   const currentCard = activeReveal?.progress.phase === 'cards'
     ? activeCards[activeReveal.progress.revealedCount - 1]
     : undefined
@@ -140,10 +208,10 @@ export default function CardsTab() {
     : -1
   const selectedCardEntry = selectedCardIndex >= 0 ? owned[selectedCardIndex] : undefined
   const selectedCard = selectedCardEntry?.card
-  const revealedPack = data.cardGame.openedPacks.find((pack) => pack.id === revealedPackId)
-  const revealedCards = revealedPack?.cardIds
+  const revealedPacks = data.cardGame.openedPacks.filter((pack) => revealedPackIds.includes(pack.id))
+  const revealedCards = revealedPacks.flatMap((pack) => pack.cardIds
     .map((id) => catalogById.get(id))
-    .filter((card): card is CollectibleCard => !!card) ?? []
+    .filter((card): card is CollectibleCard => !!card))
 
   useEffect(() => {
     if (activeReveal) {
@@ -168,17 +236,6 @@ export default function CardsTab() {
   useEffect(() => setCardIsZoomed(false), [selectedCardId])
 
   useEffect(() => {
-    if (!activeReveal || reducedMotion || activeReveal.progress.phase !== 'pack') return
-    const delay = 1500
-    const timeout = window.setTimeout(() => {
-      setActiveReveal((current) => current
-        ? { ...current, progress: advanceReveal(current.progress) }
-        : current)
-    }, delay)
-    return () => window.clearTimeout(timeout)
-  }, [activeReveal, reducedMotion])
-
-  useEffect(() => {
     if (!activeReveal && !selectedCard) return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
@@ -189,7 +246,7 @@ export default function CardsTab() {
           setActiveReveal(null)
         } else {
           setActiveReveal((current) => current
-            ? { ...current, progress: skipReveal() }
+            ? { ...current, progress: skipReveal(current.progress.totalCards) }
             : current)
         }
         return
@@ -249,7 +306,7 @@ export default function CardsTab() {
       if (!cached) cacheCatalog(cards)
       setCatalog(cards)
       setCatalogSource('ygoprodeck')
-      setRevealedPackId(null)
+      setRevealedPackIds([])
       setActiveReveal(null)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not load the LOB catalog.')
@@ -261,7 +318,7 @@ export default function CardsTab() {
   function useDemoCatalog() {
     setCatalog(DEMO_CARDS)
     setCatalogSource('demo')
-    setRevealedPackId(null)
+    setRevealedPackIds([])
     setActiveReveal(null)
     setError(null)
   }
@@ -271,12 +328,29 @@ export default function CardsTab() {
       openPack(catalog, undefined, bannerId)
       const latest = useStore.getState().data.cardGame.openedPacks.at(-1)
       if (!latest) throw new Error('The pack opened, but its pulls could not be displayed.')
-      setRevealedPackId(latest.id)
-      setActiveReveal({ packId: latest.id, progress: startReveal(reducedMotion) })
+      setRevealedPackIds([latest.id])
+      setActiveReveal({ packIds: [latest.id], progress: startReveal(reducedMotion, latest.cardIds.length) })
       setHistoryPage(0)
       setError(null)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not open the pack.')
+    }
+  }
+
+  function handleOpenTenPack() {
+    try {
+      const packIds = openTenPack(catalog, undefined, bannerId)
+      const packs = useStore.getState().data.cardGame.openedPacks.filter((pack) => packIds.includes(pack.id))
+      const cardCount = packs.reduce((sum, pack) => sum + pack.cardIds.length, 0)
+      if (packs.length !== TEN_PACK_COUNT || cardCount !== PACK_SIZE * TEN_PACK_COUNT) {
+        throw new Error('The ten-pack summon opened, but its pulls could not be displayed.')
+      }
+      setRevealedPackIds(packIds)
+      setActiveReveal({ packIds, progress: startReveal(reducedMotion, cardCount) })
+      setHistoryPage(0)
+      setError(null)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not open the ten-pack bundle.')
     }
   }
 
@@ -288,7 +362,7 @@ export default function CardsTab() {
 
   function skipActiveReveal() {
     setActiveReveal((current) => current
-      ? { ...current, progress: skipReveal() }
+      ? { ...current, progress: skipReveal(current.progress.totalCards) }
       : current)
   }
 
@@ -305,10 +379,281 @@ export default function CardsTab() {
           <p className="muted">Build your binder with free Duel Points earned from habit check-ins.</p>
         </div>
         <div className="card-wallet" aria-label={`${balance} Duel Points`}>
-          <span>YOUR DUEL POINTS</span>
+          <span className="card-wallet-label"><i aria-hidden="true">◆</i> YOUR DUEL POINTS</span>
           <strong>{balance.toLocaleString()}</strong>
-          <small>{COMPLETION_REWARD} points per new habit check-in</small>
+          <small>Earned in-app · {COMPLETION_REWARD} DP per new check-in</small>
         </div>
+      </section>
+
+      <section className="panel battle-pass" aria-labelledby="battle-pass-title">
+        <div className="battle-pass-heading">
+          <div>
+            <p className="eyebrow">MONTHLY TRACK · FREE</p>
+            <h2 id="battle-pass-title">{battlePassName(battlePass.seasonId)} Battle Pass</h2>
+          </div>
+          <div className="battle-pass-countdown">
+            <strong>{battlePassDaysRemaining}</strong>
+            <span>{battlePassDaysRemaining === 1 ? 'day left' : 'days left'}</span>
+          </div>
+        </div>
+        <div className="battle-pass-summary">
+          <div>
+            <span>SEASON XP</span>
+            <strong>{battlePass.xp} XP</strong>
+          </div>
+          <div>
+            <span>TIER</span>
+            <strong>{battlePassReached} / 30</strong>
+          </div>
+          <div>
+            <span>NEXT REWARD</span>
+            <strong>{nextTier ? rewardLabel(nextTier.reward) : 'All tiers complete'}</strong>
+          </div>
+        </div>
+        {nextTier && (
+          <div
+            className="battle-pass-progress"
+            role="progressbar"
+            aria-label="Battle Pass tier progress"
+            aria-valuemin={0}
+            aria-valuemax={nextTier.xpRequired}
+            aria-valuenow={Math.min(battlePass.xp, nextTier.xpRequired)}
+          >
+            <span style={{ width: `${Math.min(100, battlePass.xp / nextTier.xpRequired * 100)}%` }} />
+          </div>
+        )}
+        <div className="battle-pass-track" aria-label="Thirty Battle Pass tiers">
+          {battlePassTiers().map((tier) => {
+            const reached = battlePass.xp >= tier.xpRequired
+            const claimed = battlePass.claimedTiers.includes(tier.tier)
+            return (
+              <article className={`battle-pass-tier${reached ? ' reached' : ''}${claimed ? ' claimed' : ''}`} key={tier.tier}>
+                <span className="battle-pass-tier-number">T{tier.tier}</span>
+                <strong>{rewardLabel(tier.reward)}</strong>
+                <small>{tier.xpRequired} XP</small>
+                {claimed ? (
+                  <button className="battle-pass-claim" disabled>Claimed</button>
+                ) : reached ? (
+                  <button
+                    className="battle-pass-claim"
+                    onClick={() => {
+                      try {
+                        claimBattlePassTier(tier.tier)
+                        setError(null)
+                      } catch (cause) {
+                        setError(cause instanceof Error ? cause.message : 'Could not claim this reward.')
+                      }
+                    }}
+                  >
+                    Claim
+                  </button>
+                ) : (
+                  <span className="battle-pass-locked">{tier.xpRequired - battlePass.xp} XP to go</span>
+                )}
+              </article>
+            )
+          })}
+        </div>
+      </section>
+
+      <section className="panel achievements-panel" aria-labelledby="achievements-title">
+        <div className="row cards-heading">
+          <div>
+            <p className="eyebrow">ONE-TIME REWARDS</p>
+            <h2 id="achievements-title">Achievements</h2>
+            <p className="muted small">Earn milestones through habits, login streaks, and collection progress.</p>
+          </div>
+        </div>
+        <div className="achievement-grid">
+          {achievements.map(({ achievement, progress, claimed, eligible }) => (
+            <article className={`achievement-card${eligible ? ' reached' : ''}${claimed ? ' claimed' : ''}`} key={achievement.id}>
+              <div className="achievement-card-heading">
+                <strong>{achievement.title}</strong>
+                <span>{claimed ? 'Claimed' : `${achievement.reward} DP`}</span>
+              </div>
+              <p>{achievement.description}</p>
+              <div className="progress" role="progressbar" aria-label={`${achievement.title} progress`} aria-valuemin={0} aria-valuemax={achievement.target} aria-valuenow={progress}>
+                <span style={{ width: `${Math.min(100, progress / achievement.target * 100)}%` }} />
+              </div>
+              <div className="achievement-card-footer">
+                <small>{progress} / {achievement.target}</small>
+                {eligible && !claimed ? (
+                  <button className="btn secondary" onClick={() => {
+                    try {
+                      claimAchievement(achievement.id, [...SAMPLE_CARDS, SEASON_CARD, ...catalog])
+                      setError(null)
+                    } catch (cause) {
+                      setError(cause instanceof Error ? cause.message : 'Could not claim this achievement.')
+                    }
+                  }}>Claim {achievement.reward} DP</button>
+                ) : claimed ? <small>Reward claimed</small> : <small>In progress</small>}
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="panel daily-login-panel" aria-labelledby="daily-login-title">
+        <div className="daily-login-heading">
+          <div>
+            <p className="eyebrow">DAILY LOGIN · STREAK REWARD</p>
+            <h2 id="daily-login-title">
+              {loginStatus.claimed ? `${loginStatus.streak}-day streak claimed` : `${loginStatus.nextStreak}-day streak ready`}
+            </h2>
+          </div>
+          <button
+            className="btn"
+            onClick={() => claimDailyLoginReward(today)}
+            disabled={loginStatus.claimed}
+          >
+            {loginStatus.claimed ? 'Claimed today' : `Claim ${loginStatus.reward} DP`}
+          </button>
+        </div>
+        <div className="daily-login-track" aria-label="Seven reward streak">
+          {DAILY_LOGIN_REWARD_DAYS.map((reward, index) => {
+            const day = index + 1
+            const reached = loginStatus.claimed
+              ? day <= loginStatus.streak
+              : day <= loginStatus.nextStreak
+            return (
+              <div className={reached ? 'reached' : ''} key={`${day}-${reward}`}>
+                <span>DAY {day}</span>
+                <strong>{reward} DP</strong>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      <section className="panel finite-collection" aria-labelledby="finite-collection-title">
+        <div className="finite-collection-heading">
+          <div>
+            <p className="eyebrow">FINITE SET · LEGEND OF BLUE EYES</p>
+            <h2 id="finite-collection-title">30-card collection</h2>
+          </div>
+          <div className="finite-collection-score">
+            <strong>{finiteCollection.ownedCount} / {FINITE_COLLECTION_SIZE}</strong>
+            <span>{finiteCollection.complete ? 'Complete' : `${finiteCollection.completionPercent}% complete`}</span>
+          </div>
+        </div>
+        {catalogSource !== 'ygoprodeck' ? (
+          <p className="banner">Load the LOB set to activate the 30-card real-printing completion track. Demo cards do not count.</p>
+        ) : finiteCollection.entries.length === 0 ? (
+          <p className="banner" role="alert">The loaded catalog has fewer usable printings for this 30-card set.</p>
+        ) : (
+          <>
+            <div
+              className="finite-collection-progress"
+              role="progressbar"
+              aria-label="30-card collection completion"
+              aria-valuemin={0}
+              aria-valuemax={FINITE_COLLECTION_SIZE}
+              aria-valuenow={finiteCollection.ownedCount}
+            >
+              <span style={{ width: `${finiteCollection.ownedCount / FINITE_COLLECTION_SIZE * 100}%` }} />
+            </div>
+            {Object.entries(finiteCollection.rarityCounts).map(([rarity, counts]) => (
+              <div className="finite-rarity-summary" key={rarity}>
+                <strong>{rarity}</strong>
+                <span>{counts.owned} / {counts.total} owned</span>
+              </div>
+            ))}
+            <div className="finite-collection-grid">
+              {finiteCollection.entries.map((entry) => (
+                entry.owned ? (
+                  <button
+                    className="finite-collection-card owned"
+                    key={entry.card.id}
+                    onClick={() => {
+                      cardDetailTriggerRef.current = null
+                      setSelectedCardId(entry.card.id)
+                    }}
+                  >
+                    {entry.card.imageUrl || entry.card.artworkUrl
+                      ? <img src={entry.card.imageUrl ?? entry.card.artworkUrl} alt="" />
+                      : <div className="finite-card-placeholder">✦</div>}
+                    <strong>{entry.card.name}</strong>
+                    <span>{entry.card.setCode} · {entry.ownedCopies} {entry.ownedCopies === 1 ? 'copy' : 'copies'}</span>
+                  </button>
+                ) : (
+                  <article className="finite-collection-card missing" key={entry.card.id} aria-label={`Missing ${entry.card.name}, ${entry.card.rarity}`}>
+                    <div className="finite-card-silhouette" aria-hidden="true">✦</div>
+                    <strong>{entry.card.name}</strong>
+                    <span>{entry.card.setCode} · Missing</span>
+                  </article>
+                )
+              ))}
+            </div>
+          </>
+        )}
+      </section>
+
+      <section className="panel crafting-panel" aria-labelledby="crafting-title">
+        <div className="row cards-heading">
+          <div>
+            <p className="eyebrow">DUPLICATE CONVERSION</p>
+            <h2 id="crafting-title">Crafting</h2>
+            <p className="muted small">Keep one copy of each printing. Extra copies become shards for that rarity.</p>
+          </div>
+        </div>
+        <div className="shard-balance-grid" aria-label="Rarity shard balances">
+          {RARITY_BANDS.map((rarity) => (
+            <div key={rarity}><span>{rarity}</span><strong>{shardBalances[rarity]}</strong><small>shards</small></div>
+          ))}
+        </div>
+        {catalogSource === 'demo' && <p className="banner">Crafting uses the currently loaded catalog. Load LOB to craft real printings.</p>}
+        <div className="crafting-controls">
+          <label>Rarity
+            <select value={craftRarity} onChange={(event) => setCraftRarity(event.target.value as typeof craftRarity)}>
+              {RARITY_BANDS.map((rarity) => <option key={rarity} value={rarity}>{rarity}</option>)}
+            </select>
+          </label>
+          <label>Card
+            <select value={selectedCraftCardId} onChange={(event) => setCraftCardId(event.target.value)} disabled={!craftableCards.length}>
+              {craftableCards.map((card) => <option value={card.id} key={card.id}>{card.name} · {card.setCode}</option>)}
+            </select>
+          </label>
+          <button className="btn" disabled={!selectedCraftCardId || shardBalances[craftRarity] < CRAFTING_COST[craftRarity]} onClick={() => {
+            const card = craftableCards.find((item) => item.id === selectedCraftCardId)
+            if (!card || !window.confirm(`Craft ${card.name} for ${CRAFTING_COST[craftRarity]} ${craftRarity} shards?`)) return
+            try {
+              craftCard(card.id, catalog)
+              setError(null)
+            } catch (cause) {
+              setError(cause instanceof Error ? cause.message : 'Could not craft this card.')
+            }
+          }}>Craft · {CRAFTING_COST[craftRarity]} shards</button>
+        </div>
+        <div className="dismantle-list">
+          <h3>Extra copies</h3>
+          {dismantleCandidates.length === 0 ? <p className="muted small">No extra copies in the loaded catalog.</p> : dismantleCandidates.map(({ card, copies }) => {
+            let rarity: (typeof RARITY_BANDS)[number]
+            try { rarity = rarityBand(card.rarity) } catch { return null }
+            return <div className="dismantle-row" key={card.id}>
+              <span><strong>{card.name}</strong><small>{rarity} · {copies - 1} extra {copies === 2 ? 'copy' : 'copies'}</small></span>
+              <button className="btn secondary" onClick={() => {
+                if (!window.confirm(`Dismantle one extra ${card.name}? You will keep one copy and gain 1 ${rarity} shard.`)) return
+                try {
+                  dismantleCard(card.id, catalog)
+                  setError(null)
+                } catch (cause) {
+                  setError(cause instanceof Error ? cause.message : 'Could not dismantle this card.')
+                }
+              }}>Dismantle · +1 shard</button>
+            </div>
+          })}
+        </div>
+        {(data.cardGame.craftingTransactions ?? []).length > 0 && (
+          <details className="crafting-history">
+            <summary>Crafting history · {data.cardGame.craftingTransactions.length} actions</summary>
+            <ol>
+              {[...data.cardGame.craftingTransactions].reverse().slice(0, 20).map((transaction) => {
+                const card = catalogById.get(transaction.cardId)
+                return <li key={transaction.id}>{transaction.kind === 'craft' ? 'Crafted' : 'Dismantled'} {card?.name ?? transaction.cardId} · {transaction.kind === 'craft' ? 'spent' : 'earned'} {transaction.shardAmount} {transaction.rarity} shards</li>
+              })}
+            </ol>
+          </details>
+        )}
       </section>
 
       <section className="panel summon-banner" aria-labelledby="active-banner-title">
@@ -320,14 +665,25 @@ export default function CardsTab() {
               {PACK_SIZE} distinct printings per pack · duplicates across packs add to your collection.
             </p>
           </div>
-          <button
-            ref={openPackButtonRef}
-            className="btn summon-button"
-            onClick={handleOpenPack}
-            disabled={balance < PACK_COST || catalog.length < PACK_SIZE || (guaranteesNextPack && !hasSecretRareAvailable)}
-          >
-            {balance < PACK_COST ? `Need ${PACK_COST} points` : `Summon · ${PACK_COST} points`}
-          </button>
+          <div className="summon-actions">
+            <button
+              ref={openPackButtonRef}
+              className="btn summon-button"
+              onClick={handleOpenPack}
+              disabled={balance < PACK_COST || catalog.length < PACK_SIZE || (guaranteesNextPack && !hasSecretRareAvailable)}
+            >
+              {balance < PACK_COST ? `Need ${PACK_COST} DP` : `Summon · ${PACK_COST} DP`}
+            </button>
+            <button
+              className="btn secondary summon-button ten-pack-button"
+              onClick={handleOpenTenPack}
+              disabled={!canOpenTenPack}
+              aria-label={`Summon ten five-card packs for ${TEN_PACK_COST} Duel Points`}
+            >
+              {balance < TEN_PACK_COST ? `10 packs · Need ${TEN_PACK_COST} DP` : `10 packs · ${TEN_PACK_COST} DP`}
+              <small>50 cards · SR+ guaranteed</small>
+            </button>
+          </div>
         </div>
 
         <div className="summon-status">
@@ -356,22 +712,26 @@ export default function CardsTab() {
           </div>
           <div className="summon-economy">
             <span>PACK COST <strong>{PACK_COST} DP</strong></span>
+            <span>10-PACK BUNDLE <strong>{TEN_PACK_COST} DP · SAVE {PACK_COST * TEN_PACK_COUNT - TEN_PACK_COST}</strong></span>
             <span>HABIT REWARD <strong>{COMPLETION_REWARD} DP</strong></span>
             <span>REAL-MONEY PURCHASES <strong>NONE</strong></span>
           </div>
         </div>
+        {catalog.length >= PACK_SIZE && (!hasSecretRareAvailable || !hasSuperRareAvailable) && (
+          <p className="small muted" role="status">
+            The 10-pack bundle is unavailable until this catalog includes both a Secret Rare (for pity) and an SR+ card.
+          </p>
+        )}
 
         <div className="summon-rates">
           <div className="row">
             <strong>Base rarity weights</strong>
-            <span className="small muted">per card · guarantee overrides on the 10th pack</span>
+            <span className="small muted">app-defined weights per card · normalized over rarities available in this catalog</span>
           </div>
           <div className="rarity-odds" aria-label="Per-card base rarity weights">
-            <span>COMMON <b>60%</b></span>
-            <span>RARE <b>25%</b></span>
-            <span>SUPER RARE <b>10%</b></span>
-            <span>ULTRA RARE <b>4%</b></span>
-            <span>SECRET RARE <b>1%</b></span>
+            {RARITY_WEIGHTS.map(({ rarity, weight }) => (
+              <span key={rarity}>{rarity.toUpperCase()} <b>{weight}%</b></span>
+            ))}
           </div>
         </div>
       </section>
@@ -401,22 +761,22 @@ export default function CardsTab() {
         {error && <p className="banner" role="alert">{error}</p>}
       </section>
 
-      {revealedPack && !activeReveal && (
+      {revealedPacks.length > 0 && !activeReveal && (
         <section className="panel" aria-live="polite">
           <div className="row cards-heading">
             <div>
               <p className="eyebrow">SUMMON HISTORY</p>
               <h2 ref={revealedHeadingRef} tabIndex={-1}>Previously revealed pulls</h2>
             </div>
-            <button className="btn secondary" onClick={() => setRevealedPackId(null)}>Dismiss</button>
+            <button className="btn secondary" onClick={() => setRevealedPackIds([])}>Dismiss</button>
           </div>
           <div className="card-grid">
-            {revealedCards.map((card) => <CardTile card={card} key={card.id} />)}
+            {revealedCards.map((card, index) => <CardTile card={card} key={`${card.id}:${index}`} />)}
           </div>
         </section>
       )}
 
-      {activeReveal && activePack && createPortal(
+      {activeReveal && activePacks.length > 0 && createPortal(
         <div className="pack-reveal-backdrop">
           <section
             ref={revealDialogRef}
@@ -430,7 +790,7 @@ export default function CardsTab() {
               <div className="pack-reveal-heading">
                 <div>
                   <p className="eyebrow">SUMMON SEQUENCE</p>
-                  <h2 id="pack-reveal-title">A new collection begins</h2>
+                  <h2 id="pack-reveal-title">{activeReveal.progress.totalCards > PACK_SIZE ? 'Ten-pack summon' : 'A new collection begins'}</h2>
                 </div>
                 <button className="reveal-skip" onClick={skipActiveReveal}>Skip</button>
               </div>
@@ -441,10 +801,10 @@ export default function CardsTab() {
                 <button className="sealed-pack" onClick={advanceActiveReveal} aria-label="Reveal the first card">
                   <span className="sealed-pack-sigil" aria-hidden="true">✦</span>
                   <strong>{catalogSource === 'demo' ? 'PRACTICE SUMMON' : 'LOB COLLECTION'}</strong>
-                  <small>{PACK_SIZE} CARDS · ONE GUARANTEE</small>
+                  <small>{activeReveal.progress.totalCards} CARDS · {activePacks.length > 1 ? 'SR+ GUARANTEED' : 'ONE PACK'}</small>
                   <span className="sealed-pack-hint">TAP TO REVEAL</span>
                 </button>
-                <p className="muted">The cards are sealed. The first reveal is yours when you're ready.</p>
+                <p className="muted">The cards are sealed. Reveal them at your pace, or skip to all results.</p>
                 <button className="btn reveal-action" onClick={advanceActiveReveal}>Reveal first card</button>
               </div>
             )}
@@ -452,13 +812,14 @@ export default function CardsTab() {
             {activeReveal.progress.phase === 'cards' && currentCard && (
               <div className={`pull-scene ${rarityClass(currentCard.rarity)} ${isHighRarity(currentCard.rarity) ? 'pull-scene-premium' : 'pull-scene-standard'}`}>
                 <div className="pull-scene-stars" aria-hidden="true" />
+                <div className={`summon-tear-flash${activeReveal.progress.revealedCount === 1 ? ' first-tear' : ''}`} aria-hidden="true" />
                 <div className="pull-scene-topline">
-                  <span>SUMMON RESULT <b>{activeReveal.progress.revealedCount} / {PACK_SIZE}</b></span>
+                  <span>{activePacks.length > 1 ? 'BUNDLE PULL' : 'SUMMON RESULT'} <b>{activeReveal.progress.revealedCount} / {activeReveal.progress.totalCards}</b></span>
                   <button className="reveal-skip" onClick={skipActiveReveal}>Skip</button>
                 </div>
-                <div className="pull-artwork-wrap" key={`${activeReveal.packId}:${currentCard.id}`}>
+                <div className="pull-artwork-wrap" key={`${activeReveal.packIds.join(':')}:${activeReveal.progress.revealedCount}:${currentCard.id}`}>
                   <div className="pull-artwork-aura" aria-hidden="true" />
-                  <article className={`pull-artwork-card ${rarityClass(currentCard.rarity)}`} aria-label={`${cardLabel(currentCard)}, pull ${activeReveal.progress.revealedCount} of ${PACK_SIZE}`}>
+                  <article className={`pull-artwork-card ${rarityClass(currentCard.rarity)}`} aria-label={`${cardLabel(currentCard)}, pull ${activeReveal.progress.revealedCount} of ${activeReveal.progress.totalCards}`}>
                     {currentCard.imageUrl || currentCard.artworkUrl
                       ? <img src={currentCard.imageUrl ?? currentCard.artworkUrl} alt="" className="pull-artwork-image" />
                       : <div className="pull-artwork-placeholder" aria-hidden="true">
@@ -482,7 +843,7 @@ export default function CardsTab() {
                   </div>
                 </div>
                 <button className="pull-continue" onClick={advanceActiveReveal}>
-                  {activeReveal.progress.revealedCount === PACK_SIZE ? 'Complete reveal' : 'Continue'}
+                  {activeReveal.progress.revealedCount === activeReveal.progress.totalCards ? 'Complete reveal' : 'Continue'}
                   <span aria-hidden="true">→</span>
                 </button>
               </div>
@@ -499,7 +860,7 @@ export default function CardsTab() {
                 <div className="pack-reveal-results">
                   <p className="muted">All {activeCards.length} pulls are in your binder.</p>
                   <div className="card-grid">
-                    {activeCards.map((card) => <CardTile card={card} key={card.id} />)}
+                    {activeCards.map((card, index) => <CardTile card={card} key={`${card.id}:${index}`} />)}
                   </div>
                   <button className="btn reveal-action" onClick={dismissActiveReveal}>Return to collection</button>
                 </div>
@@ -508,10 +869,10 @@ export default function CardsTab() {
 
             <p className="sr-only" aria-live="polite" aria-atomic="true">
               {activeReveal.progress.phase === 'pack'
-                ? 'Pack opening. The first card will appear shortly. Select reveal first card to continue now.'
+                ? `Pack opening. ${activeReveal.progress.totalCards} cards are ready. Select reveal first card to continue now.`
                 : activeReveal.progress.phase === 'complete'
                   ? `All ${activeCards.length} cards revealed.`
-                  : `Card ${activeReveal.progress.revealedCount} of ${PACK_SIZE}: ${currentCard ? cardLabel(currentCard) : 'card details unavailable'}.`}
+                  : `Card ${activeReveal.progress.revealedCount} of ${activeReveal.progress.totalCards}: ${currentCard ? cardLabel(currentCard) : 'card details unavailable'}.`}
             </p>
           </section>
         </div>,
@@ -714,13 +1075,30 @@ export default function CardsTab() {
         ) : (
           <>
             <ol className="pack-history">
-              {visiblePacks.map((pack) => (
-                <li key={pack.id}>
-                  <span>{new Date(pack.openedAt).toLocaleString()}</span>
-                  <span>{pack.bannerId === LOB_BANNER_ID ? LOB_SET_NAME : 'Practice summon'} · {pack.cardIds.length} cards · {pack.cost} points</span>
-                  <button className="text-button" onClick={() => setRevealedPackId(pack.id)}>View pulls</button>
-                </li>
-              ))}
+              {visibleHistoryPacks.map((pack) => {
+                const bundlePacks = pack.bundleId
+                  ? data.cardGame.openedPacks.filter((candidate) => candidate.bundleId === pack.bundleId)
+                  : [pack]
+                const bundleTransaction = pack.bundleId
+                  ? data.cardGame.transactions.find((transaction) => transaction.id === `bundle:${pack.bundleId}`)
+                  : undefined
+                const pulls = bundlePacks.flatMap((entry) => entry.cardIds)
+                return (
+                  <li key={pack.id}>
+                    <span>{new Date(pack.openedAt).toLocaleString()}</span>
+                    <span>
+                      {pack.bannerId === LOB_BANNER_ID ? LOB_SET_NAME : 'Practice summon'}
+                      {' · '}
+                      {pack.bundleId
+                        ? `${bundlePacks.length}-pack bundle · ${pulls.length} cards · ${bundleTransaction ? `${Math.abs(bundleTransaction.amount)} DP total` : 'bundle payment unavailable'}`
+                        : `${pack.cardIds.length} cards · ${pack.cost} points`}
+                    </span>
+                    <button className="text-button" onClick={() => setRevealedPackIds(bundlePacks.map((entry) => entry.id))}>
+                      {pack.bundleId ? 'View bundle pulls' : 'View pulls'}
+                    </button>
+                  </li>
+                )
+              })}
             </ol>
             {historyPageCount > 1 && (
               <div className="row" style={{ justifyContent: 'center', marginTop: 16 }}>

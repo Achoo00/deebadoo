@@ -57,7 +57,8 @@ export default function SettingsTab({ goImportExport }: { goImportExport: () => 
         <ul className="small">
           <li><b>Daily flow:</b> Checklist → tap the circle to complete a habit → watch XP in the header.</li>
           <li><b>Summons:</b> each new habit check-in earns {COMPLETION_REWARD} Duel Points; a five-card pack costs {PACK_COST}. Banner rates and the {SECRET_RARE_PITY_PACKS}-pack Secret Rare guarantee are shown before you summon.</li>
-          <li><b>Collection:</b> pulls, duplicates, wallet history, and banner guarantee progress are saved locally. There are no real-money purchases.</li>
+          <li><b>Rewards:</b> claim daily login and Battle Pass rewards, then check Summons for one-time achievement rewards.</li>
+          <li><b>Collection:</b> pulls, duplicates, wallet history, crafting shards, and banner guarantee progress are saved locally. Keep one copy of each printing when dismantling extras. There are no real-money purchases.</li>
           <li><b>Missed some days?</b> Use the date navigation (or click a heatmap day) and record them — backfill is unlimited.</li>
           <li><b>Keyboard:</b> <span className="kbd">t</span> today · <span className="kbd">←</span>/<span className="kbd">→</span> change day in Checklist · <span className="kbd">n</span> new habit · <span className="kbd">?</span> this help (Settings)</li>
           <li><b>XP rules:</b> see “How XP works” at the bottom of the XP tab.</li>
@@ -67,7 +68,7 @@ export default function SettingsTab({ goImportExport }: { goImportExport: () => 
 
       <section className="panel">
         <h2>Reset</h2>
-        <p className="muted">Removes ALL Deebadoo data from this browser — habits, completions, categories, tags, and settings — and re-seeds the default categories. Export first if you might want it back.</p>
+        <p className="muted">Removes ALL Deebadoo data from this browser — habits, completions, categories, tags, wallet, collection, reward progress, and settings — and re-seeds the default categories. Export first if you might want it back.</p>
         {!confirming ? (
           <button className="btn danger" onClick={() => setConfirming(true)}>Reset everything…</button>
         ) : (

@@ -4,6 +4,8 @@ import { prettyDate, periodRange, todayKey } from '../lib/dates'
 import { replayFor, useStore } from '../lib/store'
 import Icon from './Icon'
 import LevelEmblem from './LevelEmblem'
+import { battlePassName, currentBattlePass, nextBattlePassTier, reachedTier, rewardLabel, seasonDaysRemaining } from '../lib/battlePass'
+import { dailyLoginStatus } from '../lib/dailyLogin'
 
 export default function Home() {
   const data = useStore((s) => s.data)
@@ -23,6 +25,12 @@ export default function Home() {
   const rep = useMemo(() => replayFor(data), [data])
   const level = levelFromXp(rep.overall)
   const progress = activeHabits.length ? Math.round((completedToday.length / activeHabits.length) * 100) : 0
+  const battlePass = currentBattlePass(data.cardGame, today)
+  const nextTier = nextBattlePassTier(battlePass)
+  const battlePassReached = reachedTier(battlePass)
+  const battlePassDaysRemaining = seasonDaysRemaining(today)
+  const claimDailyLoginReward = useStore((s) => s.claimDailyLoginReward)
+  const loginStatus = dailyLoginStatus(data.cardGame.dailyLogin, today)
 
   return (
     <div className="home-dashboard">
@@ -68,6 +76,40 @@ export default function Home() {
           <a href="#xp" aria-label="View XP and levels">→</a>
         </article>
       </section>
+
+      <section className="home-daily-login" aria-label="Daily login reward">
+        <div>
+          <p className="eyebrow">DAILY LOGIN · {prettyDate(today).toUpperCase()}</p>
+          <strong>{loginStatus.claimed ? `${loginStatus.streak}-day streak claimed` : `${loginStatus.nextStreak}-day streak ready`}</strong>
+        </div>
+        <div className="home-daily-login-reward">
+          <span>NEXT REWARD</span>
+          <b>{loginStatus.reward} Duel Points</b>
+        </div>
+        <button
+          className="btn"
+          onClick={() => claimDailyLoginReward(today)}
+          disabled={loginStatus.claimed}
+        >
+          {loginStatus.claimed ? 'Claimed today' : 'Claim reward'}
+        </button>
+      </section>
+
+      <a className="home-battle-pass" href="#cards" aria-label="Open the Battle Pass">
+        <div>
+          <p className="eyebrow">BATTLE PASS · {battlePassName(battlePass.seasonId).toUpperCase()}</p>
+          <strong>{nextTier ? `Tier ${nextTier.tier}: ${rewardLabel(nextTier.reward)}` : 'All 30 tiers complete'}</strong>
+        </div>
+        <div className="home-battle-pass-progress">
+          <span>{battlePass.xp} XP · Tier {battlePassReached}/30 · {battlePassDaysRemaining}d left</span>
+          {nextTier && (
+            <div className="progress" role="progressbar" aria-label="Battle Pass progress" aria-valuemin={0} aria-valuemax={nextTier.xpRequired} aria-valuenow={Math.min(battlePass.xp, nextTier.xpRequired)}>
+              <span style={{ width: `${Math.min(100, battlePass.xp / nextTier.xpRequired * 100)}%` }} />
+            </div>
+          )}
+        </div>
+        <b aria-hidden="true">→</b>
+      </a>
 
     </div>
   )

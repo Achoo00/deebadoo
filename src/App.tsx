@@ -3,7 +3,7 @@ import { useStore } from './lib/store'
 import { levelFromXp } from './lib/engine'
 import { replayFor } from './lib/store'
 import { downloadExport } from './lib/io'
-import { COMPLETION_REWARD, PACK_COST, PACK_SIZE, SECRET_RARE_PITY_PACKS } from './lib/cards'
+import { COMPLETION_REWARD, PACK_COST, PACK_SIZE, SECRET_RARE_PITY_PACKS, TEN_PACK_COST, walletBalance } from './lib/cards'
 import Checklist from './components/Checklist'
 import Analytics from './components/Analytics'
 import XpTab from './components/XpTab'
@@ -93,12 +93,23 @@ export default function App() {
 
   const rep = useMemo(() => replayFor(data), [data])
   const overall = levelFromXp(rep.overall)
+  const duelPoints = walletBalance(data.cardGame.transactions)
 
   // XP gain feedback: chip pop on any increase, toast on level-up.
   const [xpPop, setXpPop] = useState(false)
+  const [walletPop, setWalletPop] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const prevXpRef = useRef<number | null>(null)
   const prevLevelRef = useRef<number | null>(null)
+  const prevWalletRef = useRef<number | null>(null)
+  useEffect(() => {
+    const previous = prevWalletRef.current
+    prevWalletRef.current = duelPoints
+    if (previous === null || previous === duelPoints) return
+    setWalletPop(true)
+    const timeout = window.setTimeout(() => setWalletPop(false), 650)
+    return () => window.clearTimeout(timeout)
+  }, [duelPoints])
   useEffect(() => {
     const prevXp = prevXpRef.current
     const prevLevel = prevLevelRef.current
@@ -163,6 +174,15 @@ export default function App() {
             <strong>Level {overall.level}<span> · {rep.overall.toLocaleString()} XP</span></strong>
           </div>
           <div className="topbar-actions">
+            <button
+              className={`wallet-chip${walletPop ? ' wallet-pop' : ''}${duelPoints < 0 ? ' wallet-negative' : ''}`}
+              onClick={() => setTab('cards')}
+              aria-label={`${duelPoints.toLocaleString()} Duel Points. Open Summons`}
+              title="Duel Points earned in-app"
+            >
+              <span className="wallet-gem" aria-hidden="true">◆</span>
+              <span><small>DUEL POINTS</small><strong>{duelPoints.toLocaleString()}</strong></span>
+            </button>
             <button className="btn secondary app-hub-button" onClick={() => navigate({ area: 'hub' })}>
               <span aria-hidden="true">⌂</span><span>Apps</span>
             </button>
@@ -239,10 +259,12 @@ export default function App() {
             <ol>
               <li>Visit <b>Summons</b> to see the active banner, its exact rarity weights, and the Secret Rare guarantee: one within every {SECRET_RARE_PITY_PACKS} packs.</li>
               <li>Create a habit in the <b>Habits</b> tab, then complete each new habit/date check-in from the <b>Checklist</b> to earn XP and {COMPLETION_REWARD} Duel Points.</li>
-              <li>Spend {PACK_COST} points on a {PACK_SIZE}-card summon. Pulls and duplicate copies are added to your collection.</li>
+              <li>Removing a rewarded check-in claws back its Duel Points; if already spent, your balance may go below zero.</li>
+              <li>Spend {PACK_COST} DP on one {PACK_SIZE}-card summon or {TEN_PACK_COST} DP on ten packs with an SR+ guarantee. Pulls and duplicate copies are added to your collection.</li>
+              <li>Claim your daily login reward and earn Battle Pass progress from new check-ins. Summons also has one-time achievement rewards and rarity-shard crafting.</li>
               <li>Missed a day? Navigate back and record it — backfill is unlimited.</li>
             </ol>
-            <p className="small muted">Duel Points are earned in-game only; there are no real-money purchases. Your collection and guarantee progress stay in this browser.</p>
+            <p className="small muted">Duel Points and rewards are earned in-game only; there are no real-money purchases. Your collection, reward progress, and guarantee counters stay in this browser.</p>
             <p className="banner">
               Heads up: Deebadoo stores your data <b>only in this browser, on this device</b>. Clearing browser
               data destroys it, and it does not sync between devices. Export a JSON backup from the header or the

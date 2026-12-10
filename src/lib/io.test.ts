@@ -75,7 +75,14 @@ describe('Import validation (Spec §10)', () => {
     }
     const preview = parseImport(JSON.stringify(v2), data)
     const replaced = applyReplace(data, preview.payload)
-    expect(replaced.cardGame).toEqual({ transactions: [], openedPacks: [], pityByBanner: {}, starterCardIds: [] })
+    expect(replaced.cardGame).toMatchObject({
+      transactions: [],
+      openedPacks: [],
+      pityByBanner: {},
+      starterCardIds: [],
+      seasonCardIds: [],
+    })
+    expect(replaced.cardGame.battlePass.seasonId).toMatch(/^\d{4}-\d{2}$/)
   })
 
   it('imports older v3 card state with default banner identity and pity progress', () => {
@@ -107,6 +114,7 @@ describe('Import validation (Spec §10)', () => {
       reason: 'pack-purchase',
       createdAt: '2026-11-30T00:00:00Z',
     })
+
     data.cardGame.openedPacks.push({
       id: 'opened-1',
       bannerId: 'lob-starter',
@@ -120,6 +128,31 @@ describe('Import validation (Spec §10)', () => {
     expect(twice.cardGame.transactions).toHaveLength(1)
     expect(twice.cardGame.openedPacks).toHaveLength(1)
     expect(walletBalance(twice.cardGame.transactions)).toBe(-100)
+  })
+
+  it('round-trips completion clawbacks and ten-pack bundle identity', () => {
+    const data = defaultData()
+    data.cardGame.transactions.push(
+      { id: 'completion:h1:2026-12-09', amount: 25, reason: 'habit-completion', createdAt: '2026-12-09T10:00:00Z' },
+      { id: 'clawback:completion:h1:2026-12-09', amount: -25, reason: 'completion-clawback', createdAt: '2026-12-09T11:00:00Z' },
+      { id: 'bundle:bundle-1', amount: -900, reason: 'pack-purchase', createdAt: '2026-12-09T12:00:00Z' },
+    )
+    data.cardGame.openedPacks.push({
+      id: 'pack-1',
+      bundleId: 'bundle-1',
+      bannerId: 'lob-starter',
+      cardIds: ['one', 'two', 'three', 'four', 'five'],
+      openedAt: '2026-12-09T12:00:00Z',
+      cost: 100,
+    })
+    const exported = buildExport(data)
+    const preview = parseImport(JSON.stringify(exported), defaultData())
+    const replaced = applyReplace(defaultData(), preview.payload)
+    expect(walletBalance(replaced.cardGame.transactions)).toBe(-900)
+    expect(replaced.cardGame.openedPacks[0].bundleId).toBe('bundle-1')
+    const merged = applyMerge(replaced, preview.payload)
+    expect(merged.cardGame.transactions).toHaveLength(3)
+    expect(merged.cardGame.openedPacks).toHaveLength(1)
   })
 
   it('merges banner pity without discarding the higher guarantee progress', () => {
@@ -138,5 +171,39 @@ describe('Import validation (Spec §10)', () => {
     payload.cardGame!.starterCardIds = ['sample-one', 'sample-two']
 
     expect(applyMerge(current, payload).cardGame.starterCardIds).toEqual(['sample-one', 'sample-two'])
+  })
+
+  it('round-trips and merges achievements, login best streak, and crafting history idempotently', () => {
+    const current = defaultData()
+    current.cardGame.transactions.push({
+      id: 'achievement:checkins-10', amount: 50, reason: 'achievement-reward', createdAt: '2026-12-09T00:00:00Z',
+    })
+    current.cardGame.dailyLogin.bestStreak = 8
+    current.cardGame.craftingTransactions.push({
+      id: 'crafting-1', kind: 'dismantle', cardId: 'demo-001', rarity: 'Common', shardAmount: 1, createdAt: '2026-12-09T00:00:00Z',
+    })
+    const exportPayload = buildExport(current)
+    const parsed = parseImport(JSON.stringify(exportPayload), defaultData())
+    const replaced = applyReplace(defaultData(), parsed.payload)
+    expect(replaced.cardGame.transactions[0].id).toBe('achievement:checkins-10')
+    expect(replaced.cardGame.dailyLogin.bestStreak).toBe(8)
+    expect(replaced.cardGame.craftingTransactions).toHaveLength(1)
+    const merged = applyMerge(replaced, parsed.payload)
+    expect(merged.cardGame.craftingTransactions).toHaveLength(1)
+    expect(merged.cardGame.dailyLogin.bestStreak).toBe(8)
+  })
+
+  it('deduplicates repeated ledger IDs during replace import', () => {
+    const data = defaultData()
+    const payload = buildExport(data)
+    payload.cardGame!.transactions = [
+      { id: 'achievement:checkins-10', amount: 50, reason: 'achievement-reward', createdAt: '' },
+      { id: 'achievement:checkins-10', amount: 500, reason: 'achievement-reward', createdAt: '' },
+    ]
+    const preview = parseImport(JSON.stringify(payload), data)
+    const replaced = applyReplace(data, preview.payload)
+    expect(preview.rejected.join(' ')).toMatch(/duplicate wallet transaction/)
+    expect(walletBalance(replaced.cardGame.transactions)).toBe(50)
+    expect(replaced.cardGame.transactions).toHaveLength(1)
   })
 })

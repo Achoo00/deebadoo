@@ -31,10 +31,12 @@ export const DEMO_BANNER_ID = 'demo-starter'
 export const CARD_CATALOG_CACHE_KEY = 'habit-tracker:cards:lob:v3'
 export const PACK_SIZE = 5
 export const PACK_COST = 100
+export const TEN_PACK_COUNT = 10
+export const TEN_PACK_COST = PACK_COST * 9
 export const COMPLETION_REWARD = 25
 export const SECRET_RARE_PITY_PACKS = 10
 
-const rarityWeights: Array<{ rarity: RarityBand; weight: number }> = [
+export const RARITY_WEIGHTS: Array<{ rarity: RarityBand; weight: number }> = [
   { rarity: 'Common', weight: 60 },
   { rarity: 'Rare', weight: 25 },
   { rarity: 'Super Rare', weight: 10 },
@@ -106,7 +108,7 @@ export const DEMO_CARDS: CollectibleCard[] = [
   edition: 'unknown',
 }))
 
-function rarityBand(value: string): RarityBand {
+export function rarityBand(value: string): RarityBand {
   const rarity = value.toLowerCase()
   if (rarity.includes('secret')) return 'Secret Rare'
   if (rarity.includes('ultra')) return 'Ultra Rare'
@@ -183,8 +185,8 @@ export function cacheCatalog(
   storage.setItem(CARD_CATALOG_CACHE_KEY, JSON.stringify(cards))
 }
 
-function chooseRarity(available: Set<RarityBand>, random: () => number): RarityBand {
-  const choices = rarityWeights.filter((entry) => available.has(entry.rarity))
+export function chooseRarity(available: Set<RarityBand>, random: () => number): RarityBand {
+  const choices = RARITY_WEIGHTS.filter((entry) => available.has(entry.rarity))
   const total = choices.reduce((sum, entry) => sum + entry.weight, 0)
   let roll = random() * total
   for (const entry of choices) {
@@ -198,13 +200,19 @@ export function drawPack(
   cards: CollectibleCard[],
   random: () => number = Math.random,
   guaranteeSecretRare = false,
+  guaranteeSuperRare = false,
 ): CollectibleCard[] {
   if (cards.length < PACK_SIZE) throw new Error(`A pack needs at least ${PACK_SIZE} distinct cards.`)
   const guaranteed = guaranteeSecretRare
     ? cards.filter((card) => rarityBand(card.rarity) === 'Secret Rare')
-    : []
+    : guaranteeSuperRare
+      ? cards.filter((card) => ['Super Rare', 'Ultra Rare', 'Secret Rare'].includes(rarityBand(card.rarity)))
+      : []
   if (guaranteeSecretRare && guaranteed.length === 0) {
     throw new Error('This banner has no Secret Rare cards available for its guarantee.')
+  }
+  if (!guaranteeSecretRare && guaranteeSuperRare && guaranteed.length === 0) {
+    throw new Error('This banner has no Super Rare or better cards available for its guarantee.')
   }
   const guaranteedCard = guaranteed.length
     ? guaranteed[Math.min(guaranteed.length - 1, Math.floor(random() * guaranteed.length))]
@@ -232,6 +240,13 @@ export function hasSecretRare(cards: CollectibleCard[]): boolean {
   return cards.some((card) => card.rarity.toLowerCase().includes('secret'))
 }
 
+export function hasSuperRarePlus(cards: CollectibleCard[]): boolean {
+  return cards.some((card) => {
+    const rarity = rarityBand(card.rarity)
+    return rarity === 'Super Rare' || rarity === 'Ultra Rare' || rarity === 'Secret Rare'
+  })
+}
+
 export function walletBalance(transactions: Array<{ amount: number }>): number {
   return transactions.reduce((sum, transaction) => sum + transaction.amount, 0)
 }
@@ -239,11 +254,18 @@ export function walletBalance(transactions: Array<{ amount: number }>): number {
 export function collectionCounts(
   openedPacks: Array<{ cardIds: string[] }>,
   starterCardIds: string[] = [],
+  seasonCardIds: string[] = [],
+  craftingTransactions: Array<{ kind: 'dismantle' | 'craft'; cardId: string }> = [],
 ): Record<string, number> {
   const counts: Record<string, number> = {}
   for (const id of starterCardIds) counts[id] = (counts[id] ?? 0) + 1
+  for (const id of seasonCardIds) counts[id] = (counts[id] ?? 0) + 1
   for (const pack of openedPacks) {
     for (const id of pack.cardIds) counts[id] = (counts[id] ?? 0) + 1
   }
-  return counts
+  for (const transaction of craftingTransactions) {
+    counts[transaction.cardId] = (counts[transaction.cardId] ?? 0)
+      + (transaction.kind === 'craft' ? 1 : -1)
+  }
+  return Object.fromEntries(Object.entries(counts).filter(([, count]) => count > 0))
 }

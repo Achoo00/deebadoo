@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { AppData, Habit } from './types'
+import type { AppData, Habit, WalletTransaction } from './types'
 import { uid } from './types'
 import { loadData, resetData, saveData } from './storage'
 import { addDays, periodRange, todayKey } from './dates'
@@ -11,12 +11,28 @@ import {
   COMPLETION_REWARD,
   drawPack,
   hasSecretRare,
+  hasSuperRarePlus,
   LOB_BANNER_ID,
   PACK_COST,
+  PACK_SIZE,
+  TEN_PACK_COST,
+  TEN_PACK_COUNT,
   SECRET_RARE_PITY_PACKS,
   walletBalance,
+  collectionCounts,
+  rarityBand,
 } from './cards'
 import type { CollectibleCard } from './cards'
+import {
+  BATTLE_PASS_COMPLETION_XP,
+  battlePassTiers,
+  normalizeBattlePass,
+  seasonIdForDate,
+  SEASON_CARD_ID,
+} from './battlePass'
+import { dailyLoginStatus, normalizeDailyLogin } from './dailyLogin'
+import { achievementProgress, achievementRewardTransaction } from './achievements'
+import { CRAFTING_COST, rarityShards } from './crafting'
 
 /**
  * Architecture note: replay() is a full-history derivation and several
@@ -32,6 +48,24 @@ export function replayFor(data: AppData): ReplayResult {
   return rep
 }
 
+export function completionClawbacksForRemoval(data: AppData, rewardIds: string[]): WalletTransaction[] {
+  return [...new Set(rewardIds)].flatMap((rewardId) => {
+    const earned = data.cardGame.transactions.find(
+      (transaction) => transaction.id === rewardId && transaction.reason === 'habit-completion',
+    )
+    const clawbackId = `clawback:${rewardId}`
+    return earned && earned.amount > 0
+      && !data.cardGame.transactions.some((transaction) => transaction.id === clawbackId)
+      ? [{
+          id: clawbackId,
+          amount: -earned.amount,
+          reason: 'completion-clawback' as const,
+          createdAt: new Date().toISOString(),
+        }]
+      : []
+  })
+}
+
 interface Store {
   data: AppData
   saveError: boolean
@@ -43,6 +77,12 @@ interface Store {
   toggleCompletion: (habitId: string, date: string) => void
   bulkComplete: (date: string, habitIds: string[]) => void
   openPack: (cards: CollectibleCard[], random?: () => number, bannerId?: string) => void
+  openTenPack: (cards: CollectibleCard[], random?: () => number, bannerId?: string) => string[]
+  claimBattlePassTier: (tier: number) => void
+  claimDailyLoginReward: (date?: string) => void
+  claimAchievement: (achievementId: string, catalog: CollectibleCard[]) => void
+  dismantleCard: (cardId: string, catalog: CollectibleCard[]) => void
+  craftCard: (cardId: string, catalog: CollectibleCard[]) => void
   addCategory: (name: string, color: string, icon: string, description?: string) => void
   updateCategory: (id: string, patch: Partial<AppData['categories'][number]>) => void
   deleteCategory: (id: string) => void
@@ -56,6 +96,24 @@ interface Store {
 
 function commit(set: (p: Partial<Store>) => void, data: AppData) {
   set({ data, saveError: !saveData(data) })
+}
+
+function awardBattlePassForCompletion(data: AppData, completionId: string, date: string): AppData {
+  const seasonId = seasonIdForDate(todayKey(data.settings.homeTimezone))
+  if (seasonIdForDate(date) !== seasonId) return data
+  const pass = normalizeBattlePass(data.cardGame.battlePass, seasonId)
+  if (pass.earnedCompletionIds.includes(completionId)) return data
+  return {
+    ...data,
+    cardGame: {
+      ...data.cardGame,
+      battlePass: {
+        ...pass,
+        xp: pass.xp + BATTLE_PASS_COMPLETION_XP,
+        earnedCompletionIds: [...pass.earnedCompletionIds, completionId],
+      },
+    },
+  }
 }
 
 export const useStore = create<Store>((set, get) => ({
@@ -88,7 +146,18 @@ export const useStore = create<Store>((set, get) => ({
       const next = ids.filter((x) => x !== id)
       if (next.length) completions[date] = next
     }
-    commit(set, { ...data, habits: data.habits.filter((h) => h.id !== id), completions })
+    const rewardIds = Object.entries(data.completions)
+      .filter(([, ids]) => ids.includes(id))
+      .map(([date]) => `completion:${id}:${date}`)
+    const clawbacks = completionClawbacksForRemoval(data, rewardIds)
+    commit(set, {
+      ...data,
+      habits: data.habits.filter((h) => h.id !== id),
+      completions,
+      cardGame: clawbacks.length
+        ? { ...data.cardGame, transactions: [...data.cardGame.transactions, ...clawbacks] }
+        : data.cardGame,
+    })
   },
 
   toggleArchive: (id) => {
@@ -123,7 +192,7 @@ export const useStore = create<Store>((set, get) => ({
       !removing &&
       data.habits.some((habit) => habit.id === habitId) &&
       !data.cardGame.transactions.some((transaction) => transaction.id === rewardId)
-    commit(set, {
+    let nextData: AppData = {
       ...data,
       completions,
       cardGame: shouldReward
@@ -135,7 +204,23 @@ export const useStore = create<Store>((set, get) => ({
             ],
           }
         : data.cardGame,
-    })
+    }
+    if (removing) {
+      const clawbacks = completionClawbacksForRemoval(data, [rewardId])
+      if (clawbacks.length > 0) {
+        nextData = {
+          ...nextData,
+          cardGame: {
+            ...nextData.cardGame,
+            transactions: [...nextData.cardGame.transactions, ...clawbacks],
+          },
+        }
+      }
+    }
+    if (!removing && data.habits.some((habit) => habit.id === habitId)) {
+      nextData = awardBattlePassForCompletion(nextData, rewardId, date)
+    }
+    commit(set, nextData)
   },
 
   bulkComplete: (date, habitIds) => {
@@ -155,13 +240,19 @@ export const useStore = create<Store>((set, get) => ({
         reason: 'habit-completion' as const,
         createdAt: new Date().toISOString(),
       }))
-    commit(set, {
+    let nextData: AppData = {
       ...data,
       completions: { ...data.completions, [date]: [...setIds] },
       cardGame: rewards.length
         ? { ...data.cardGame, transactions: [...data.cardGame.transactions, ...rewards] }
         : data.cardGame,
-    })
+    }
+    for (const id of newlyAdded) {
+      if (knownHabits.has(id)) {
+        nextData = awardBattlePassForCompletion(nextData, `completion:${id}:${date}`, date)
+      }
+    }
+    commit(set, nextData)
   },
 
   openPack: (cards, random, bannerId = LOB_BANNER_ID) => {
@@ -191,6 +282,204 @@ export const useStore = create<Store>((set, get) => ({
           { id, bannerId, cardIds: drawn.map((card) => card.id), openedAt, cost: PACK_COST },
         ],
         pityByBanner,
+      },
+    })
+  },
+
+  openTenPack: (cards, random = Math.random, bannerId = LOB_BANNER_ID) => {
+    const data = get().data
+    if (walletBalance(data.cardGame.transactions) < TEN_PACK_COST) {
+      throw new Error(`You need ${TEN_PACK_COST} Duel Points to open a ten-pack bundle.`)
+    }
+    if (cards.length < PACK_SIZE) {
+      throw new Error(`A pack needs at least ${PACK_SIZE} distinct cards.`)
+    }
+    if (!hasSuperRarePlus(cards)) {
+      throw new Error('This banner has no Super Rare or better cards for the ten-pack guarantee.')
+    }
+    if (!hasSecretRare(cards)) {
+      throw new Error('This banner has no Secret Rare card for its ten-pack pity sequence.')
+    }
+
+    const bundleId = uid()
+    const openedAt = new Date().toISOString()
+    let missedSecretRare = data.cardGame.pityByBanner[bannerId] ?? 0
+    let foundSuperRarePlus = false
+    const packOpenings = []
+
+    for (let index = 0; index < TEN_PACK_COUNT; index++) {
+      const guaranteeSecretRare = missedSecretRare >= SECRET_RARE_PITY_PACKS - 1
+      const guaranteeSuperRare = !foundSuperRarePlus && index === TEN_PACK_COUNT - 1
+      const drawn = drawPack(cards, random, guaranteeSecretRare, guaranteeSuperRare)
+      foundSuperRarePlus ||= hasSuperRarePlus(drawn)
+      missedSecretRare = hasSecretRare(drawn)
+        ? 0
+        : Math.min(missedSecretRare + 1, SECRET_RARE_PITY_PACKS - 1)
+      packOpenings.push({
+        id: uid(),
+        bundleId,
+        bannerId,
+        cardIds: drawn.map((card) => card.id),
+        openedAt,
+        cost: PACK_COST,
+      })
+    }
+
+    commit(set, {
+      ...data,
+      cardGame: {
+        ...data.cardGame,
+        transactions: [
+          ...data.cardGame.transactions,
+          {
+            id: `bundle:${bundleId}`,
+            amount: -TEN_PACK_COST,
+            reason: 'pack-purchase',
+            createdAt: openedAt,
+          },
+        ],
+        openedPacks: [...data.cardGame.openedPacks, ...packOpenings],
+        pityByBanner: { ...data.cardGame.pityByBanner, [bannerId]: missedSecretRare },
+      },
+    })
+    return packOpenings.map((pack) => pack.id)
+  },
+
+  claimBattlePassTier: (tier) => {
+    const data = get().data
+    const today = todayKey(data.settings.homeTimezone)
+    const seasonId = seasonIdForDate(today)
+    const pass = normalizeBattlePass(data.cardGame.battlePass, seasonId)
+    const tierData = battlePassTiers().find((entry) => entry.tier === tier)
+    if (!tierData) throw new Error('That Battle Pass tier does not exist.')
+    if (pass.xp < tierData.xpRequired) throw new Error('That Battle Pass tier is not reached yet.')
+    if (pass.claimedTiers.includes(tier)) return
+
+    const rewardId = `battle-pass:${seasonId}:${tier}`
+    let cardGame = {
+      ...data.cardGame,
+      battlePass: {
+        ...pass,
+        claimedTiers: [...pass.claimedTiers, tier].sort((a, b) => a - b),
+      },
+    }
+    if (tierData.reward.type === 'duel-points') {
+      cardGame = {
+        ...cardGame,
+        transactions: [
+          ...cardGame.transactions,
+          {
+            id: rewardId,
+            amount: tierData.reward.amount,
+            reason: 'battle-pass-reward',
+            createdAt: new Date().toISOString(),
+          },
+        ],
+      }
+    } else {
+      cardGame = {
+        ...cardGame,
+        seasonCardIds: [...new Set([...cardGame.seasonCardIds, SEASON_CARD_ID])],
+      }
+    }
+    commit(set, { ...data, cardGame })
+  },
+
+  claimDailyLoginReward: (date) => {
+    const data = get().data
+    const today = todayKey(data.settings.homeTimezone)
+    if (date !== undefined && date !== today) throw new Error('Daily login rewards can only be claimed for today.')
+    const login = normalizeDailyLogin(data.cardGame.dailyLogin)
+    const status = dailyLoginStatus(login, today)
+    if (status.claimed) return
+    const rewardId = `daily-login:${today}`
+    if (data.cardGame.transactions.some((transaction) => transaction.id === rewardId)) return
+    commit(set, {
+      ...data,
+      cardGame: {
+        ...data.cardGame,
+        transactions: [
+          ...data.cardGame.transactions,
+          {
+            id: rewardId,
+            amount: status.reward,
+            reason: 'daily-login-reward',
+            createdAt: new Date().toISOString(),
+          },
+        ],
+        dailyLogin: {
+          lastVisitDate: today,
+          streak: status.nextStreak,
+          bestStreak: Math.max(login.bestStreak, status.nextStreak),
+          lastClaimDate: today,
+        },
+      },
+    })
+  },
+
+  claimAchievement: (achievementId, catalog) => {
+    const data = get().data
+    const progress = achievementProgress(data, catalog).find((item) => item.achievement.id === achievementId)
+    if (!progress) throw new Error('That achievement does not exist.')
+    if (!progress.eligible) throw new Error('That achievement has not been reached yet.')
+    if (progress.claimed) return
+    const reward = achievementRewardTransaction(achievementId, progress.achievement.reward)
+    commit(set, {
+      ...data,
+      cardGame: { ...data.cardGame, transactions: [...data.cardGame.transactions, reward] },
+    })
+  },
+
+  dismantleCard: (cardId, catalog) => {
+    const data = get().data
+    const card = catalog.find((item) => item.id === cardId)
+    if (!card) throw new Error('That card is not in the loaded catalog.')
+    const counts = collectionCounts(
+      data.cardGame.openedPacks,
+      data.cardGame.starterCardIds,
+      data.cardGame.seasonCardIds,
+      data.cardGame.craftingTransactions ?? [],
+    )
+    if ((counts[cardId] ?? 0) <= 1) throw new Error('Keep at least one copy of each printing in your collection.')
+    const rarity = rarityBand(card.rarity)
+    const transaction = {
+      id: uid(),
+      kind: 'dismantle' as const,
+      cardId,
+      rarity,
+      shardAmount: 1,
+      createdAt: new Date().toISOString(),
+    }
+    commit(set, {
+      ...data,
+      cardGame: {
+        ...data.cardGame,
+        craftingTransactions: [...(data.cardGame.craftingTransactions ?? []), transaction],
+      },
+    })
+  },
+
+  craftCard: (cardId, catalog) => {
+    const data = get().data
+    const card = catalog.find((item) => item.id === cardId)
+    if (!card) throw new Error('That card is not in the loaded catalog.')
+    const rarity = rarityBand(card.rarity)
+    const cost = CRAFTING_COST[rarity]
+    const balances = rarityShards(data.cardGame.craftingTransactions ?? [])
+    if (balances[rarity] < cost) throw new Error(`You need ${cost} ${rarity} shards to craft this card.`)
+    const transaction = {
+      id: uid(),
+      kind: 'craft' as const,
+      cardId,
+      rarity,
+      shardAmount: cost,
+      createdAt: new Date().toISOString(),
+    }
+    commit(set, {
+      ...data,
+      cardGame: {
+        ...data.cardGame,
+        craftingTransactions: [...(data.cardGame.craftingTransactions ?? []), transaction],
       },
     })
   },
