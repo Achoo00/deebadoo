@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom'
 import { useStore } from '../lib/store'
 import {
   collectionCounts,
-  COMPLETION_REWARD,
   DEMO_BANNER_ID,
   DEMO_CARDS,
   drawPack,
@@ -512,14 +511,6 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
 
   return (
     <div className={`cards-page cards-page-${page}`}>
-      {page === 'summons' && <section className="panel cards-hero cards-hero-compact">
-        <div>
-          <p className="eyebrow">Card acquisition</p>
-          <h2>Summons</h2>
-          <p className="muted">Open packs and earn cards with Duel Points ({COMPLETION_REWARD} DP per new check-in).</p>
-        </div>
-      </section>}
-
       {page === 'summons' && <>
       <section className="panel summon-banner" aria-labelledby="active-banner-title">
         <div className="summon-banner-top">

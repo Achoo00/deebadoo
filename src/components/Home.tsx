@@ -3,6 +3,7 @@ import { prettyDate, todayKey } from '../lib/dates'
 import { useStore } from '../lib/store'
 import { dailyLoginStatus } from '../lib/dailyLogin'
 import { PACK_COST, walletBalance } from '../lib/cards'
+import gemNodeArtwork from '../assets/theme/gem-node.webp'
 import {
   battlePassName,
   currentBattlePass,
@@ -208,6 +209,13 @@ export default function Home() {
           burstSignal={pulseCount}
         />
         <div className="arena-horizon-grid" aria-hidden="true" />
+        <svg className="reference-arcane-watermark" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <circle cx="400" cy="250" r="238" />
+          <circle cx="400" cy="250" r="330" />
+          <circle cx="400" cy="250" r="290" strokeDasharray="4 6" />
+          <line x1="60" y1="250" x2="740" y2="250" />
+          <line x1="400" y1="20" x2="400" y2="480" />
+        </svg>
 
         <div className="home-hud-bar">
           <div className="home-hud-cell">
@@ -336,7 +344,7 @@ export default function Home() {
                   <g key={habit.id} className={done ? 'sigil-habit-pip is-done' : 'sigil-habit-pip'}>
                     <title>{`${habit.name} — ${done ? 'Complete' : 'Pending'}`}</title>
                     <circle className="sigil-habit-halo" cx={cx} cy={cy} r={done ? 9 : 6} />
-                    <circle className="sigil-habit-dot" cx={cx} cy={cy} r={done ? 4 : 3} />
+                    <image className="sigil-habit-gem" href={gemNodeArtwork} x={cx - 8} y={cy - 8} width="16" height="16" preserveAspectRatio="xMidYMid meet" />
                   </g>
                 )
               })}
@@ -345,6 +353,7 @@ export default function Home() {
 
           {/* Layer 6: Faceted Gyroscopic Crystal Core */}
           <span className="sigil-core" aria-hidden="true">
+            <span className="reference-core-gem" />
             <span className="sigil-core-ring-outer" />
             <span className="sigil-core-ring" />
             <span className="sigil-core-sheen" />

@@ -4,6 +4,7 @@ import { addDays, diffDays, periodRange, prettyDate, todayKey } from '../lib/dat
 import { countInRange, effectiveTarget, habitStats, levelFromXp, xpForCompletion } from '../lib/engine'
 import { COMPLETION_REWARD } from '../lib/cards'
 import Icon from './Icon'
+import { dailyLoginStatus } from '../lib/dailyLogin'
 
 type MissionPeriod = 'day' | 'week' | 'month'
 
@@ -23,6 +24,7 @@ export default function Checklist({
   const data = useStore((s) => s.data)
   const toggleCompletion = useStore((s) => s.toggleCompletion)
   const bulkComplete = useStore((s) => s.bulkComplete)
+  const claimDailyLoginReward = useStore((s) => s.claimDailyLoginReward)
   const today = todayKey(data.settings.homeTimezone)
   const [date, setDate] = useState(selectedDate ?? today)
   const [period, setPeriod] = useState<MissionPeriod>('day')
@@ -149,7 +151,8 @@ export default function Checklist({
             </div>
             <div className="mission-xp-bar-copy">
               <div className="mission-xp-labels">
-                <strong>{replay.overall.toLocaleString()} total XP</strong>
+                <span className="mission-level-title">LEVEL {overall.level} <i>·</i> Apprentice Duelist</span>
+                <strong>{overall.intoLevel.toLocaleString()} / {overall.costOfNext.toLocaleString()} XP <small>{replay.overall.toLocaleString()} total XP</small></strong>
               </div>
               <div className="progress mission-xp-progress" role="progressbar" aria-label={`XP progress to level ${overall.level + 1}`} aria-valuemin={0} aria-valuemax={overall.costOfNext} aria-valuenow={overall.intoLevel} aria-valuetext={`${overall.intoLevel} of ${overall.costOfNext} XP toward level ${overall.level + 1}`}>
                 <div style={{ width: `${Math.round(overall.progress * 100)}%` }} />
@@ -234,6 +237,7 @@ export default function Checklist({
                         {category && <span className="habit-attribute"><i>{category.icon}</i> {category.name}</span>}
                         <span className="mission-count">{count} / {target}</span>
                       </span>
+                      <span className="mission-row-progress" aria-hidden="true"><span style={{ width: `${Math.min(100, target ? count / target * 100 : 0)}%` }} /></span>
                       {confirmed && <span className="mission-confirm-prompt">Confirmed · click again to lock in</span>}
                       {locking && <span className="mission-confirm-prompt mission-lock-prompt">Locked in</span>}
                     </span>
@@ -265,6 +269,18 @@ export default function Checklist({
             {feedback && <div className="field-feedback checklist-feedback" role="status" aria-live="polite">{feedback}</div>}
           </div>
         </div>
+        {(() => { const login = dailyLoginStatus(data.cardGame.dailyLogin, today); const pct = Math.min(100, (login.streak % 7) / 7 * 100); return (
+          <div className="daily-bonus-track">
+            <span className="daily-bonus-label">Daily Bonus</span>
+            <span className="daily-bonus-rail" aria-hidden="true">
+              <span className="daily-bonus-fill" style={{ width: pct + '%' }} />
+              <span className="daily-bonus-node" style={{ left: '36%' }} />
+              <span className="daily-bonus-node is-dim" style={{ left: '72%' }} />
+            </span>
+            <button type="button" className="daily-bonus-claim" disabled={login.claimed} onClick={() => claimDailyLoginReward(today)}>
+              {login.claimed ? 'Claimed' : `Claim ${login.reward} DP`}
+            </button>
+          </div> ) })()}
       </section>
     </div>
   )
