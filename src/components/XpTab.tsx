@@ -35,7 +35,7 @@ export default function XpTab() {
           return (
             <div key={c.id} style={{ marginBottom: 14 }}>
               <div className="row">
-                <span style={{ color: c.color }}>{c.icon} <strong>{c.name}</strong></span>
+                <span style={{ color: `color-mix(in srgb, ${c.color} 48%, var(--muted))` }}>{c.icon} <strong>{c.name}</strong></span>
                 <span className="muted small">Level {li.level} · {c.xp} XP · {li.intoLevel}/{li.costOfNext} to next</span>
               </div>
               <div className="progress"><div style={{ width: `${Math.round(li.progress * 100)}%` }} /></div>

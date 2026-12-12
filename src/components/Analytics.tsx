@@ -379,7 +379,7 @@ export default function Analytics({ onSelectChecklistDate }: { onSelectChecklist
               <tbody>
                 {catRows.map(({ category, habits, completions, xp }) => (
                   <tr key={category.id}>
-                    <td><span style={{ color: category.color }}>{category.icon}</span> {category.name}</td>
+                    <td><span style={{ color: `color-mix(in srgb, ${category.color} 48%, var(--muted))` }}>{category.icon}</span> {category.name}</td>
                     <td>{habits}</td><td>{completions}</td><td>{xp}</td><td>{levelFromXp(xp).level}</td>
                   </tr>
                 ))}

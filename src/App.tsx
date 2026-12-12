@@ -183,7 +183,7 @@ export default function App() {
             </span>
           </a>
           <div className="topbar-actions">
-            {tab !== 'checklist' && <div className="xp-level-popover topbar-progression" ref={popRef}>
+            <div className="xp-level-popover topbar-progression" ref={popRef}>
               <button
                 className={'xp-chip' + (xpPop ? ' xp-pop' : '')}
                 aria-expanded={popOpen}
@@ -213,7 +213,7 @@ export default function App() {
                     return (
                       <div className="cat-row" key={c.id}>
                         <div className="r1">
-                          <span style={{ color: c.color }}>{c.icon} {c.name}</span>
+                          <span style={{ color: `color-mix(in srgb, ${c.color} 48%, var(--muted))` }}>{c.icon} {c.name}</span>
                           <span className="muted">Lv {li.level} · {c.xp} XP</span>
                         </div>
                         <div className="progress"><div style={{ width: `${Math.round(li.progress * 100)}%` }} /></div>
@@ -223,7 +223,7 @@ export default function App() {
                   <button className="btn secondary" onClick={() => { setPopOpen(false); setTab('xp') }}>Open Duelist rank →</button>
                 </div>
               )}
-            </div>}
+            </div>
             <button
               className={`wallet-chip${walletPop ? ' wallet-pop' : ''}${duelPoints < 0 ? ' wallet-negative' : ''}`}
               onClick={() => setTab('summons')}

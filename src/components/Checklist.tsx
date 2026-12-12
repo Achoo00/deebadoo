@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { replayFor, useStore } from '../lib/store'
-import { addDays, periodRange, prettyDate, todayKey } from '../lib/dates'
+import { addDays, diffDays, periodRange, prettyDate, todayKey } from '../lib/dates'
 import { countInRange, effectiveTarget, habitStats, levelFromXp, xpForCompletion } from '../lib/engine'
 import { COMPLETION_REWARD } from '../lib/cards'
 import Icon from './Icon'
@@ -9,8 +9,8 @@ type MissionPeriod = 'day' | 'week' | 'month'
 
 const MISSION_PERIODS: Array<{ id: MissionPeriod; label: string }> = [
   { id: 'day', label: 'Today' },
-  { id: 'week', label: "This Week's" },
-  { id: 'month', label: "This Period's" },
+  { id: 'week', label: 'This Week' },
+  { id: 'month', label: 'This Month' },
 ]
 
 export default function Checklist({
@@ -26,7 +26,6 @@ export default function Checklist({
   const today = todayKey(data.settings.homeTimezone)
   const [date, setDate] = useState(selectedDate ?? today)
   const [period, setPeriod] = useState<MissionPeriod>('day')
-  const [onlyIncomplete, setOnlyIncomplete] = useState(false)
   const [confirmedIds, setConfirmedIds] = useState<Set<string>>(() => new Set())
   const [lockingIds, setLockingIds] = useState<Set<string>>(() => new Set())
   const [feedback, setFeedback] = useState<string | null>(null)
@@ -81,11 +80,11 @@ export default function Checklist({
       const stats = habitStats(h, data.completions, date, data.settings.homeTimezone)
       const category = data.categories.find((c) => c.id === h.primaryCategoryId)
       const xpReward = xpForCompletion(h, data.completions, date, data.settings.homeTimezone)
-      return { h, count, target, doneOnDate, met: count >= target, stats, range, category, xpReward }
+      return { h, count, target, doneOnDate, stats, range, category, xpReward }
     }),
   [active, data.completions, data.categories, date, period, today, data.settings.homeTimezone])
 
-  const visibleCards = periodCards.filter((card) => !onlyIncomplete || !card.met)
+  const visibleCards = periodCards
   const tabs = MISSION_PERIODS.map((item) => ({
     ...item,
     count: active.filter((habit) => habit.frequency.period === item.id).length,
@@ -147,23 +146,15 @@ export default function Checklist({
           <div className="mission-xp-summary">
             <div className="mission-level-plaque" aria-label={`Level ${overall.level}`}>
               <span>{overall.level}</span>
-              <small>LEVEL</small>
             </div>
             <div className="mission-xp-bar-copy">
               <div className="mission-xp-labels">
-                <span>DUELIST XP</span>
-                <strong>{overall.intoLevel.toLocaleString()} / {overall.costOfNext.toLocaleString()} XP</strong>
+                <strong>{replay.overall.toLocaleString()} total XP</strong>
               </div>
               <div className="progress mission-xp-progress" role="progressbar" aria-label={`XP progress to level ${overall.level + 1}`} aria-valuemin={0} aria-valuemax={overall.costOfNext} aria-valuenow={overall.intoLevel} aria-valuetext={`${overall.intoLevel} of ${overall.costOfNext} XP toward level ${overall.level + 1}`}>
                 <div style={{ width: `${Math.round(overall.progress * 100)}%` }} />
               </div>
-              <small>{replay.overall.toLocaleString()} total XP · {overall.costOfNext - overall.intoLevel} to Level {overall.level + 1}</small>
             </div>
-          </div>
-          <div className="mission-date-controls">
-            <button className="btn secondary date-blade" aria-label="Navigate to previous day" title="Navigate to previous day" onClick={() => changeDate(addDays(date, -1))}>‹</button>
-            <button className="btn secondary date-blade" aria-label="Navigate to next day" title="Navigate to next day" disabled={isToday} onClick={() => changeDate(addDays(date, 1))}>›</button>
-            {!isToday && <button className="btn secondary today-link" onClick={() => changeDate(today)}>Today</button>}
           </div>
         </div>
 
@@ -171,29 +162,36 @@ export default function Checklist({
           <nav className="mission-period-nav" aria-label="Mission period">
             {tabs.map((item) => {
               const range = periodRange(item.id, date)
+              const currentRange = item.id === 'day' ? range : periodRange(item.id, today)
               const label = item.id === 'day'
                 ? prettyDate(date)
-                : `${prettyDate(range.start)} – ${prettyDate(range.end)}`
+                : currentRange.end === today
+                  ? 'Ends today'
+                  : `${diffDays(currentRange.end, today) + 1} days left`
+              const isActive = period === item.id
               return (
-                <button
-                  key={item.id}
-                  className={`mission-period-tab${period === item.id ? ' active' : ''}`}
-                  aria-pressed={period === item.id}
-                  onClick={() => setPeriod(item.id)}
-                >
-                  <span>{item.label} Missions</span>
-                  <small>{item.count} {item.count === 1 ? 'mission' : 'missions'}</small>
-                  <small className="mission-period-date">{label}</small>
-                </button>
+                <div key={item.id} className={`mission-period-item${isActive ? ' active' : ''}`}>
+                  <button
+                    className={`mission-period-tab${isActive ? ' active' : ''}`}
+                    aria-pressed={isActive}
+                    onClick={() => setPeriod(item.id)}
+                  >
+                    <span>{item.label} Missions</span>
+                    <small>{item.count} {item.count === 1 ? 'mission' : 'missions'}</small>
+                    {!isActive && <small className="mission-period-date"><Icon name="clock" size={13} />{label}</small>}
+                  </button>
+                  {isActive && (
+                    <div className="mission-active-date-row">
+                      <small className="mission-period-date"><Icon name="clock" size={13} />{label}</small>
+                    </div>
+                  )}
+                </div>
               )
             })}
           </nav>
 
           <div className="mission-list-panel">
             <div className="row checklist-controls mission-list-controls">
-              <label>
-                <input type="checkbox" checked={onlyIncomplete} onChange={(e) => setOnlyIncomplete(e.target.checked)} /> Only show incomplete
-              </label>
               <button
                 className="btn mission-bulk-confirm"
                 disabled={confirmedVisible.length === 0 && eligibleVisible.length === 0}
@@ -201,6 +199,11 @@ export default function Checklist({
               >
                 {confirmedVisible.length ? `Lock in ${confirmedVisible.length} mission${confirmedVisible.length === 1 ? '' : 's'}` : 'Confirm all shown'}
               </button>
+              <div className="mission-date-controls">
+                <button className="btn secondary date-blade" aria-label="Navigate to previous day" title="Navigate to previous day" onClick={() => changeDate(addDays(date, -1))}>‹</button>
+                <button className="btn secondary date-blade" aria-label="Navigate to next day" title="Navigate to next day" onClick={() => changeDate(addDays(date, 1))} disabled={isToday}>›</button>
+                {!isToday && <button className="btn secondary today-link" onClick={() => changeDate(today)}>Today</button>}
+              </div>
             </div>
 
             {visibleCards.map(({ h, count, target, doneOnDate, stats, category, xpReward }) => {
@@ -222,25 +225,29 @@ export default function Checklist({
                       : `Confirm ${doneOnDate ? 'undo for ' : ''}${h.name} on ${date}`}
                     onClick={() => confirmOrLock(h.id)}
                   >
-                    <span className="mission-seal" aria-hidden="true">
-                      {(confirmed || doneOnDate) && <span className="mission-seal-check">✓</span>}
-                    </span>
                     <span className="mission-row-copy">
                       <span className="mission-entry-heading">
                         <strong className="habit-entry-title">{h.name}</strong>
-                        <span className="mission-streak" role="img" aria-label={`${stats.currentStreak} ${period} streak`}><span aria-hidden="true">🔥</span> {stats.currentStreak}</span>
-                        {category && <span className="habit-attribute" style={{ color: category.color }}><i>{category.icon}</i> {category.name}</span>}
                       </span>
-                      <span className="mission-count">{count} / {target}</span>
+                      <span className="mission-meta-row">
+                        <span className="mission-streak" aria-label={`${stats.currentStreak} ${period} streak`}><span aria-hidden="true">🔥</span> {stats.currentStreak}</span>
+                        {category && <span className="habit-attribute"><i>{category.icon}</i> {category.name}</span>}
+                        <span className="mission-count">{count} / {target}</span>
+                      </span>
                       {confirmed && <span className="mission-confirm-prompt">Confirmed · click again to lock in</span>}
                       {locking && <span className="mission-confirm-prompt mission-lock-prompt">Locked in</span>}
                     </span>
-                    <span className="mission-rewards" role="group" aria-label={`Rewards: ${xpReward} XP and ${COMPLETION_REWARD} Duel Points`}>
-                      <span className="mission-reward mission-reward-xp" title={`${xpReward} XP`}>
-                        <Icon name="sparkles" size={17} /><small>{xpReward} XP</small>
+                    <span className="mission-reward-zone">
+                      <span className="mission-rewards" role="group" aria-label={`Rewards: ${xpReward} XP and ${COMPLETION_REWARD} Duel Points`}>
+                        <span className="mission-reward mission-reward-xp" title={`${xpReward} XP`}>
+                          <Icon name="sparkles" size={15} /><small>{xpReward} XP</small>
+                        </span>
+                        <span className="mission-reward mission-reward-dp" title={`${COMPLETION_REWARD} Duel Points`}>
+                          <span className="mission-dp-icon" aria-hidden="true">◆</span><small>{COMPLETION_REWARD} DP</small>
+                        </span>
                       </span>
-                      <span className="mission-reward mission-reward-dp" title={`${COMPLETION_REWARD} Duel Points`}>
-                        <span className="mission-dp-icon" aria-hidden="true">◆</span><small>{COMPLETION_REWARD} DP</small>
+                      <span className="mission-seal" aria-hidden="true">
+                        {(confirmed || doneOnDate) && <span className="mission-seal-check">✓</span>}
                       </span>
                     </span>
                   </button>

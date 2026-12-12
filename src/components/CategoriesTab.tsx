@@ -90,7 +90,7 @@ export default function CategoriesTab() {
                 const primary = data.habits.filter((h) => h.primaryCategoryId === c.id).length
                 return (
                   <tr key={c.id}>
-                    <td style={{ color: c.color, fontSize: 18 }}>{c.icon}</td>
+                    <td style={{ color: `color-mix(in srgb, ${c.color} 48%, #a0afd0)`, fontSize: 18 }}>{c.icon}</td>
                     <td>
                       <CategoryNameInput
                         key={`${c.id}:${c.name}`}

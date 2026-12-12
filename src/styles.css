@@ -5824,3 +5824,409 @@ body.reduce-motion .stow-deck-box,
 body.reduce-motion .deck-box-lid {
   animation: none !important;
 }
+
+/* Terminal visual refinement: calm surfaces, strong hierarchy, restrained accents. */
+.app .panel {
+  border-color: rgba(150, 176, 217, .18);
+  box-shadow: inset 0 1px rgba(255,255,255,.06), inset 0 0 30px rgba(46,107,255,.025), 0 14px 32px rgba(0,0,0,.1);
+}
+.app .panel::before {
+  top: 0;
+  left: 15px;
+  right: 15px;
+  height: 1px;
+  background: rgba(255,255,255,.06);
+}
+.app .btn {
+  box-shadow: inset 0 1px rgba(255,255,255,.06), 0 2px 8px rgba(3,9,20,.16);
+}
+.app .btn.secondary { box-shadow: inset 0 1px rgba(255,255,255,.06); }
+.app .btn:hover:not(:disabled) { box-shadow: inset 0 1px rgba(255,255,255,.08), 0 5px 16px rgba(0,0,0,.2); }
+.app .btn.secondary:hover:not(:disabled) { box-shadow: inset 0 1px rgba(255,255,255,.08), 0 4px 14px rgba(0,0,0,.18); }
+
+.app-main { width: min(100%, 1180px); }
+.app .topbar { width: 100%; justify-content: space-between; }
+.app .topbar-brand { flex: 0 0 auto; margin-right: auto; }
+.app .topbar-actions { flex: 0 1 auto; width: auto; margin-left: auto; justify-content: flex-end; }
+
+/* Category colors remain useful in settings but stay quiet in everyday task UI. */
+.app .field-habit-card::before,
+.app .field-card-shard,
+.app .field-card-copy i,
+.app .field-card-topline,
+.app .habit-attribute {
+  color: color-mix(in srgb, var(--attribute-color, var(--muted)) 48%, var(--muted));
+}
+.app .field-habit-card::before { background: color-mix(in srgb, var(--attribute-color, var(--muted)) 38%, var(--muted)); }
+.app .habit-attribute {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--attribute-color, var(--muted)) 25%, transparent);
+  border-radius: 999px;
+  background: rgba(123,145,180,.08);
+  font-size: 10px;
+  letter-spacing: .035em;
+}
+
+/* Mission board: keep one outer terminal frame and let rows read as separate cards. */
+.mission-board { background: #101624 !important; border-color: rgba(150,176,217,.2) !important; }
+.mission-board-header { min-height: 0; padding: 0 0 18px; border-bottom: 0; }
+.mission-xp-summary { grid-template-columns: 104px minmax(0,1fr); gap: 16px; }
+.mission-level-plaque {
+  width: 96px;
+  height: 96px;
+  border-color: rgba(245,197,66,.42);
+  background: radial-gradient(circle, rgba(245,197,66,.16), rgba(5,11,25,.72) 69%);
+  box-shadow: inset 0 0 0 5px rgba(245,197,66,.07), 0 0 25px rgba(245,197,66,.17);
+}
+.mission-level-plaque > span { color: var(--gold-hi); text-shadow: 0 0 16px rgba(245,197,66,.25); }
+.mission-xp-progress { height: 14px; border-color: rgba(245,197,66,.23); }
+.mission-xp-progress > div {
+  background: linear-gradient(90deg, #c99326, var(--gold), var(--gold-hi));
+  box-shadow: 0 0 13px rgba(245,197,66,.38), inset 0 1px rgba(255,255,255,.22);
+}
+.mission-layout { grid-template-columns: minmax(155px,22%) minmax(0,1fr); gap: 18px; padding-top: 0; }
+.mission-period-nav { gap: 7px; }
+.mission-period-item { min-width: 0; padding: 3px; border-radius: 9px; }
+.mission-period-item.active { background: rgba(245,197,66,.055); }
+.mission-period-tab { width: 100%; min-height: 66px; padding: 10px 11px; border: 0; border-radius: 7px; background: transparent; }
+.mission-period-tab:hover { background: rgba(255,255,255,.035); }
+.mission-period-tab.active { color: var(--text); background: transparent; box-shadow: none; }
+.mission-period-tab.active > span { color: var(--gold-hi); }
+.mission-active-date-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 8px 7px; }
+.mission-period-date { min-width: 0; color: var(--muted); font-size: 10px; line-height: 1.25; }
+.mission-date-controls { position: static; display: flex; flex: 0 0 auto; align-items: center; gap: 3px; }
+.mission-date-controls .date-blade { width: 27px; min-width: 27px; height: 27px; padding: 0; font-size: 18px; }
+.mission-date-controls .today-link { min-height: 27px; padding: 3px 7px; font-size: 10px; }
+.mission-list-panel {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.mission-list-controls { min-height: 39px; padding: 0 0 8px; border: 0; }
+.mission-row.habit-ledger-row {
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+.mission-row { isolation: isolate; border: 0; }
+.mission-row-action {
+  grid-template-columns: 28px minmax(0,1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 74px;
+  padding: 11px 13px;
+  border: 1px solid rgba(147,169,205,.12);
+  border-radius: 8px;
+  background: #161e31;
+  box-shadow: inset 0 1px rgba(255,255,255,.035);
+}
+.mission-row-action:hover:not(:disabled) { background: #1a253a; filter: none; }
+.mission-row-copy { gap: 5px; min-width: 0; padding: 0; }
+.mission-entry-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.mission-entry-heading .habit-entry-title { min-width: 0; overflow-wrap: anywhere; font-size: 16px; font-weight: 650; }
+.mission-rewards { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
+.mission-reward { display: inline-flex; align-items: center; gap: 3px; min-height: 0; padding: 2px 0; border: 0; background: transparent; }
+.mission-reward svg, .mission-dp-icon { width: 14px; height: 14px; }
+.mission-reward-xp svg, .mission-reward-xp small { color: var(--gold-hi); }
+.mission-reward-dp .mission-dp-icon, .mission-reward-dp small { color: var(--cyan); }
+.mission-reward small { font: 650 11px Inter,system-ui,sans-serif; font-variant-numeric: tabular-nums; }
+.mission-meta-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; min-width: 0; }
+.mission-streak { color: var(--muted); font-size: 11px; }
+.mission-streak > span { filter: grayscale(.65); }
+.mission-count { margin-left: auto; font-variant-numeric: tabular-nums; }
+.mission-confirm-prompt { font-variant-numeric: tabular-nums; }
+.mission-row.is-done .mission-row-action { background: #161e31; }
+.mission-row.is-done .mission-row-copy { opacity: .55; }
+.mission-row.is-done .mission-seal { border-color: #34d399; background: #34d399; box-shadow: 0 0 12px rgba(52,211,153,.3); }
+.mission-row.is-done .mission-seal-check { color: #052217; }
+.mission-row.is-confirmed .mission-row-action { border-color: rgba(245,197,66,.38); background: linear-gradient(100deg,rgba(245,197,66,.09),#161e31 46%); box-shadow: inset 0 1px rgba(255,255,255,.04); }
+.mission-row.is-confirmed:not(.is-done) .mission-seal { border-color: var(--gold); background: rgba(245,197,66,.17); }
+.mission-row.is-confirmed { display: flex; align-items: stretch; gap: 6px; }
+.mission-row.is-confirmed .mission-row-action { width: auto; flex: 1 1 auto; }
+.mission-row.is-confirmed .mission-undo { position: static; align-self: center; flex: 0 0 auto; }
+.mission-row.is-locking::after { border-radius: 8px; background: linear-gradient(90deg,rgba(245,197,66,.55),rgba(255,255,255,.32) 48%,rgba(245,197,66,.24)); }
+.mission-row.is-locking::before { color: #231a02; }
+.mission-board .mission-row:hover { background: transparent; }
+
+@media (max-width: 760px) {
+  .mission-board-header { padding-bottom: 14px; }
+  .mission-xp-summary { grid-template-columns: 78px minmax(0,1fr); gap: 12px; }
+  .mission-level-plaque { width: 74px; height: 74px; }
+  .mission-level-plaque > span { font-size: 43px; }
+  .mission-layout { grid-template-columns: 1fr; gap: 11px; }
+  .mission-period-nav { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+  .mission-period-item { padding: 2px; }
+  .mission-period-tab { min-height: 56px; padding: 7px 6px; }
+  .mission-period-tab > span { font-size: 12px; }
+  .mission-period-tab > small { font-size: 10px; }
+  .mission-active-date-row { flex-wrap: wrap; align-items: flex-start; padding: 0 5px 5px; }
+  .mission-period-date { font-size: 9px; }
+  .mission-date-controls { gap: 2px; }
+}
+@media (max-width: 540px) {
+  .mission-board { padding: 15px; }
+  .mission-xp-summary { grid-template-columns: 60px minmax(0,1fr); gap: 9px; }
+  .mission-level-plaque { width: 58px; height: 58px; }
+  .mission-level-plaque > span { font-size: 34px; }
+  .mission-level-plaque > small { font-size: 8px; }
+  .mission-xp-labels { align-items: flex-start; flex-direction: column; gap: 1px; font-size: 10px; }
+  .mission-xp-progress { height: 12px; }
+  .mission-period-nav { gap: 3px; }
+  .mission-period-tab { gap: 2px; min-height: 52px; padding-inline: 4px; }
+  .mission-active-date-row { display: grid; justify-content: center; justify-items: center; }
+  .mission-date-controls .date-blade { width: 25px; min-width: 25px; height: 25px; }
+  .mission-row-action { grid-template-columns: 24px minmax(0,1fr); gap: 8px; min-height: 68px; padding: 9px; }
+  .mission-row-copy { gap: 5px; }
+  .mission-entry-heading { align-items: flex-start; flex-direction: row; gap: 6px; }
+  .mission-entry-heading .habit-entry-title { font-size: 15px; }
+  .mission-entry-heading .habit-entry-title { flex: 1 1 auto; }
+  .mission-rewards { gap: 5px; }
+  .mission-reward small { font-size: 10px; }
+  .mission-meta-row { gap: 5px 7px; }
+  .mission-streak { font-size: 10px; }
+  .habit-attribute { font-size: 9px; }
+  .mission-list-controls { flex-wrap: wrap; gap: 8px; }
+  .mission-list-controls .mission-bulk-confirm { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mission-xp-progress > div, .mission-row-action, .mission-seal { transition: none !important; }
+}
+body.reduce-motion .mission-xp-progress > div,
+body.reduce-motion .mission-row-action,
+body.reduce-motion .mission-seal { transition: none !important; }
+
+/* Astral Terminal treatment for the mission board. */
+.checklist-page {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+.checklist-page::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 78% 16%, rgba(137,91,52,.2), transparent 48%),
+    radial-gradient(ellipse at 12% 74%, rgba(110,80,51,.12), transparent 42%),
+    radial-gradient(circle at 18% 24%, rgba(245,224,177,.16) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 67% 38%, rgba(245,224,177,.12) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 88% 72%, rgba(245,224,177,.1) 0 1px, transparent 1.7px),
+    linear-gradient(125deg, #111114 0%, #191716 52%, #211a14 100%);
+  background-size: auto, auto, 173px 149px, 211px 187px, 263px 227px, auto;
+}
+.mission-board {
+  position: relative;
+  overflow: visible;
+  border-radius: 0 !important;
+  background: linear-gradient(145deg, rgba(24,24,25,.96), rgba(18,18,19,.97)) !important;
+  border-color: rgba(209,190,151,.2) !important;
+  box-shadow: 0 18px 40px rgba(0,0,0,.34), inset 0 1px rgba(255,255,255,.07);
+}
+.mission-board::after {
+  position: absolute;
+  z-index: -1;
+  right: 4%;
+  bottom: -23px;
+  left: 4%;
+  height: 25px;
+  content: '';
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(198,165,111,.13), rgba(198,165,111,0));
+  filter: blur(8px);
+}
+.mission-board::before {
+  position: absolute;
+  z-index: 3;
+  bottom: -14px;
+  left: -14px;
+  width: 34px;
+  height: 34px;
+  content: '';
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 1 25 15 39 20 25 25 20 39 15 25 1 20 15 15Z' fill='%23cbb98b' fill-opacity='.72' stroke='%23f0dfb6' stroke-opacity='.66'/%3E%3Cpath d='M20 8v24M8 20h24' stroke='%23fff1cf' stroke-opacity='.48'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 2px 5px rgba(0,0,0,.65));
+}
+.mission-board-header { padding-bottom: 16px; }
+.mission-level-plaque {
+  position: relative;
+  border: 1px solid #cbb98b;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(203,185,139,.12), rgba(25,23,20,.72) 70%);
+  box-shadow: none;
+}
+.mission-level-plaque::after {
+  position: absolute;
+  inset: 6px;
+  content: '';
+  border: 1px solid rgba(203,185,139,.72);
+  border-right-color: transparent;
+  border-bottom-color: rgba(203,185,139,.25);
+  border-radius: 50%;
+  transform: rotate(-34deg);
+}
+.mission-level-plaque > span { color: #e8d59e; text-shadow: 0 0 12px rgba(232,213,158,.22); }
+.mission-xp-progress { height: 3px; border: 0; border-radius: 0; background: rgba(232,213,158,.15); }
+.mission-xp-progress > div { background: #e8d59e; box-shadow: 0 0 8px rgba(232,213,158,.38); }
+.mission-layout { grid-template-columns: minmax(155px,22%) minmax(0,1fr); gap: 0; }
+.mission-period-nav {
+  align-self: stretch;
+  gap: 0;
+  border-right: 1px solid rgba(203,185,139,.2);
+}
+.mission-period-item { padding: 0; border-radius: 0; }
+.mission-period-item.active { background: transparent; }
+.mission-period-tab {
+  min-height: 66px;
+  padding: 11px 13px;
+  border: 0;
+  border-bottom: 1px solid rgba(203,185,139,.16);
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  background: transparent;
+}
+.mission-period-tab:hover { background: rgba(255,255,255,.035); }
+.mission-period-tab.active {
+  border-left-color: #e5c878;
+  background: linear-gradient(90deg, rgba(229,200,120,.25), transparent);
+}
+.mission-period-tab.active > span { color: #f0dfb6; }
+.mission-active-date-row { padding-left: 13px; }
+.mission-list-panel { gap: 9px; }
+.mission-row-action {
+  grid-template-columns: minmax(0,1fr) 144px;
+  min-height: 76px;
+  padding: 0;
+  border: 1px solid rgba(240,239,232,.38);
+  border-radius: 0;
+  color: #1c1e22;
+  background: #eaeae6;
+  box-shadow: inset 0 1px rgba(255,255,255,.72);
+}
+.mission-row-action:hover:not(:disabled) { background: #f1f0eb; }
+.mission-row-copy { padding: 10px 15px; color: #1c1e22; }
+.mission-row .habit-entry-title { color: #1c1e22; }
+.mission-meta-row, .mission-count, .mission-streak { color: #54534f; }
+.mission-row .habit-attribute { color: #666159; border-color: rgba(91,84,71,.2); background: rgba(91,84,71,.07); }
+.mission-reward-zone {
+  display: grid;
+  align-self: stretch;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  padding: 7px 8px;
+  border-left: 1px solid rgba(59,55,47,.14);
+  color: #35332e;
+  background: #c2beb5;
+}
+.mission-rewards { justify-content: center; gap: 9px; }
+.mission-reward { color: #39362f; }
+.mission-reward-xp svg, .mission-reward-xp small,
+.mission-reward-dp .mission-dp-icon, .mission-reward-dp small { color: #39362f; }
+.mission-reward small { font-size: 10px; }
+.mission-seal {
+  width: 21px;
+  height: 21px;
+  border: 1px solid rgba(58,54,46,.38);
+  border-radius: 0;
+  color: #454238;
+  background: rgba(255,255,255,.12);
+}
+.mission-row.is-done .mission-row-action { opacity: .65; background: #eaeae6; }
+.mission-row.is-done .mission-row-copy { opacity: 1; }
+.mission-row.is-done .mission-reward-zone { background: #c2beb5; }
+.mission-row.is-done .mission-seal { border-color: transparent; color: #4d4a42; background: transparent; box-shadow: none; }
+.mission-row.is-done .mission-seal-check { color: #4d4a42; }
+.mission-row.is-confirmed .mission-row-action { border-color: #b9a66e; background: #eaeae6; box-shadow: inset 0 1px rgba(255,255,255,.75); }
+.mission-row.is-confirmed:not(.is-done) .mission-seal { border-color: #a58b4c; background: rgba(255,255,255,.24); }
+.mission-row.is-confirmed .mission-row-copy { padding-right: 15px; }
+.mission-row.is-confirmed .mission-undo { border-radius: 999px; }
+.mission-row.is-locking::after { border-radius: 0; }
+.mission-bulk-confirm,
+.mission-list-controls .mission-bulk-confirm:not(:disabled) {
+  min-height: 34px;
+  padding: 7px 16px;
+  border: 1px solid rgba(255,255,255,.6);
+  border-radius: 9999px;
+  color: #2a2416;
+  background: #f2dc96;
+  box-shadow: inset 0 1px rgba(255,255,255,.65), 0 2px 8px rgba(0,0,0,.2);
+}
+.mission-bulk-confirm:hover:not(:disabled) { background: #f8e8b3; }
+.mission-list-controls .mission-bulk-confirm:disabled { border-radius: 9999px; }
+.mission-empty { color: #c5bba5; }
+@media (max-width: 760px) {
+  .mission-period-nav { border-right: 0; border-bottom: 1px solid rgba(203,185,139,.2); }
+  .mission-period-tab { border-bottom: 0; }
+  .mission-period-tab.active { border-left-color: transparent; border-top: 3px solid #e5c878; }
+  .mission-list-panel { padding-top: 10px; }
+}
+@media (max-width: 540px) {
+  .mission-row-action { grid-template-columns: minmax(0,1fr) 92px; min-height: 72px; }
+  .mission-row-copy { padding: 8px 9px; }
+  .mission-reward-zone { gap: 5px; padding: 6px 3px; }
+  .mission-rewards { flex-wrap: wrap; column-gap: 5px; row-gap: 1px; }
+  .mission-reward small { font-size: 9px; }
+  .mission-row.is-confirmed .mission-row-copy { padding-right: 9px; }
+  .mission-row.is-confirmed .mission-undo { align-self: center; }
+  .mission-board::before { bottom: -11px; left: -9px; width: 26px; height: 26px; }
+}
+
+/* Checklist mission board spacing and progression accents. */
+.mission-board-header { margin-bottom: 18px; padding: 8px 10px 18px; }
+.mission-xp-summary { padding-inline: 8px; }
+.mission-level-plaque {
+  margin-left: 4px;
+  border: 2px solid #d5bf83;
+  outline: 1px solid rgba(240,223,182,.35);
+  outline-offset: 3px;
+  background: radial-gradient(circle at 35% 28%, rgba(244,224,170,.24), rgba(74,62,40,.78) 58%, rgba(25,23,20,.96) 76%);
+  box-shadow: inset 0 0 0 4px rgba(203,185,139,.12), 0 0 0 7px rgba(203,185,139,.06), 0 5px 16px rgba(0,0,0,.38);
+}
+.mission-level-plaque::after { inset: 8px; border-width: 2px; border-color: rgba(240,223,182,.8); border-right-color: transparent; }
+.mission-level-plaque > small { color: #d6c69e; text-shadow: 0 1px 3px #17140e; }
+.mission-xp-labels { padding-right: 8px; }
+.mission-layout { gap: 18px; }
+.mission-list-panel { margin-right: 12px; padding: 10px 14px; }
+.mission-period-tab.active { border-left-color: #e5c878; background: linear-gradient(90deg, rgba(229,200,120,.25), transparent); }
+@media (max-width: 760px) {
+  .mission-board-header { margin-bottom: 14px; }
+  .mission-layout { gap: 12px; }
+  .mission-list-panel { margin-right: 0; }
+}
+@media (max-width: 540px) {
+  .mission-xp-summary { padding-inline: 4px; }
+  .mission-level-plaque { margin-left: 2px; }
+  .mission-list-panel { padding: 8px; }
+}
+
+.mission-level-plaque > small { display: none; }
+.mission-xp-labels { justify-content: flex-end; text-align: right; }
+.mission-xp-bar-copy > small { display: none; }
+.mission-list-controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.mission-date-controls { margin-left: auto; }
+.mission-period-date { display: inline-flex; align-items: center; gap: 5px; }
+.mission-period-date svg { flex: 0 0 auto; color: #cdb777; }
+@media (max-width: 540px) {
+  .mission-list-controls { flex-wrap: nowrap; }
+  .mission-list-controls .mission-bulk-confirm { width: auto; }
+  .mission-date-controls { gap: 3px; }
+}
+
+@media (max-width: 540px) {
+  .app .topbar { flex-wrap: nowrap; gap: 5px; padding-inline: 2px; }
+  .app .topbar-actions { width: auto; min-width: 0; gap: 5px; justify-content: flex-end; }
+  .app .topbar-brand { gap: 6px; padding-inline: 2px; }
+  .app .topbar-brand-mark { width: 24px; height: 24px; }
+  .app .music-player { max-width: 39vw; }
+}
