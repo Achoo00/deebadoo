@@ -401,7 +401,10 @@ export default function Home() {
               </a>
             </div>
           ) : (
-            <a className="habit-progress-empty" href="#habits">Add your first habit <span aria-hidden="true">→</span></a>
+            <div className="home-empty-state">
+              <p className="muted">The field is quiet — no missions on the board yet. Add your first habit and today's resonance starts charging.</p>
+              <a className="btn home-field-cta" href="#habits">Add your first habit <span aria-hidden="true">→</span></a>
+            </div>
           )}
         </div>
       </section>

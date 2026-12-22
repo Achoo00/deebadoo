@@ -91,6 +91,19 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
   const revealedHeadingRef = useRef<HTMLHeadingElement>(null)
   const hadActiveReveal = useRef(false)
   const balance = walletBalance(data.cardGame.transactions)
+  const ledger = useMemo(() => {
+    const txs = [...data.cardGame.transactions].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    const earned = txs.filter((t) => t.amount > 0).reduce((sum, t) => sum + t.amount, 0)
+    const spent = txs.filter((t) => t.amount < 0).reduce((sum, t) => sum - t.amount, 0)
+    const byReason = new Map<string, { count: number; total: number }>()
+    for (const t of txs) {
+      const entry = byReason.get(t.reason) ?? { count: 0, total: 0 }
+      entry.count += 1
+      entry.total += t.amount
+      byReason.set(t.reason, entry)
+    }
+    return { txs, earned, spent, byReason: [...byReason.entries()] }
+  }, [data.cardGame.transactions])
   const today = todayKey(data.settings.homeTimezone)
   const battlePass = currentBattlePass(data.cardGame, today)
   const battlePassReached = reachedTier(battlePass)
@@ -566,6 +579,17 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
             <button className="btn secondary summon-button summon-test-button" onClick={handleTestPack} disabled={catalog.length < PACK_SIZE}>
               Test pack reveal · no save
             </button>
+            {balance < PACK_COST && (
+              <p className="small muted summon-shortfall" role="status">
+                Not enough Duel Points yet — a pack costs {PACK_COST} DP, you have {balance} DP
+                ({PACK_COST - balance} to go). Complete habits in the Field Log to earn more.
+              </p>
+            )}
+            {balance >= PACK_COST && balance < TEN_PACK_COST && (
+              <p className="small muted summon-shortfall" role="status">
+                The 10-pack bundle costs {TEN_PACK_COST} DP — you have {balance} DP ({TEN_PACK_COST - balance} to go).
+              </p>
+            )}
           </div>
         </div>
         {catalog.length >= PACK_SIZE && (!hasSecretRareAvailable || !hasSuperRareAvailable) && (
@@ -845,9 +869,12 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
           </div>
         )}
         {catalogById.size === 0 ? (
-          <p className="muted">Your binder is empty. Earn Duel Points from habits to make your first summon.</p>
+          <div className="collection-empty-state">
+            <p className="muted">Your binder is empty — no cards have answered a summon yet. Earn Duel Points from habits, then make your first summon.</p>
+            <a className="btn secondary" href="#summons">Go to Summons →</a>
+          </div>
         ) : filteredOwned.length === 0 ? (
-          <p className="muted">No cards match that search.</p>
+          <p className="muted">No cards match that search — try clearing a filter.</p>
         ) : (
           <div className={`collection-layout${selectedCard ? ' has-selection' : ''}`}>
             <div className="collection-results">
@@ -1044,9 +1071,59 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
           </>
         )}
       </section>
+
+      <section className="panel dp-ledger" aria-labelledby="dp-ledger-title">
+        <p className="eyebrow">Duel Points</p>
+        <h2 id="dp-ledger-title">DP ledger</h2>
+        <div className="dp-ledger-totals">
+          <span>Balance <strong>{balance.toLocaleString()} DP</strong></span>
+          <span>Total earned <strong>+{ledger.earned.toLocaleString()} DP</strong></span>
+          <span>Total spent <strong>−{ledger.spent.toLocaleString()} DP</strong></span>
+        </div>
+        {ledger.byReason.length > 0 && (
+          <ul className="dp-ledger-summary small">
+            {ledger.byReason.map(([reason, entry]) => (
+              <li key={reason}>
+                <span>{LEDGER_REASON_LABELS[reason] ?? reason}</span>
+                <span className="muted">×{entry.count}</span>
+                <strong className={entry.total >= 0 ? 'dp-positive' : 'dp-negative'}>
+                  {entry.total >= 0 ? '+' : '−'}{Math.abs(entry.total).toLocaleString()} DP
+                </strong>
+              </li>
+            ))}
+          </ul>
+        )}
+        {ledger.txs.length === 0 ? (
+          <p className="muted">No Duel Point movement yet — complete a habit in the Field Log and your first entry lands here.</p>
+        ) : (
+          <>
+            <ul className="dp-ledger-rows">
+              {ledger.txs.slice(0, 50).map((t) => (
+                <li key={t.id}>
+                  <span className="dp-ledger-date muted small">{new Date(t.createdAt).toLocaleDateString()}</span>
+                  <span className="dp-ledger-reason">{LEDGER_REASON_LABELS[t.reason] ?? t.reason}</span>
+                  <strong className={t.amount >= 0 ? 'dp-positive' : 'dp-negative'}>
+                    {t.amount >= 0 ? '+' : '−'}{Math.abs(t.amount).toLocaleString()} DP
+                  </strong>
+                </li>
+              ))}
+            </ul>
+            <p className="muted small">Showing latest {Math.min(50, ledger.txs.length)} of {ledger.txs.length} entries.</p>
+          </>
+        )}
+      </section>
       </>}
     </div>
   )
+}
+
+const LEDGER_REASON_LABELS: Record<string, string> = {
+  'habit-completion': 'Habit completion',
+  'completion-clawback': 'Completion removed (clawback)',
+  'pack-purchase': 'Pack purchase',
+  'battle-pass-reward': 'Battle Pass reward',
+  'daily-login-reward': 'Daily login reward',
+  'achievement-reward': 'Achievement reward',
 }
 
 function CardTile({

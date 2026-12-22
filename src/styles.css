@@ -6627,3 +6627,81 @@ body { background-image: radial-gradient(ellipse 78% 58% at 50% 12%, rgba(34,56,
 .mission-seal { width: 38px; height: 38px; }
 .mission-period-item { border-bottom: 1px solid rgba(212,176,106,.18); position: relative; }
 .mission-period-item::after { content: '◆'; position: absolute; right: 6px; bottom: -7px; color: rgba(212,176,106,.7); font-size: 9px; background: #070d1a; padding: 0 4px; }
+
+/* Prototype hardening: DP ledger + empty states (desktop base) */
+.dp-ledger-totals { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 10px 0 14px; }
+.dp-ledger-totals strong { color: var(--gold-hi); }
+.dp-ledger-summary { list-style: none; margin: 0 0 14px; padding: 0 0 12px; border-bottom: 1px solid rgba(212,176,106,.2); display: grid; gap: 6px; }
+.dp-ledger-summary li { display: flex; align-items: baseline; gap: 10px; }
+.dp-ledger-summary li strong { margin-left: auto; }
+.dp-ledger-rows { list-style: none; margin: 0; padding: 0; display: grid; }
+.dp-ledger-rows li { display: flex; align-items: baseline; gap: 12px; padding: 7px 0; border-bottom: 1px solid rgba(120,140,180,.14); }
+.dp-ledger-rows li strong { margin-left: auto; white-space: nowrap; }
+.dp-ledger-date { white-space: nowrap; }
+.dp-positive { color: #9fd8a8; }
+.dp-negative { color: #e8a0a0; }
+.home-empty-state { display: grid; justify-items: center; gap: 12px; padding: 8px 0 4px; }
+.home-empty-state p { margin: 0; max-width: 44ch; }
+.collection-empty-state { display: grid; justify-items: start; gap: 12px; padding: 12px 0; }
+.collection-empty-state p { margin: 0; }
+.summon-shortfall { margin: 4px 0 0; }
+
+/* Prototype hardening: mobile pass (<=760px) — no horizontal overflow,
+   touch targets >=44px where feasible. CSS-only overrides. */
+@media (max-width: 760px) {
+  html, body { overflow-x: hidden; }
+  .app { max-width: 100%; padding-inline: 10px; }
+  main { padding-bottom: 110px; }
+
+  /* Header chips: wrap instead of overflowing, keep targets tappable */
+  .topbar { flex-wrap: wrap; gap: 8px; }
+  .topbar-actions { flex-wrap: wrap; gap: 8px; }
+  .xp-chip, .wallet-chip { min-height: 44px; }
+  .daily-reward-trigger, .music-trigger { width: 44px; height: 44px; min-width: 44px; }
+  .topbar-brand-text strong { font-size: 16px; letter-spacing: .14em; }
+
+  /* Dock: full-width-ish, above home indicator, 48px targets */
+  .game-footer { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: min(100vw - 16px, 420px); }
+  .game-footer-nav { width: 100%; justify-content: space-around; gap: 2px; padding: 6px; }
+  .game-footer-button { width: 52px; height: 48px; min-width: 48px; }
+
+  /* Home: sigil scales to viewport, HUD stacks without overlap */
+  .home-core .home-hud-bar { position: static !important; width: 100%; display: flex; justify-content: space-between; gap: 12px; }
+  .app:has(.home-main) .summon-sigil, .summon-sigil { width: min(78vw, 340px); height: auto; aspect-ratio: 1; }
+  .home-console-row { flex-direction: column; align-items: stretch; gap: 12px; }
+  .home-field-cta { min-height: 48px; display: flex; align-items: center; justify-content: center; }
+  .home-hud-metric { text-align: right; }
+
+  /* Field log: single column, rows wrap, seal stays a real target */
+  .mission-layout { display: block; }
+  .mission-period-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .mission-period-item { flex: 1 1 30%; border-bottom: 0; }
+  .mission-period-item::after { display: none; }
+  .mission-period-tab { width: 100%; min-height: 48px; }
+  .mission-row { flex-wrap: wrap; }
+  .mission-row-action { min-height: 56px; }
+  .mission-reward-zone { border-left: 0; padding-left: 0; }
+  .mission-seal { width: 44px; height: 44px; min-width: 44px; }
+  .mission-xp-labels { flex-wrap: wrap; gap: 4px 12px; }
+  .mission-bulk-confirm, .date-blade, .today-link { min-height: 44px; }
+  .daily-bonus-track { flex-wrap: wrap; gap: 10px; }
+  .daily-bonus-rail { flex: 1 1 100%; order: 3; }
+  .daily-bonus-claim { min-height: 44px; margin-left: auto; }
+
+  /* Summons: buttons full width, ceremony fits the viewport */
+  .summon-actions { display: grid; gap: 10px; }
+  .summon-button { width: 100%; min-height: 56px; }
+  .summon-featured-grid { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); }
+  .pack-reveal-dialog { width: min(100vw - 20px, 560px); max-height: calc(100svh - 24px); overflow-y: auto; }
+  .reveal-skip, .reveal-action { min-height: 44px; min-width: 64px; }
+  .sealed-pack { max-width: 82vw; }
+  .rarity-odds { flex-wrap: wrap; }
+
+  /* Ledger + panels never force sideways scroll */
+  .dp-ledger-rows li { flex-wrap: wrap; gap: 4px 10px; }
+  .panel { padding-inline: 14px; }
+  img, svg { max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .home-hud-bar { font-size: 10px; letter-spacing: .08em; }
+}

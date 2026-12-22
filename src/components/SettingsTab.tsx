@@ -10,6 +10,11 @@ export default function SettingsTab({ goImportExport }: { goImportExport: () => 
   const [confirming, setConfirming] = useState(false)
 
   const tzOptions = [...new Set([data.settings.homeTimezone, ...COMMON_TIMEZONES])]
+  let lastBackupAt: string | null = null
+  try { lastBackupAt = localStorage.getItem('deebadoo:last-backup-at') } catch { /* storage unavailable */ }
+  const lastBackupLabel = lastBackupAt && !Number.isNaN(Date.parse(lastBackupAt))
+    ? `Last backup: ${new Date(lastBackupAt).toLocaleString()}`
+    : 'No backup exported yet on this device'
 
   return (
     <div>
@@ -57,6 +62,10 @@ export default function SettingsTab({ goImportExport }: { goImportExport: () => 
           Deebadoo stores everything <strong>locally in this browser, on this device</strong>. Clearing browser
           data destroys it, and it <strong>does not sync</strong> between your devices — each device has its own
           separate data. Use Export (Import / Export tab) to back up or move your data.
+        </p>
+        <p className="muted small">
+          {lastBackupLabel}. Your save is tied to this browser at this web address — moving to a
+          different domain or browser starts empty unless you export here and import there.
         </p>
         <div className="row">
           <button className="btn secondary" onClick={goImportExport}>Go to Import / Export</button>
