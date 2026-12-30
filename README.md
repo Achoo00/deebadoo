@@ -129,3 +129,5 @@ Grocery backup format `1.0` is a JSON object with `format: "deebadoo-grocery-exp
 `version`, `exportedAt`, and `data`. The `data` object contains `schemaVersion`, `items`,
 `lots`, `receipts`, `aliases`, `ignoreRules`, `manualShoppingEntries`,
 `automaticShoppingEntries`, and `settings`. Receipt photos are never included.
+
+test
