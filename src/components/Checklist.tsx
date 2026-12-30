@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { replayFor, useStore } from '../lib/store'
 import { addDays, diffDays, periodRange, prettyDate, todayKey } from '../lib/dates'
 import { countInRange, effectiveTarget, habitStats, levelFromXp, xpForCompletion } from '../lib/engine'
-import { COMPLETION_REWARD } from '../lib/cards'
+import { completionReward } from '../lib/cards'
 import Icon from './Icon'
 import { dailyLoginStatus } from '../lib/dailyLogin'
 
@@ -32,6 +32,8 @@ export default function Checklist({
   const [lockingIds, setLockingIds] = useState<Set<string>>(() => new Set())
   const [feedback, setFeedback] = useState<string | null>(null)
   const feedbackTimer = useRef<number | null>(null)
+  const [lastLock, setLastLock] = useState<{ ids: string[]; date: string } | null>(null)
+  const undoTimer = useRef<number | null>(null)
   const replay = useMemo(() => replayFor(data), [data])
   const overall = levelFromXp(replay.overall)
 
@@ -68,6 +70,7 @@ export default function Checklist({
 
   useEffect(() => () => {
     if (feedbackTimer.current !== null) window.clearTimeout(feedbackTimer.current)
+    if (undoTimer.current !== null) window.clearTimeout(undoTimer.current)
   }, [])
 
   const active = data.habits.filter((h) => !h.archived)
@@ -114,6 +117,9 @@ export default function Checklist({
       completedIds.forEach((id) => toggleCompletion(id, date))
     } else uniqueIds.forEach((id) => toggleCompletion(id, date))
     showFeedback(uniqueIds.length === 1 ? 'Mission locked in' : `${uniqueIds.length} missions locked in`)
+    setLastLock({ ids: uniqueIds, date })
+    if (undoTimer.current !== null) window.clearTimeout(undoTimer.current)
+    undoTimer.current = window.setTimeout(() => setLastLock(null), 10000)
     window.setTimeout(() => {
       setLockingIds((current) => {
         const next = new Set(current)
@@ -237,17 +243,17 @@ export default function Checklist({
                         {category && <span className="habit-attribute"><i>{category.icon}</i> {category.name}</span>}
                         <span className="mission-count">{count} / {target}</span>
                       </span>
-                      <span className="mission-row-progress" aria-hidden="true"><span style={{ width: `${Math.min(100, target ? count / target * 100 : 0)}%` }} /></span>
+                      {target > 1 && <span className="mission-row-progress" aria-hidden="true"><span style={{ width: `${Math.min(100, count / target * 100)}%` }} /></span>}
                       {confirmed && <span className="mission-confirm-prompt">Confirmed · click again to lock in</span>}
                       {locking && <span className="mission-confirm-prompt mission-lock-prompt">Locked in</span>}
                     </span>
                     <span className="mission-reward-zone">
-                      <span className="mission-rewards" role="group" aria-label={`Rewards: ${xpReward} XP and ${COMPLETION_REWARD} Duel Points`}>
+                      <span className="mission-rewards" role="group" aria-label={`Rewards: ${xpReward} XP and ${completionReward(h.difficulty)} Duel Points`}>
                         <span className="mission-reward mission-reward-xp" title={`${xpReward} XP`}>
                           <Icon name="sparkles" size={15} /><small>{xpReward} XP</small>
                         </span>
-                        <span className="mission-reward mission-reward-dp" title={`${COMPLETION_REWARD} Duel Points`}>
-                          <span className="mission-dp-icon" aria-hidden="true">◆</span><small>{COMPLETION_REWARD} DP</small>
+                        <span className="mission-reward mission-reward-dp" title={`${completionReward(h.difficulty)} Duel Points`}>
+                          <span className="mission-dp-icon" aria-hidden="true">◆</span><small>{completionReward(h.difficulty)} DP</small>
                         </span>
                       </span>
                       <span className="mission-seal" aria-hidden="true">
@@ -267,6 +273,17 @@ export default function Checklist({
               </p>
             )}
             {feedback && <div className="field-feedback checklist-feedback" role="status" aria-live="polite">{feedback}</div>}
+            {lastLock && (
+              <div className="mission-undo-toast" role="status">
+                <span>{lastLock.ids.length === 1 ? 'Mission locked in.' : `${lastLock.ids.length} missions locked in.`}</span>
+                <button type="button" className="btn secondary mission-undo-action" onClick={() => {
+                  lastLock.ids.forEach((id) => toggleCompletion(id, lastLock.date))
+                  setLastLock(null)
+                  showFeedback('Undone')
+                }}>Undo</button>
+                <button type="button" className="mission-undo-dismiss" aria-label="Dismiss undo" onClick={() => setLastLock(null)}>×</button>
+              </div>
+            )}
           </div>
         </div>
         {(() => { const login = dailyLoginStatus(data.cardGame.dailyLogin, today); const pct = Math.min(100, (login.streak % 7) / 7 * 100); return (

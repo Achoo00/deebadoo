@@ -12,7 +12,7 @@ import {
   LOB_BANNER_ID,
   PACK_COST,
   PACK_SIZE,
-  RARITY_WEIGHTS,
+  rarityOdds,
   SECRET_RARE_PITY_PACKS,
   TEN_PACK_COST,
   TEN_PACK_COUNT,
@@ -566,7 +566,7 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
               onClick={handleOpenPack}
               disabled={balance < PACK_COST || catalog.length < PACK_SIZE || (guaranteesNextPack && !hasSecretRareAvailable)}
             >
-              {balance < PACK_COST ? `Need ${PACK_COST} DP` : `Summon · ${PACK_COST} DP`}
+              {`Summon · ${PACK_COST} DP`}
             </button>
             <button
               className="btn secondary summon-button ten-pack-button"
@@ -574,10 +574,7 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
               disabled={!canOpenTenPack}
               aria-label={`Summon ten five-card packs for ${TEN_PACK_COST} Duel Points`}
             >
-              {balance < TEN_PACK_COST ? `10 packs · Need ${TEN_PACK_COST} DP` : `10 packs · ${TEN_PACK_COST} DP`}
-            </button>
-            <button className="btn secondary summon-button summon-test-button" onClick={handleTestPack} disabled={catalog.length < PACK_SIZE}>
-              Test pack reveal · no save
+              {`10 packs · ${TEN_PACK_COST} DP`}
             </button>
             {balance < PACK_COST && (
               <p className="small muted summon-shortfall" role="status">
@@ -600,12 +597,12 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
 
         <div className="summon-rates">
           <div className="row">
-            <strong>Base rarity weights</strong>
-            <span className="small muted">app-defined weights per card · normalized over rarities available in this catalog</span>
+            <strong>Pull odds per card</strong>
+            <span className="small muted">actual rarity chances for each of the {PACK_SIZE} cards, before guarantees</span>
           </div>
-          <div className="rarity-odds" aria-label="Per-card base rarity weights">
-            {RARITY_WEIGHTS.map(({ rarity, weight }) => (
-              <span key={rarity} className={rarityClass(rarity)}>{rarity} <b>{weight}%</b></span>
+          <div className="rarity-odds" aria-label="Actual per-card rarity odds">
+            {rarityOdds(catalog).map(({ rarity, percent }) => (
+              <span key={rarity} className={rarityClass(rarity)}>{rarity} <b>{percent % 1 === 0 ? percent : percent.toFixed(1)}%</b></span>
             ))}
           </div>
         </div>
@@ -621,7 +618,6 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
             </p>
           </div>
           <div className="row">
-            <button className="btn secondary" onClick={useDemoCatalog}>Use demo cards</button>
             <label className="small">Summon set{' '}
               <select value={selectedSetId} onChange={(event) => selectCardSet(event.target.value)} disabled={enabledSets.length === 0}>
                 <option value={DEMO_BANNER_ID}>Practice summon</option>
@@ -630,11 +626,18 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
             </label>
           </div>
         </div>
-        {catalogSource === 'ygoprodeck' && (
-          <p className="banner">
-            Set printings and artwork are built from the local YGOPRODeck archive. Edition status is unknown because the source does not distinguish First Edition from Unlimited.
-          </p>
-        )}
+        <details className="developer-menu">
+          <summary>Developer</summary>
+          <div className="developer-menu-body">
+            <button className="btn secondary" onClick={handleTestPack} disabled={catalog.length < PACK_SIZE}>Test pack reveal · no save</button>
+            <button className="btn secondary" onClick={useDemoCatalog}>Use demo cards</button>
+            <p className="small muted">
+              {catalogSource === 'ygoprodeck'
+                ? 'Set printings and artwork are built from the local YGOPRODeck archive. Edition status is unknown because the source does not distinguish First Edition from Unlimited.'
+                : 'Using original placeholder demo cards; they do not count toward the collection track.'}
+            </p>
+          </div>
+        </details>
         {error && <p className="banner" role="alert">{error}</p>}
       </section>
       </>}
@@ -844,14 +847,14 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
         <div className="row cards-heading">
           <div>
             <h2 id="collection-binder-title">Collection binder</h2>
-            <p className="muted small">{new Set(archiveCards.filter(({ count }) => count > 0).map(({ card, id }) => collectionCardIdentity(card, id))).size} of {new Set(archiveCards.map(({ card, id }) => collectionCardIdentity(card, id))).size} unique cards · {Object.values(counts).reduce((sum, count) => sum + count, 0)} copies total</p>
+            <p className="muted small">{new Set(archiveCards.filter(({ count }) => count > 0).map(({ card, id }) => collectionCardIdentity(card, id))).size} of {new Set(archiveCards.map(({ card, id }) => collectionCardIdentity(card, id))).size} unique cards owned · {Object.values(counts).reduce((sum, count) => sum + count, 0)} copies total</p>
             {hasStarterSample && (
               <p className="muted small">Includes a five-card LOB starter sample; it does not affect summon history or Duel Points.</p>
             )}
           </div>
           <div className="binder-set-progress">
             <strong>{finiteCollection.ownedCount}/{FINITE_COLLECTION_SIZE}</strong>
-            <span>LOB set</span>
+            <span>LOB set track · first {FINITE_COLLECTION_SIZE} printings</span>
             <div className="finite-collection-progress" role="progressbar" aria-label="30-card collection completion" aria-valuemin={0} aria-valuemax={FINITE_COLLECTION_SIZE} aria-valuenow={finiteCollection.ownedCount}>
               <span style={{ width: `${finiteCollection.ownedCount / FINITE_COLLECTION_SIZE * 100}%` }} />
             </div>

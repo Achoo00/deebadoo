@@ -51,16 +51,16 @@ export default function HabitsTab() {
             <div className="managed-habit-heading">
               <div className="managed-habit-title"><strong>{h.name}</strong>{h.archived && <span>Archived</span>}</div>
               <div className="managed-habit-actions">
-              <button className="btn secondary" onClick={() => { setEditing(h); setCreating(false) }}>Edit</button>
+              <button className="btn managed-habit-edit" onClick={() => { setEditing(h); setCreating(false) }}>Edit</button>
               <button className="btn secondary" onClick={() => toggleArchive(h.id)}>{h.archived ? 'Unarchive' : 'Archive'}</button>
-              <button className="btn danger" onClick={() => setConfirmDelete(h)}>Delete</button>
+              <button className="btn ghost-danger" onClick={() => setConfirmDelete(h)}>Delete</button>
               </div>
             </div>
             <div className="managed-habit-facts">
               <span>{h.frequency.target}× per {h.frequency.period}</span>
               {h.scheduledDays && <span>{h.scheduledDays.join(' · ')}</span>}
               <span>Difficulty {h.difficulty}</span>
-              <span>{completions} check-ins</span>
+              <span>{completions} {completions === 1 ? 'check-in' : 'check-ins'}</span>
               <strong>{xp} XP</strong>
             </div>
             <p className="muted small" style={{ marginBottom: 0 }}>
@@ -78,7 +78,7 @@ export default function HabitsTab() {
             <h2>Delete “{confirmDelete.name}”?</h2>
             <p>
               This permanently removes the habit, its configuration, and{' '}
-              <strong>{rep.perHabit.get(confirmDelete.id)?.entries.length ?? 0} completions</strong>,
+              <strong>{rep.perHabit.get(confirmDelete.id)?.entries.length ?? 0} {(rep.perHabit.get(confirmDelete.id)?.entries.length ?? 0) === 1 ? 'completion' : 'completions'}</strong>,
               losing <strong>{rep.perHabit.get(confirmDelete.id)?.total ?? 0} XP</strong> on recompute.
               {pendingDeleteClawback > 0 && (
                 <> Deleting these rewarded check-ins will claw back <strong>{pendingDeleteClawback} Duel Points</strong>; your balance may go below zero.</>

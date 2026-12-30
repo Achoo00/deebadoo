@@ -8,7 +8,7 @@ import type { ExportPayload } from './types'
 import { replay } from './engine'
 import type { ReplayResult } from './engine'
 import {
-  COMPLETION_REWARD,
+  completionReward,
   drawPack,
   hasSecretRare,
   hasSuperRarePlus,
@@ -188,9 +188,10 @@ export const useStore = create<Store>((set, get) => ({
     if (next.length) completions[date] = next
     else delete completions[date]
     const rewardId = `completion:${habitId}:${date}`
+    const rewardedHabit = data.habits.find((habit) => habit.id === habitId)
     const shouldReward =
       !removing &&
-      data.habits.some((habit) => habit.id === habitId) &&
+      rewardedHabit !== undefined &&
       !data.cardGame.transactions.some((transaction) => transaction.id === rewardId)
     let nextData: AppData = {
       ...data,
@@ -200,7 +201,7 @@ export const useStore = create<Store>((set, get) => ({
             ...data.cardGame,
             transactions: [
               ...data.cardGame.transactions,
-              { id: rewardId, amount: COMPLETION_REWARD, reason: 'habit-completion', createdAt: new Date().toISOString() },
+              { id: rewardId, amount: completionReward(rewardedHabit!.difficulty), reason: 'habit-completion', createdAt: new Date().toISOString() },
             ],
           }
         : data.cardGame,
@@ -230,13 +231,13 @@ export const useStore = create<Store>((set, get) => ({
     const setIds = new Set(data.completions[date] ?? [])
     const newlyAdded = [...new Set(habitIds)].filter((id) => !setIds.has(id))
     newlyAdded.forEach((id) => setIds.add(id))
-    const knownHabits = new Set(data.habits.map((habit) => habit.id))
+    const knownHabits = new Map(data.habits.map((habit) => [habit.id, habit]))
     const existingTransactions = new Set(data.cardGame.transactions.map((transaction) => transaction.id))
     const rewards = newlyAdded
       .filter((id) => knownHabits.has(id) && !existingTransactions.has(`completion:${id}:${date}`))
       .map((id) => ({
         id: `completion:${id}:${date}`,
-        amount: COMPLETION_REWARD,
+        amount: completionReward(knownHabits.get(id)!.difficulty),
         reason: 'habit-completion' as const,
         createdAt: new Date().toISOString(),
       }))

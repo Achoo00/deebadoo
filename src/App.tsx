@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from './lib/store'
 import { levelFromXp } from './lib/engine'
 import { replayFor } from './lib/store'
-import { COMPLETION_REWARD, PACK_COST, PACK_SIZE, SECRET_RARE_PITY_PACKS, TEN_PACK_COST, walletBalance } from './lib/cards'
+import { PACK_COST, PACK_SIZE, SECRET_RARE_PITY_PACKS, TEN_PACK_COST, walletBalance } from './lib/cards'
 import Checklist from './components/Checklist'
 import Analytics from './components/Analytics'
 import XpTab from './components/XpTab'
@@ -322,7 +322,7 @@ export default function App() {
             <h2>Welcome to Deebadoo 👾</h2>
             <ol>
               <li>Visit <b>Summons</b> to see the active banner, its exact rarity weights, and the Secret Rare guarantee: one within every {SECRET_RARE_PITY_PACKS} packs.</li>
-              <li>Create a habit in the <b>Habits</b> tab, then complete each new habit/date check-in from the <b>Checklist</b> to earn XP and {COMPLETION_REWARD} Duel Points.</li>
+              <li>Create a habit in the <b>Habits</b> tab, then complete each new habit/date check-in from the <b>Checklist</b> to earn XP and 10–50 Duel Points (scaled by difficulty).</li>
               <li>Removing a rewarded check-in claws back its Duel Points; if already spent, your balance may go below zero.</li>
               <li>Spend {PACK_COST} DP on one {PACK_SIZE}-card summon or {TEN_PACK_COST} DP on ten packs with an SR+ guarantee. Pulls and duplicate copies are added to your collection.</li>
               <li>Claim your daily login reward and earn Battle Pass progress from new check-ins. Summons also has one-time achievement rewards and rarity-shard crafting.</li>

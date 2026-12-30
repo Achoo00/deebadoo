@@ -39,7 +39,7 @@ export default function Icon({ name, size = 20 }: { name: IconName; size?: numbe
     case 'sparkles':
       return <svg {...common}><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" /><path d="m19 14 .9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9L19 14Z" /></svg>
     case 'habits':
-      return <svg {...common}><path d="M12 20V10" /><path d="M12 12c-4.2 0-7-2.2-7-6 4.7 0 7 2.1 7 6Z" /><path d="M12 15c0-3.5 2.4-5.5 7-5.5 0 3.8-2.8 5.5-7 5.5Z" /><path d="M7 20h10" /></svg>
+      return <svg {...common}><path d="M9 6h11M9 12h11M9 18h11" /><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2" /></svg>
     case 'layers':
       return <svg {...common}><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 12 9 5 9-5M3 16l9 5 9-5" /></svg>
     case 'archive':

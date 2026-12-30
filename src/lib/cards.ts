@@ -41,7 +41,10 @@ export const PACK_SIZE = 5
 export const PACK_COST = 100
 export const TEN_PACK_COUNT = 10
 export const TEN_PACK_COST = PACK_COST * 9
-export const COMPLETION_REWARD = 25
+/** Duel Points for a newly recorded completion: 10 per difficulty point (10-50). */
+export function completionReward(difficulty: number): number {
+  return 10 * Math.min(5, Math.max(1, Math.round(difficulty)))
+}
 export const SECRET_RARE_PITY_PACKS = 10
 
 export const RARITY_WEIGHTS: Array<{ rarity: RarityBand; weight: number }> = [
@@ -210,6 +213,19 @@ export function cacheCatalog(
   storage: Pick<Storage, 'setItem'> = localStorage,
 ): void {
   storage.setItem(CARD_CATALOG_CACHE_KEY, JSON.stringify(cards))
+}
+
+/**
+ * True per-card rarity probabilities for a catalog: rarity is rolled first
+ * from RARITY_WEIGHTS normalized over the rarities actually present, then a
+ * printing is chosen uniformly within that rarity — so printing counts
+ * (e.g. 358 printings of 126 cards) never skew the rarity odds.
+ */
+export function rarityOdds(cards: CollectibleCard[]): Array<{ rarity: RarityBand; percent: number }> {
+  const available = new Set(cards.map((card) => rarityBand(card.rarity)))
+  const choices = RARITY_WEIGHTS.filter((entry) => available.has(entry.rarity))
+  const total = choices.reduce((sum, entry) => sum + entry.weight, 0)
+  return choices.map((entry) => ({ rarity: entry.rarity, percent: total ? entry.weight / total * 100 : 0 }))
 }
 
 export function chooseRarity(available: Set<RarityBand>, random: () => number): RarityBand {
