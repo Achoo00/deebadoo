@@ -12,7 +12,7 @@ import {
   LOB_BANNER_ID,
   PACK_COST,
   PACK_SIZE,
-  RARITY_WEIGHTS,
+  rarityOdds,
   SECRET_RARE_PITY_PACKS,
   TEN_PACK_COST,
   TEN_PACK_COUNT,
@@ -91,6 +91,19 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
   const revealedHeadingRef = useRef<HTMLHeadingElement>(null)
   const hadActiveReveal = useRef(false)
   const balance = walletBalance(data.cardGame.transactions)
+  const ledger = useMemo(() => {
+    const txs = [...data.cardGame.transactions].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    const earned = txs.filter((t) => t.amount > 0).reduce((sum, t) => sum + t.amount, 0)
+    const spent = txs.filter((t) => t.amount < 0).reduce((sum, t) => sum - t.amount, 0)
+    const byReason = new Map<string, { count: number; total: number }>()
+    for (const t of txs) {
+      const entry = byReason.get(t.reason) ?? { count: 0, total: 0 }
+      entry.count += 1
+      entry.total += t.amount
+      byReason.set(t.reason, entry)
+    }
+    return { txs, earned, spent, byReason: [...byReason.entries()] }
+  }, [data.cardGame.transactions])
   const today = todayKey(data.settings.homeTimezone)
   const battlePass = currentBattlePass(data.cardGame, today)
   const battlePassReached = reachedTier(battlePass)
@@ -553,7 +566,7 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
               onClick={handleOpenPack}
               disabled={balance < PACK_COST || catalog.length < PACK_SIZE || (guaranteesNextPack && !hasSecretRareAvailable)}
             >
-              {balance < PACK_COST ? `Need ${PACK_COST} DP` : `Summon · ${PACK_COST} DP`}
+              {`Summon · ${PACK_COST} DP`}
             </button>
             <button
               className="btn secondary summon-button ten-pack-button"
@@ -561,11 +574,19 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
               disabled={!canOpenTenPack}
               aria-label={`Summon ten five-card packs for ${TEN_PACK_COST} Duel Points`}
             >
-              {balance < TEN_PACK_COST ? `10 packs · Need ${TEN_PACK_COST} DP` : `10 packs · ${TEN_PACK_COST} DP`}
+              {`10 packs · ${TEN_PACK_COST} DP`}
             </button>
-            <button className="btn secondary summon-button summon-test-button" onClick={handleTestPack} disabled={catalog.length < PACK_SIZE}>
-              Test pack reveal · no save
-            </button>
+            {balance < PACK_COST && (
+              <p className="small muted summon-shortfall" role="status">
+                Not enough Duel Points yet — a pack costs {PACK_COST} DP, you have {balance} DP
+                ({PACK_COST - balance} to go). Complete habits in the Field Log to earn more.
+              </p>
+            )}
+            {balance >= PACK_COST && balance < TEN_PACK_COST && (
+              <p className="small muted summon-shortfall" role="status">
+                The 10-pack bundle costs {TEN_PACK_COST} DP — you have {balance} DP ({TEN_PACK_COST - balance} to go).
+              </p>
+            )}
           </div>
         </div>
         {catalog.length >= PACK_SIZE && (!hasSecretRareAvailable || !hasSuperRareAvailable) && (
@@ -576,12 +597,12 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
 
         <div className="summon-rates">
           <div className="row">
-            <strong>Base rarity weights</strong>
-            <span className="small muted">app-defined weights per card · normalized over rarities available in this catalog</span>
+            <strong>Pull odds per card</strong>
+            <span className="small muted">actual rarity chances for each of the {PACK_SIZE} cards, before guarantees</span>
           </div>
-          <div className="rarity-odds" aria-label="Per-card base rarity weights">
-            {RARITY_WEIGHTS.map(({ rarity, weight }) => (
-              <span key={rarity} className={rarityClass(rarity)}>{rarity} <b>{weight}%</b></span>
+          <div className="rarity-odds" aria-label="Actual per-card rarity odds">
+            {rarityOdds(catalog).map(({ rarity, percent }) => (
+              <span key={rarity} className={rarityClass(rarity)}>{rarity} <b>{percent % 1 === 0 ? percent : percent.toFixed(1)}%</b></span>
             ))}
           </div>
         </div>
@@ -597,7 +618,6 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
             </p>
           </div>
           <div className="row">
-            <button className="btn secondary" onClick={useDemoCatalog}>Use demo cards</button>
             <label className="small">Summon set{' '}
               <select value={selectedSetId} onChange={(event) => selectCardSet(event.target.value)} disabled={enabledSets.length === 0}>
                 <option value={DEMO_BANNER_ID}>Practice summon</option>
@@ -606,11 +626,18 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
             </label>
           </div>
         </div>
-        {catalogSource === 'ygoprodeck' && (
-          <p className="banner">
-            Set printings and artwork are built from the local YGOPRODeck archive. Edition status is unknown because the source does not distinguish First Edition from Unlimited.
-          </p>
-        )}
+        <details className="developer-menu">
+          <summary>Developer</summary>
+          <div className="developer-menu-body">
+            <button className="btn secondary" onClick={handleTestPack} disabled={catalog.length < PACK_SIZE}>Test pack reveal · no save</button>
+            <button className="btn secondary" onClick={useDemoCatalog}>Use demo cards</button>
+            <p className="small muted">
+              {catalogSource === 'ygoprodeck'
+                ? 'Set printings and artwork are built from the local YGOPRODeck archive. Edition status is unknown because the source does not distinguish First Edition from Unlimited.'
+                : 'Using original placeholder demo cards; they do not count toward the collection track.'}
+            </p>
+          </div>
+        </details>
         {error && <p className="banner" role="alert">{error}</p>}
       </section>
       </>}
@@ -820,14 +847,14 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
         <div className="row cards-heading">
           <div>
             <h2 id="collection-binder-title">Collection binder</h2>
-            <p className="muted small">{new Set(archiveCards.filter(({ count }) => count > 0).map(({ card, id }) => collectionCardIdentity(card, id))).size} of {new Set(archiveCards.map(({ card, id }) => collectionCardIdentity(card, id))).size} unique cards · {Object.values(counts).reduce((sum, count) => sum + count, 0)} copies total</p>
+            <p className="muted small">{new Set(archiveCards.filter(({ count }) => count > 0).map(({ card, id }) => collectionCardIdentity(card, id))).size} of {new Set(archiveCards.map(({ card, id }) => collectionCardIdentity(card, id))).size} unique cards owned · {Object.values(counts).reduce((sum, count) => sum + count, 0)} copies total</p>
             {hasStarterSample && (
               <p className="muted small">Includes a five-card LOB starter sample; it does not affect summon history or Duel Points.</p>
             )}
           </div>
           <div className="binder-set-progress">
             <strong>{finiteCollection.ownedCount}/{FINITE_COLLECTION_SIZE}</strong>
-            <span>LOB set</span>
+            <span>LOB set track · first {FINITE_COLLECTION_SIZE} printings</span>
             <div className="finite-collection-progress" role="progressbar" aria-label="30-card collection completion" aria-valuemin={0} aria-valuemax={FINITE_COLLECTION_SIZE} aria-valuenow={finiteCollection.ownedCount}>
               <span style={{ width: `${finiteCollection.ownedCount / FINITE_COLLECTION_SIZE * 100}%` }} />
             </div>
@@ -845,9 +872,12 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
           </div>
         )}
         {catalogById.size === 0 ? (
-          <p className="muted">Your binder is empty. Earn Duel Points from habits to make your first summon.</p>
+          <div className="collection-empty-state">
+            <p className="muted">Your binder is empty — no cards have answered a summon yet. Earn Duel Points from habits, then make your first summon.</p>
+            <a className="btn secondary" href="#summons">Go to Summons →</a>
+          </div>
         ) : filteredOwned.length === 0 ? (
-          <p className="muted">No cards match that search.</p>
+          <p className="muted">No cards match that search — try clearing a filter.</p>
         ) : (
           <div className={`collection-layout${selectedCard ? ' has-selection' : ''}`}>
             <div className="collection-results">
@@ -1044,9 +1074,59 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
           </>
         )}
       </section>
+
+      <section className="panel dp-ledger" aria-labelledby="dp-ledger-title">
+        <p className="eyebrow">Duel Points</p>
+        <h2 id="dp-ledger-title">DP ledger</h2>
+        <div className="dp-ledger-totals">
+          <span>Balance <strong>{balance.toLocaleString()} DP</strong></span>
+          <span>Total earned <strong>+{ledger.earned.toLocaleString()} DP</strong></span>
+          <span>Total spent <strong>−{ledger.spent.toLocaleString()} DP</strong></span>
+        </div>
+        {ledger.byReason.length > 0 && (
+          <ul className="dp-ledger-summary small">
+            {ledger.byReason.map(([reason, entry]) => (
+              <li key={reason}>
+                <span>{LEDGER_REASON_LABELS[reason] ?? reason}</span>
+                <span className="muted">×{entry.count}</span>
+                <strong className={entry.total >= 0 ? 'dp-positive' : 'dp-negative'}>
+                  {entry.total >= 0 ? '+' : '−'}{Math.abs(entry.total).toLocaleString()} DP
+                </strong>
+              </li>
+            ))}
+          </ul>
+        )}
+        {ledger.txs.length === 0 ? (
+          <p className="muted">No Duel Point movement yet — complete a habit in the Field Log and your first entry lands here.</p>
+        ) : (
+          <>
+            <ul className="dp-ledger-rows">
+              {ledger.txs.slice(0, 50).map((t) => (
+                <li key={t.id}>
+                  <span className="dp-ledger-date muted small">{new Date(t.createdAt).toLocaleDateString()}</span>
+                  <span className="dp-ledger-reason">{LEDGER_REASON_LABELS[t.reason] ?? t.reason}</span>
+                  <strong className={t.amount >= 0 ? 'dp-positive' : 'dp-negative'}>
+                    {t.amount >= 0 ? '+' : '−'}{Math.abs(t.amount).toLocaleString()} DP
+                  </strong>
+                </li>
+              ))}
+            </ul>
+            <p className="muted small">Showing latest {Math.min(50, ledger.txs.length)} of {ledger.txs.length} entries.</p>
+          </>
+        )}
+      </section>
       </>}
     </div>
   )
+}
+
+const LEDGER_REASON_LABELS: Record<string, string> = {
+  'habit-completion': 'Habit completion',
+  'completion-clawback': 'Completion removed (clawback)',
+  'pack-purchase': 'Pack purchase',
+  'battle-pass-reward': 'Battle Pass reward',
+  'daily-login-reward': 'Daily login reward',
+  'achievement-reward': 'Achievement reward',
 }
 
 function CardTile({

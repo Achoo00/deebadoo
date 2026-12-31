@@ -134,7 +134,9 @@ function ArenaParticles({
 export default function Home() {
   const data = useStore((state) => state.data)
   const today = todayKey(data.settings.homeTimezone)
-  const habits = data.habits.filter((habit) => !habit.archived)
+  // Daily progress counts today's (daily) missions only — weekly/monthly
+  // missions live on their own Field Log tabs and must not inflate it.
+  const habits = data.habits.filter((habit) => !habit.archived && habit.frequency.period === 'day')
   const completedIds = new Set(data.completions[today] ?? [])
   const completedCount = habits.filter((habit) => completedIds.has(habit.id)).length
   const progress = habits.length ? Math.round(completedCount / habits.length * 100) : 0
@@ -224,17 +226,23 @@ export default function Home() {
             </span>
             <small>{prettyDate(today)}</small>
           </div>
-          <a className="home-hud-cell home-hud-right" href="#summons">
+          <div className="home-hud-cell home-hud-right">
             <span className="home-hud-metric">
               <b>{loginStatus.streak}D</b> LOGIN STREAK
             </span>
-            <small>{packsReady} {packsReady === 1 ? 'PACK' : 'PACKS'} READY</small>
-          </a>
+            {packsReady >= 1 ? (
+              <a className="packs-ready-button" href="#summons" aria-label={`${packsReady} ${packsReady === 1 ? 'pack' : 'packs'} ready — go to Summons`}>
+                ◆ {packsReady} {packsReady === 1 ? 'PACK' : 'PACKS'} READY →
+              </a>
+            ) : (
+              <small>0 PACKS READY</small>
+            )}
+          </div>
         </div>
 
         <div
           className={`summon-sigil${isComplete ? ' is-complete' : ''}${isPulsing ? ' is-pulsing' : ''}`}
-          style={{ '--sigil-charge': `${progress}%`, '--sigil-charge-scale': `${0.9 + progress / 100 * 0.14}` } as CSSProperties}
+          style={{ '--sigil-charge': `${progress}%`, '--sigil-charge-num': progress, '--sigil-charge-scale': `${0.9 + progress / 100 * 0.14}` } as CSSProperties}
           onClick={triggerOverdrivePulse}
           role="button"
           tabIndex={0}
@@ -360,9 +368,7 @@ export default function Home() {
             <i>◆</i>
           </span>
 
-          <span className="sigil-telemetry" aria-hidden="true">
-            RESONANCE // {progress}%
-          </span>
+          <span className="sigil-charge-fill" aria-hidden="true" />
         </div>
 
         <div className="home-console-bar">
@@ -401,7 +407,10 @@ export default function Home() {
               </a>
             </div>
           ) : (
-            <a className="habit-progress-empty" href="#habits">Add your first habit <span aria-hidden="true">→</span></a>
+            <div className="home-empty-state">
+              <p className="muted">The field is quiet — no missions on the board yet. Add your first habit and today's resonance starts charging.</p>
+              <a className="btn home-field-cta" href="#habits">Add your first habit <span aria-hidden="true">→</span></a>
+            </div>
           )}
         </div>
       </section>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../lib/store'
 import { COMMON_TIMEZONES } from '../lib/dates'
-import { COMPLETION_REWARD, PACK_COST, SECRET_RARE_PITY_PACKS } from '../lib/cards'
+import { PACK_COST, SECRET_RARE_PITY_PACKS } from '../lib/cards'
 
 export default function SettingsTab({ goImportExport }: { goImportExport: () => void }) {
   const data = useStore((s) => s.data)
@@ -10,6 +10,11 @@ export default function SettingsTab({ goImportExport }: { goImportExport: () => 
   const [confirming, setConfirming] = useState(false)
 
   const tzOptions = [...new Set([data.settings.homeTimezone, ...COMMON_TIMEZONES])]
+  let lastBackupAt: string | null = null
+  try { lastBackupAt = localStorage.getItem('deebadoo:last-backup-at') } catch { /* storage unavailable */ }
+  const lastBackupLabel = lastBackupAt && !Number.isNaN(Date.parse(lastBackupAt))
+    ? `Last backup: ${new Date(lastBackupAt).toLocaleString()}`
+    : 'No backup exported yet on this device'
 
   return (
     <div>
@@ -58,6 +63,10 @@ export default function SettingsTab({ goImportExport }: { goImportExport: () => 
           data destroys it, and it <strong>does not sync</strong> between your devices — each device has its own
           separate data. Use Export (Import / Export tab) to back up or move your data.
         </p>
+        <p className="muted small">
+          {lastBackupLabel}. Your save is tied to this browser at this web address — moving to a
+          different domain or browser starts empty unless you export here and import there.
+        </p>
         <div className="row">
           <button className="btn secondary" onClick={goImportExport}>Go to Import / Export</button>
         </div>
@@ -67,7 +76,7 @@ export default function SettingsTab({ goImportExport }: { goImportExport: () => 
         <h2>Help</h2>
         <ul className="small">
           <li><b>Daily flow:</b> Checklist → tap the circle to complete a habit → watch XP in the header.</li>
-          <li><b>Summons:</b> each new habit check-in earns {COMPLETION_REWARD} Duel Points; a five-card pack costs {PACK_COST}. Banner rates and the {SECRET_RARE_PITY_PACKS}-pack Secret Rare guarantee are shown before you summon.</li>
+          <li><b>Summons:</b> each new habit check-in earns 10–50 Duel Points scaled by difficulty; a five-card pack costs {PACK_COST}. Banner rates and the {SECRET_RARE_PITY_PACKS}-pack Secret Rare guarantee are shown before you summon.</li>
           <li><b>Rewards:</b> claim daily login and Battle Pass rewards, then check Summons for one-time achievement rewards.</li>
           <li><b>Collection:</b> pulls, duplicates, wallet history, crafting shards, and banner guarantee progress are saved locally. Keep one copy of each printing when dismantling extras. There are no real-money purchases.</li>
           <li><b>Missed some days?</b> Use the date navigation (or click a heatmap day) and record them — backfill is unlimited.</li>

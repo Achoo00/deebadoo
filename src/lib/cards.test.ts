@@ -3,6 +3,8 @@ import {
   cacheCatalog,
   CARD_CATALOG_CACHE_KEY,
   chooseRarity,
+  completionReward,
+  rarityOdds,
   collectionCounts,
   DEMO_BANNER_ID,
   DEMO_CARDS,
@@ -128,6 +130,42 @@ describe('card catalog and pack logic', () => {
 
   it('requires enough distinct cards to make a pack', () => {
     expect(() => drawPack(DEMO_CARDS.slice(0, PACK_SIZE - 1))).toThrow(/at least 5 distinct cards/)
+  })
+
+  it('scales completion Duel Points by difficulty (10-50)', () => {
+    expect([1, 2, 3, 4, 5].map(completionReward)).toEqual([10, 20, 30, 40, 50])
+    expect(completionReward(0)).toBe(10)
+    expect(completionReward(9)).toBe(50)
+  })
+
+  it('awards difficulty-scaled DP and claws back the stored amount', () => {
+    const hard: Habit = {
+      id: 'habit-hard', name: 'Hard', categoryIds: [], primaryCategoryId: null, tagIds: [],
+      difficulty: 4, frequency: { period: 'day', target: 1 },
+      createdAt: new Date().toISOString(), archived: false, inactiveRanges: [],
+    }
+    const data = { ...defaultData(), habits: [hard], settings: { ...defaultData().settings, homeTimezone: 'UTC' } }
+    useStore.setState({ data })
+    const date = todayKey('UTC')
+    useStore.getState().toggleCompletion(hard.id, date)
+    expect(walletBalance(useStore.getState().data.cardGame.transactions)).toBe(40)
+    useStore.getState().toggleCompletion(hard.id, date)
+    expect(walletBalance(useStore.getState().data.cardGame.transactions)).toBe(0)
+  })
+
+  it('displayed rarity odds equal true roll odds regardless of printing counts', () => {
+    // Skewed catalog: many Common printings, one of each other rarity.
+    const skewed = [
+      ...Array.from({ length: 200 }, (_, i) => ({ ...DEMO_CARDS[0], id: `c-${i}` })),
+      ...DEMO_CARDS.filter((c) => c.rarity !== 'Common').slice(0, 8),
+    ]
+    const odds = rarityOdds(skewed)
+    expect(odds.map((o) => o.rarity)).toEqual(['Common', 'Rare', 'Super Rare', 'Ultra Rare', 'Secret Rare'])
+    expect(odds.map((o) => o.percent)).toEqual([60, 25, 10, 4, 1])
+    expect(odds.reduce((sum, o) => sum + o.percent, 0)).toBeCloseTo(100)
+    // Missing rarities renormalize over those present.
+    const noSecret = rarityOdds(DEMO_CARDS.filter((c) => c.rarity !== 'Secret Rare'))
+    expect(noSecret.find((o) => o.rarity === 'Common')?.percent).toBeCloseTo(60 / 99 * 100)
   })
 
   it('derives wallet and collection counts from durable transactions and pack history', () => {

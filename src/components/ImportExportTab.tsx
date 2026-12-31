@@ -50,6 +50,7 @@ export default function ImportExportTab() {
         <button className="btn" onClick={() => {
           const name = downloadExport(data)
           updateSettings({ lastExportFilename: name })
+          try { localStorage.setItem('deebadoo:last-backup-at', new Date().toISOString()) } catch { /* storage unavailable */ }
         }}>Export data (.json)</button>
         {data.settings.lastExportFilename && (
           <p className="muted small">Last export: {data.settings.lastExportFilename}</p>
