@@ -152,7 +152,7 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
     && catalog.length >= PACK_SIZE
     && hasSecretRareAvailable
     && hasSuperRareAvailable
-  const bannerName = catalogSource === 'demo' ? 'Practice summon' : `${activeSet?.name ?? 'Card set'} collection`
+  const bannerName = catalogSource === 'demo' ? 'Practice summon' : `${activeSet?.name ?? 'Card set'}`
 
   useEffect(() => {
     let cancelled = false
@@ -556,7 +556,7 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
             >
               <span style={{ width: `${(missedSecretRare / SECRET_RARE_PITY_PACKS) * 100}%` }} />
             </div>
-            <p className="small muted">{guaranteesNextPack && hasSecretRareAvailable ? 'Next pack guaranteed.' : `Guarantee within ${SECRET_RARE_PITY_PACKS} packs.`}</p>
+            {guaranteesNextPack && hasSecretRareAvailable && <p className="small muted">Next pack guaranteed.</p>}
           </div>
           </div>
           <div className="summon-actions">
@@ -576,17 +576,6 @@ export default function CardsTab({ page }: { page: 'summons' | 'collection' }) {
             >
               {`10 packs · ${TEN_PACK_COST} DP`}
             </button>
-            {balance < PACK_COST && (
-              <p className="small muted summon-shortfall" role="status">
-                Not enough Duel Points yet — a pack costs {PACK_COST} DP, you have {balance} DP
-                ({PACK_COST - balance} to go). Complete habits in the Field Log to earn more.
-              </p>
-            )}
-            {balance >= PACK_COST && balance < TEN_PACK_COST && (
-              <p className="small muted summon-shortfall" role="status">
-                The 10-pack bundle costs {TEN_PACK_COST} DP — you have {balance} DP ({TEN_PACK_COST - balance} to go).
-              </p>
-            )}
           </div>
         </div>
         {catalog.length >= PACK_SIZE && (!hasSecretRareAvailable || !hasSuperRareAvailable) && (

@@ -368,7 +368,45 @@ export default function Home() {
             <i>◆</i>
           </span>
 
-          <span className="sigil-charge-fill" aria-hidden="true" />
+          {/* Segmented habit ring: one segment per daily habit, lit when done */}
+          {habits.length > 0 && (
+            <svg className="sigil-segment-ring" viewBox="0 0 520 520" aria-hidden="true">
+              {habits.map((habit, idx) => {
+                const seg = 360 / habits.length
+                const gap = Math.min(6, seg * 0.18)
+                const a0 = (-90 + idx * seg + gap / 2) * Math.PI / 180
+                const a1 = (-90 + (idx + 1) * seg - gap / 2) * Math.PI / 180
+                const r = 244
+                const x0 = +(260 + Math.cos(a0) * r).toFixed(2)
+                const y0 = +(260 + Math.sin(a0) * r).toFixed(2)
+                const x1 = +(260 + Math.cos(a1) * r).toFixed(2)
+                const y1 = +(260 + Math.sin(a1) * r).toFixed(2)
+                const done = completedIds.has(habit.id)
+                return (
+                  <path
+                    key={habit.id}
+                    className={done ? 'sigil-segment is-lit' : 'sigil-segment'}
+                    d={`M ${x0} ${y0} A ${r} ${r} 0 ${seg - gap > 180 ? 1 : 0} 1 ${x1} ${y1}`}
+                  />
+                )
+              })}
+            </svg>
+          )}
+          {/* Reference emblem layers: glow, web, dashed spin ring, burst */}
+          <span className="sigil-glow" style={{ opacity: 0.03 + 0.2 * progress / 100 }} aria-hidden="true" />
+          <svg className="sigil-web" viewBox="0 0 520 520" aria-hidden="true" style={{ opacity: isComplete ? 1 : 0.15 + 0.6 * progress / 100 }}>
+            <circle cx="260" cy="260" r="169" />
+            <path d="M260 91 L406 345 L114 345 Z M260 429 L114 175 L406 175 Z" />
+          </svg>
+          <svg className="sigil-spin-ring" viewBox="0 0 520 520" aria-hidden="true">
+            <circle cx="260" cy="260" r="192" />
+          </svg>
+          {isComplete && <span className="sigil-burst" key="burst" aria-hidden="true" />}
+          {/* Center gem fills with completion fraction */}
+          <span className="sigil-gem" aria-hidden="true">
+            <span className="sigil-gem-fill" style={{ height: `${progress}%` }} />
+            <span className="sigil-gem-facet" />
+          </span>
         </div>
 
         <div className="home-console-bar">
